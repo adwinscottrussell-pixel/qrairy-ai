@@ -76,6 +76,137 @@ test('deterministic', () => {
   assert.equal(JSON.stringify(importLegacyPage(page('fx-standard-en'))), JSON.stringify(importLegacyPage(page('fx-standard-en'))));
 });
 
+// ── Checkpoint 2: sections.businessInfo (a website import's business details) -> Contact + Opening Hours ──
+
+const { execFileSync } = require('child_process');
+const pathMod = require('path');
+// importLegacy.js as it was before Checkpoint 2 (5c14a86), with today's core.js (unchanged by Checkpoint 2)
+function importAt(rev) {
+  let src;
+  try { src = execFileSync('git', ['show', rev + ':backend/src/lpV3/importLegacy.js'], { cwd: pathMod.join(__dirname, '..', '..'), encoding: 'utf8' }); } catch (e) { return null; }
+  const m = { exports: {} };
+  new Function('require', 'module', 'exports', src)((id) => (id === './core' ? V3 : require(id)), m, m.exports);
+  return m.exports.importLegacyPage;
+}
+const BEFORE = importAt('5c14a86');
+// a legacy page with business details, as the website import stores them (lpController.js)
+const withInfo = (info, extra) => Object.assign({}, page('fx-standard-de'), { sections: JSON.stringify(Object.assign(JSON.parse(page('fx-standard-de').sections), { businessInfo: info }, extra || {})) });
+const secOf = (r, type) => r.draft.pages[0].sections.filter((x) => x.type === type);
+
+test('Checkpoint 2: pages without business details convert exactly as before (every fixture)', () => {
+  assert.ok(BEFORE, 'importLegacy.js at 5c14a86 is readable from git');
+  for (const p of FIXTURES.pages) assert.equal(JSON.stringify(importLegacyPage(p)), JSON.stringify(BEFORE(p)), p.slug);
+  // the website import's "nothing found" shape: every value null
+  const nulls = importLegacyPage(withInfo({ hours: null, address: null, phone: null, email: null }));
+  assert.equal(JSON.stringify(nulls), JSON.stringify(BEFORE(withInfo({ hours: null, address: null, phone: null, email: null }))));
+  assert.deepEqual(secOf(nulls, 'contact').concat(secOf(nulls, 'openingHours')), []);
+  for (const odd of ['Hauptstraße 1', ['x'], 42, true, null]) {
+    const r = importLegacyPage(withInfo(odd));
+    assert.ok(r.ok);
+    assert.equal(JSON.stringify(r), JSON.stringify(BEFORE(withInfo(odd))), JSON.stringify(odd) + ' is ignored');
+  }
+});
+
+test('Checkpoint 2: address, phone and email become a Contact section; hours an Opening Hours note; before the website link', () => {
+  const r = importLegacyPage(withInfo({ address: 'Hauptstraße 1, 89073 Ulm', phone: '+49 731 123456', email: 'info@example.com', hours: 'Mo–Fr 07:00–18:00\nSa 07:00–12:00' }));
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.deepEqual(r.draft.pages[0].sections.map((x) => x.id), ['s_hero', 's_buttons', 's_cards', 's_contact', 's_hours', 's_website']);
+  const [contact] = secOf(r, 'contact'), [hours] = secOf(r, 'openingHours');
+  assert.equal(contact.variant, 'card');
+  assert.equal(contact.data.title, 'Kontakt', 'the page language (de)');
+  assert.deepEqual(contact.data.address, { line1: 'Hauptstraße 1, 89073 Ulm', line2: '', postalCode: '', city: '', country: '' });
+  assert.equal(contact.data.phone, '+49 731 123456');
+  assert.equal(contact.data.email, 'info@example.com');
+  assert.equal(contact.data.mapsUrl, '');
+  assert.equal(hours.variant, 'table');
+  assert.equal(hours.data.title, 'Öffnungszeiten');
+  assert.deepEqual(hours.data.days, [], 'the days are the owner\'s to enter');
+  assert.equal(hours.data.note, 'Mo–Fr 07:00–18:00\nSa 07:00–12:00', 'line breaks kept');
+  assert.ok(codes(r).includes('opening_hours_as_note'));
+  // Checkpoint 1 row ids unchanged
+  assert.deepEqual(r.draft.pages[0].sections.filter((x) => x.type === 'buttons').map((x) => x.data.items.map((i) => i.id)), [['i_btn01'], ['i_card01'], ['i_web01']]);
+  // valid, and shown on the page
+  assert.ok(V3.validateDesign(r.draft).ok);
+  const html = V3.renderDesign(r.draft, { businessName: 'Musterbäckerei' }).html;
+  for (const t of ['Hauptstraße 1, 89073 Ulm', 'href="tel:+49731123456"', 'href="mailto:info@example.com"', 'Mo–Fr 07:00–18:00<br>Sa 07:00–12:00', '>Kontakt<', '>Öffnungszeiten<']) assert.ok(html.includes(t), t);
+  // English page: English titles
+  const en = Object.assign({}, page('fx-standard-en'), { sections: JSON.stringify(Object.assign(JSON.parse(page('fx-standard-en').sections), { businessInfo: { email: 'hi@example.com', hours: 'Daily 9–17' } })) });
+  const e = importLegacyPage(en);
+  assert.equal(secOf(e, 'contact')[0].data.title, 'Contact');
+  assert.equal(secOf(e, 'openingHours')[0].data.title, 'Opening hours');
+});
+
+test('Checkpoint 2: partial details make only the sections they fill', () => {
+  const only = (info) => importLegacyPage(withInfo(info));
+  const email = only({ email: 'info@example.com' });
+  assert.deepEqual([secOf(email, 'contact').length, secOf(email, 'openingHours').length], [1, 0]);
+  assert.deepEqual(Object.keys(secOf(email, 'contact')[0].data.address).filter((k) => secOf(email, 'contact')[0].data.address[k]), [], 'no address');
+  assert.ok(!codes(email).includes('opening_hours_as_note'));
+  const hours = only({ hours: 'Nach Vereinbarung' });
+  assert.deepEqual([secOf(hours, 'contact').length, secOf(hours, 'openingHours').length], [0, 1]);
+  const addr = only({ address: '  Marktplatz   5 \n 89073 Ulm ' });
+  assert.equal(secOf(addr, 'contact')[0].data.address.line1, 'Marktplatz 5 89073 Ulm', 'whitespace tidied, one line');
+  const phone = only({ phone: '0731 / 12 34 56' });
+  assert.equal(secOf(phone, 'contact')[0].data.phone, '0731 / 12 34 56');
+  for (const r of [email, hours, addr, phone]) assert.ok(r.ok && V3.validateDesign(r.draft).ok);
+});
+
+test('Checkpoint 2: a phone or email V3 refuses is left out with a warning; nothing valid left -> no Contact section', () => {
+  const r = importLegacyPage(withInfo({ address: 'Hauptstraße 1', phone: 'Tel. siehe Website', email: 'info(at)example.com' }));
+  assert.ok(r.ok);
+  const [c] = secOf(r, 'contact');
+  assert.equal(c.data.address.line1, 'Hauptstraße 1');
+  assert.equal(c.data.phone, '');
+  assert.equal(c.data.email, '');
+  assert.ok(codes(r).includes('contact_phone_dropped') && codes(r).includes('contact_email_dropped'));
+  const none = importLegacyPage(withInfo({ phone: '12', email: 'not an email' }));
+  assert.ok(none.ok);
+  assert.deepEqual(secOf(none, 'contact'), []);
+  assert.ok(codes(none).includes('contact_phone_dropped') && codes(none).includes('contact_email_dropped'));
+  // a non-text value is simply not there (no warning, no section)
+  const typed = importLegacyPage(withInfo({ phone: 731123456, email: { a: 1 }, address: ['x'], hours: 7 }));
+  assert.deepEqual(secOf(typed, 'contact').concat(secOf(typed, 'openingHours')), []);
+  assert.ok(!codes(typed).some((x) => /^contact_|opening_hours/.test(x)));
+});
+
+test('Checkpoint 2: long values are shortened to the V3 limits (address 100, hours note 300) with a warning', () => {
+  const r = importLegacyPage(withInfo({ address: 'A'.repeat(150), hours: ('Mo 8–18\n').repeat(60) }));
+  assert.ok(r.ok);
+  assert.equal(Array.from(secOf(r, 'contact')[0].data.address.line1).length, 100);
+  const note = secOf(r, 'openingHours')[0].data.note;
+  assert.ok(Array.from(note).length <= 300 && note.startsWith('Mo 8–18\nMo 8–18'));
+  const fields = r.warnings.filter((w) => w.code === 'shortened').map((w) => w.field);
+  assert.ok(fields.includes('businessInfo.address') && fields.includes('businessInfo.hours'));
+  assert.ok(V3.validateDesign(r.draft).ok);
+});
+
+test('Checkpoint 2: hostile business details stay text (escaped), no link is made from them', () => {
+  const r = importLegacyPage(withInfo({ address: '<script>alert(1)</script> Weg 1', hours: '<img src=x onerror=alert(1)>\nSa 9–12', email: 'a@b.de"onmouseover="x', phone: '+49 731 1<b>' }));
+  assert.ok(r.ok);
+  const html = V3.renderDesign(r.draft, { businessName: 'X' }).html;
+  assert.ok(!/<script|<img src=x/i.test(html));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt; Weg 1') && html.includes('&lt;img src=x onerror=alert(1)&gt;<br>Sa 9–12'));
+  assert.ok(codes(r).includes('contact_phone_dropped') && codes(r).includes('contact_email_dropped'));
+});
+
+test('Checkpoint 2: deterministic, and the legacy page row is never changed', () => {
+  const p = withInfo({ address: 'Hauptstraße 1', phone: '+49 731 123456', email: 'info@example.com', hours: 'Mo–Fr 8–18' });
+  const before = JSON.stringify(p);
+  assert.equal(JSON.stringify(importLegacyPage(p)), JSON.stringify(importLegacyPage(p)));
+  assert.equal(JSON.stringify(p), before);
+});
+
+test('Checkpoint 2: a converted draft with business details opens in the Studio store unchanged and stays valid after edits', () => {
+  const STORE = require('../../frontend/public/js/studio/studio-store.js');
+  const r = importLegacyPage(withInfo({ address: 'Hauptstraße 1', email: 'info@example.com', hours: 'Mo–Fr 8–18' }));
+  const store = STORE.createStore({ design: r.draft, validate: V3.validateDesign, starter: V3.starter, maxPerPage: V3.MAX_PER_PAGE, maxSections: V3.LIMITS.sections, rowLists: V3.ROW_LISTS });
+  assert.equal(store.dirty(), false);
+  assert.ok(store.isValid());
+  store.addItem('s_hours', ['data', 'days'], { day: 'mon', ranges: [{ open: '08:00', close: '18:00' }] }, 7);
+  store.set('s_contact', ['data', 'phone'], '+49 731 9999');
+  assert.ok(store.isValid(), JSON.stringify(store.errors()));
+});
+
 (async () => {
   let passed = 0, failed = 0;
   for (const { name, fn } of tests) {

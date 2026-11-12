@@ -9,6 +9,10 @@
  * Pages without an owner (StadtPocket / platform pages) are not eligible.
  * Checkpoint 1: every converted row gets a row id from its place (i_btn01,
  * i_card01, i_web01, ...), so converting the same page twice gives the same draft.
+ * Checkpoint 2: the business details a website import stored
+ * (sections.businessInfo { address, phone, email, hours }) become a Contact
+ * section and an Opening Hours section (the hours text as its note: the days
+ * are entered by the owner); values V3 refuses are left out with a warning.
  */
 'use strict';
 const V3 = require('./core');
@@ -39,6 +43,35 @@ function validLink(target) {
 }
 // Checkpoint 1: a converted row's id from its list and place (1-based): i_btn01, i_card12
 function rowIdFor(prefix, n) { return 'i_' + prefix + String(n).padStart(2, '0'); }
+// Checkpoint 2: whether V3 accepts this Contact data (phone and email rules are core.js's own)
+function validContact(data) {
+  return V3.validateDesign({ schemaVersion: 1, pages: [{ id: 'start', sections: [{ id: 's_probe1', type: 'contact', data }] }] }).ok;
+}
+// Checkpoint 2: sections.businessInfo -> [Contact, Opening Hours] (each only when it has content)
+function businessSections(info, language, warnings) {
+  if (!info || typeof info !== 'object' || Array.isArray(info)) return [];
+  const out = [];
+  const text = (v) => (typeof v === 'string' ? v.trim() : '');
+  const contact = {};
+  const line1 = fit(info.address, 100, 'businessInfo.address', warnings);
+  if (line1) contact.address = { line1 };
+  const phone = text(info.phone);
+  if (phone) { if (validContact({ phone })) contact.phone = phone; else warnings.push({ code: 'contact_phone_dropped' }); }
+  const email = text(info.email);
+  if (email) { if (validContact({ email })) contact.email = email; else warnings.push({ code: 'contact_email_dropped' }); }
+  if (Object.keys(contact).length) {
+    out.push({ id: 's_contact', type: 'contact', variant: 'card', data: Object.assign({ title: V3.starter('contact', language).data.title }, contact) });
+  }
+  // the note is multi-line: each line tidied, empty lines left out, the line breaks kept
+  const lines = (typeof info.hours === 'string' ? info.hours : '').split(/\r\n?|\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  let note = lines.join('\n');
+  if (Array.from(note).length > 300) { warnings.push({ code: 'shortened', field: 'businessInfo.hours', max: 300 }); note = Array.from(note).slice(0, 300).join('').trim(); }
+  if (note) {
+    out.push({ id: 's_hours', type: 'openingHours', variant: 'table', data: { title: V3.starter('openingHours', language).data.title, days: [], note } });
+    warnings.push({ code: 'opening_hours_as_note' });
+  }
+  return out;
+}
 function validImage(url) {
   return V3.validateDesign({ schemaVersion: 1, header: { logo: url }, pages: [{ id: 'start', sections: [] }] }).ok;
 }
@@ -93,6 +126,9 @@ function importLegacyPage(page, opts = {}) {
   }
   if (droppedIcons) warnings.push({ code: 'emoji_icons_replaced' });
   if (cards.length) sections.push({ id: 's_cards', type: 'buttons', variant: 'cards', data: { items: cards.slice(0, 12) } });
+
+  // Checkpoint 2: the imported business details, after the links and before the website link
+  businessSections(sec.businessInfo, language, warnings).forEach((x) => sections.push(x));
 
   const website = legacyUrl(page.websiteUrl);
   if (website && validLink(website) && /^https:/i.test(website)) {
