@@ -143,6 +143,8 @@ const LPV3_FILES = [
   'backend/tests/studioSections.browser.test.js',
   // Checkpoint 1: optional stable row ids (core.js, studio-store.js, importLegacy.js): their tests
   'backend/tests/studioRowIds.test.js',
+  // Checkpoint 3A: a converted legacy page carries its live page's texts (compared through the real public handler)
+  'backend/tests/lpV3ImportFidelity.test.js',
   // Phase C.1: the builder workspace polish
   'backend/tests/studioWorkspace.browser.test.js',
   'backend/tests/helpers/studioPagesServer.js',

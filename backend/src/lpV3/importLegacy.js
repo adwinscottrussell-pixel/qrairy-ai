@@ -13,6 +13,13 @@
  * (sections.businessInfo { address, phone, email, hours }) become a Contact
  * section and an Opening Hours section (the hours text as its note: the days
  * are entered by the owner); values V3 refuses are left out with a warning.
+ * Checkpoint 3A: texts as the live page shows them (renderPremiumLP, the only
+ * public renderer): the Hero headline / subline prefer hero.aiTitle /
+ * hero.aiSubtitle (whether or not aiGenerated is set), buttons are labelled
+ * title || label, crawled action links on a German page carry the renderer's
+ * own German labels (LEGACY_DE_LABELS, never a new translation), and an empty
+ * label shows where the link goes instead of a generic word. The feature cards
+ * (sections.featured) are not shown by renderPremiumLP and are not carried over.
  */
 'use strict';
 const V3 = require('./core');
@@ -43,6 +50,29 @@ function validLink(target) {
 }
 // Checkpoint 1: a converted row's id from its list and place (1-based): i_btn01, i_card12
 function rowIdFor(prefix, n) { return 'i_' + prefix + String(n).padStart(2, '0'); }
+// Checkpoint 3A: the German labels renderPremiumLP shows for crawled action links on a German page
+// (lpController.js, the actionLinks cards; exact keys only). A copy: tests/lpV3ImportFidelity.test.js
+// checks it is still the renderer's map.
+const LEGACY_DE_LABELS = {
+  Menu: 'Speisekarte', 'Reserve a Table': 'Tisch reservieren', 'Order Online': 'Online bestellen', 'Book a Session': 'Session buchen',
+  'Shop Now': 'Jetzt einkaufen', Directions: 'Wegbeschreibung', Contact: 'Kontakt', Events: 'Veranstaltungen', 'Opening Hours': 'Öffnungszeiten',
+  'Book a Table': 'Tisch reservieren', 'Order Food': 'Essen bestellen', 'View Menu': 'Speisekarte', 'Find Us': 'Uns finden',
+  'Bakery Products': 'Backwaren', Confectionery: 'Konditorei', 'Lunch Menu': 'Mittagsmenü', 'Daily Offers': 'Tagesangebote', Locations: 'Filialen',
+  'Allergen Info': 'Allergeninformationen', 'Aroma Card': 'Aroma-Karte', 'BrotBar & Daily Bread': 'BrotBar & Tägliches Brot',
+};
+// Checkpoint 3A: a label for a link whose own label is empty: where it goes (host, address or number), never a generic word
+function targetLabel(target) {
+  const m = /^https:\/\/(?:www\.)?([^\/?#:]+)/i.exec(target);
+  if (m) return m[1].toLowerCase();
+  if (/^mailto:/i.test(target)) return target.slice(7);
+  if (/^tel:/i.test(target)) return target.slice(4);
+  return '';
+}
+// a label as the live page shows it: shortened to the V3 limit; empty -> where the link goes
+function linkLabel(text, target, field, warnings) {
+  return fit(text, 40, field, warnings) || fit(targetLabel(target), 40, field, warnings) || 'Link';
+}
+const textOf = (v) => (typeof v === 'string' && v.trim() ? v : '');
 // Checkpoint 2: whether V3 accepts this Contact data (phone and email rules are core.js's own)
 function validContact(data) {
   return V3.validateDesign({ schemaVersion: 1, pages: [{ id: 'start', sections: [{ id: 's_probe1', type: 'contact', data }] }] }).ok;
@@ -99,10 +129,11 @@ function importLegacyPage(page, opts = {}) {
   const primary = legacyButtons.find((b) => b.style !== 'secondary');
   const heroData = {
     eyebrow: fit(hero.badge, 60, 'hero.badge', warnings),
-    headline: fit(hero.title, 120, 'hero.title', warnings) || fit(businessName, 120, 'businessName', warnings) || 'Welcome',
-    subheadline: fit(hero.subtitle, 300, 'hero.subtitle', warnings),
+    // Checkpoint 3A: as renderPremiumLP: aiTitle || title, aiSubtitle || subtitle (its English default texts are not copied)
+    headline: (textOf(hero.aiTitle) ? fit(hero.aiTitle, 120, 'hero.aiTitle', warnings) : fit(hero.title, 120, 'hero.title', warnings)) || fit(businessName, 120, 'businessName', warnings) || 'Welcome',
+    subheadline: textOf(hero.aiSubtitle) ? fit(hero.aiSubtitle, 300, 'hero.aiSubtitle', warnings) : fit(hero.subtitle, 300, 'hero.subtitle', warnings),
   };
-  if (primary && validLink(legacyUrl(primary.url))) heroData.primary = { text: fit(primary.label, 40, 'buttons.label', warnings) || 'Open', target: legacyUrl(primary.url) };
+  if (primary && validLink(legacyUrl(primary.url))) heroData.primary = { text: linkLabel(textOf(primary.title) || primary.label, legacyUrl(primary.url), 'buttons.label', warnings), target: legacyUrl(primary.url) };
   else if (primary) warnings.push({ code: 'button_link_dropped' });
   sections.push({ id: 's_hero', type: 'hero', variant: 'simple', data: heroData });
 
@@ -111,7 +142,7 @@ function importLegacyPage(page, opts = {}) {
     if (b === primary) continue;
     const target = legacyUrl(b.url);
     if (!validLink(target)) { warnings.push({ code: 'button_link_dropped' }); continue; }
-    items.push({ id: rowIdFor('btn', items.length + 1), label: fit(b.label, 40, 'buttons.label', warnings) || 'Link', kind: 'link', target });
+    items.push({ id: rowIdFor('btn', items.length + 1), label: linkLabel(textOf(b.title) || b.label, target, 'buttons.label', warnings), kind: 'link', target });
   }
   if (items.length) sections.push({ id: 's_buttons', type: 'buttons', variant: 'buttons', data: { items: items.slice(0, 12) } });
 
@@ -122,7 +153,9 @@ function importLegacyPage(page, opts = {}) {
     const target = legacyUrl(l.url);
     if (!validLink(target)) { warnings.push({ code: 'action_link_dropped' }); continue; }
     if (l.icon) droppedIcons = true;
-    cards.push({ id: rowIdFor('card', cards.length + 1), label: fit(l.label, 40, 'actionLinks.label', warnings) || 'Link', subtitle: fit(l.description, 80, 'actionLinks.description', warnings), kind: 'link', target });
+    const own = typeof l.label === 'string' ? l.label : '';
+    const shown = language === 'de' && Object.prototype.hasOwnProperty.call(LEGACY_DE_LABELS, own) ? LEGACY_DE_LABELS[own] : own;
+    cards.push({ id: rowIdFor('card', cards.length + 1), label: linkLabel(shown, target, 'actionLinks.label', warnings), subtitle: fit(l.description, 80, 'actionLinks.description', warnings), kind: 'link', target });
   }
   if (droppedIcons) warnings.push({ code: 'emoji_icons_replaced' });
   if (cards.length) sections.push({ id: 's_cards', type: 'buttons', variant: 'cards', data: { items: cards.slice(0, 12) } });
@@ -152,4 +185,4 @@ function importLegacyPage(page, opts = {}) {
   return { ok: true, draft: checked.design, warnings };
 }
 
-module.exports = { importLegacyPage };
+module.exports = { importLegacyPage, LEGACY_DE_LABELS };
