@@ -14,6 +14,11 @@
  * unique id and no link name; links to a removed section point to the page
  * top ("/") in the same step.
  *
+ * Row ids (Checkpoint 1): with opts.rowLists (QraivyV3.ROW_LISTS) a row
+ * added to one of those lists gets a new id, unique on the page, and every
+ * row of a duplicated section gets a new one; editing and moving keep it.
+ * Rows without an id (older drafts) stay as they are.
+ *
  * Unsaved changes (Phase B): the store remembers the design as it was last
  * opened or saved; dirty() is true while the draft differs from it (Undo
  * back to that state is clean again). Saving does not touch the history.
@@ -35,9 +40,10 @@
 
   var ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-  // createStore({ design, validate, now, starter, maxPerPage, maxSections, random })
+  // createStore({ design, validate, now, starter, maxPerPage, maxSections, random, rowLists })
   // validate: QraivyV3.validateDesign; starter: QraivyV3.starter;
-  // maxPerPage: QraivyV3.MAX_PER_PAGE; maxSections: QraivyV3.LIMITS.sections
+  // maxPerPage: QraivyV3.MAX_PER_PAGE; maxSections: QraivyV3.LIMITS.sections;
+  // rowLists: QraivyV3.ROW_LISTS (without it no row ids are given)
   function createStore(opts) {
     var validate = opts.validate;
     var now = opts.now || function () { return Date.now(); };
@@ -45,6 +51,7 @@
     var maxPerPage = opts.maxPerPage || {};
     var maxSections = opts.maxSections || 40;
     var random = opts.random || Math.random;
+    var rowLists = opts.rowLists && typeof opts.rowLists === 'object' ? opts.rowLists : {};
     var draft = clone(opts.design);
     var past = [], future = [];
     var lastMerge = { key: null, at: 0 };
@@ -88,6 +95,25 @@
         var id = 's_';
         for (var i = 0; i < 8; i++) id += ID_CHARS.charAt(Math.floor(random() * ID_CHARS.length) % ID_CHARS.length);
         if (!taken[id]) return id;
+      }
+    }
+    // Checkpoint 1: the key of a section type's list that carries row ids (data[key]), or null
+    function rowListOf(type) { var k = Object.prototype.hasOwnProperty.call(rowLists, type) ? rowLists[type] : null; return typeof k === 'string' && k ? k : null; }
+    // the row ids used anywhere in these sections
+    function rowIdsIn(list) {
+      var taken = {};
+      (list || []).forEach(function (sec) {
+        var k = sec && rowListOf(sec.type), rows = k && sec.data ? sec.data[k] : null;
+        if (Array.isArray(rows)) rows.forEach(function (r) { if (r && typeof r.id === 'string') taken[r.id] = true; });
+      });
+      return taken;
+    }
+    // a new row id, not in taken (and then marked taken)
+    function newRowId(taken) {
+      for (;;) {
+        var id = 'i_';
+        for (var i = 0; i < 8; i++) id += ID_CHARS.charAt(Math.floor(random() * ID_CHARS.length) % ID_CHARS.length);
+        if (!taken[id]) { taken[id] = true; return id; }
       }
     }
     function countIn(node, name) {
@@ -204,6 +230,9 @@
           var c = clone(list[i]);
           c.id = copyId;
           delete c.anchor;
+          // Checkpoint 1: the copy's rows are new rows: each gets a new id (never one of the original's)
+          var rk = rowListOf(c.type), rows = rk && c.data ? c.data[rk] : null;
+          if (Array.isArray(rows)) { var taken = rowIdsIn(list); rows.forEach(function (r) { if (r && typeof r === 'object' && !Array.isArray(r)) r.id = newRowId(taken); }); }
           list.splice(i + 1, 0, c);
         }, { id: copyId, duplicated: id }, copyId);
         return ok ? copyId : null;
@@ -331,7 +360,11 @@
         if (!Array.isArray(list) || !(list.length < max)) return -1;
         remember(null);
         list = list.slice();
-        list.push(clone(item));
+        var row = clone(item);
+        // Checkpoint 1: a new row in a list with row ids gets a new id, unique on the page
+        var rk = rowListOf(s.type);
+        if (rk && path.length === 2 && path[1] === rk && row && typeof row === 'object' && !Array.isArray(row)) row.id = newRowId(rowIdsIn(sections()));
+        list.push(row);
         setPath(s, path, list);
         revalidate();
         emit('edit', { id: id, path: path, typing: false, structure: true });

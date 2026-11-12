@@ -207,7 +207,13 @@ test('duplicate: a copy right below with a new id; Hero, Deals / Offers, Loyalty
   assert.equal(list[1], 's_buttons');
   assert.match(copy, /^s_[a-z0-9]{8}$/);
   const d = await page.evaluate(() => window.QraivyStudio.editor.draft().pages[0].sections);
-  assert.deepEqual(d[2].data, d[1].data);
+  // Checkpoint 1: the copy keeps the original's content, but its rows are new rows with new, unique ids
+  const noIds = (data) => Object.assign({}, data, { items: (data.items || []).map(({ id, ...rest }) => rest) });
+  assert.deepEqual(noIds(d[2].data), noIds(d[1].data));
+  const before = d[1].data.items.map((i) => i.id), after = d[2].data.items.map((i) => i.id);
+  assert.equal(after.length, before.length);
+  assert.ok(after.every((x) => /^i_[a-z0-9]{4,16}$/.test(x) && !before.includes(x)), 'new row ids: ' + JSON.stringify(after));
+  assert.equal(new Set(after).size, after.length, 'unique row ids');
   assert.equal((await state(page)).selected, copy);
   assert.equal(await live(page), '„Buttons 2“ dupliziert.', 'D2.3b-3: the copy, numbered by its position');
   await page.click('#st-outline .st-outline__item[data-id="s_hero"]');

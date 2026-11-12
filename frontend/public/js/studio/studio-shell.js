@@ -1148,7 +1148,7 @@
     // preview mode: the same Studio with its own label (texts follow the language)
     if (ROUTING.mode === 'preview') $('st-mode').setAttribute('data-st', 'preview_mode');
     var demo = window.QRAIVY_STUDIO_DEMO;
-    editor = STORE.createStore({ design: demo.design, validate: V3.validateDesign, starter: V3.starter, maxPerPage: V3.MAX_PER_PAGE, maxSections: V3.LIMITS.sections });
+    editor = STORE.createStore({ design: demo.design, validate: V3.validateDesign, starter: V3.starter, maxPerPage: V3.MAX_PER_PAGE, maxSections: V3.LIMITS.sections, rowLists: V3.ROW_LISTS });
     editor.select('s_hero01');
     preview = PREVIEW.createPreview({ canvas: $('st-canvas'), title: function (d) { return t(d); },
       // a click in the preview selects that section (not on phones: preview only)

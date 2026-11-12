@@ -141,6 +141,8 @@ const LPV3_FILES = [
   // Phase C: adding, moving, duplicating and removing sections
   'backend/tests/studioSections.test.js',
   'backend/tests/studioSections.browser.test.js',
+  // Checkpoint 1: optional stable row ids (core.js, studio-store.js, importLegacy.js): their tests
+  'backend/tests/studioRowIds.test.js',
   // Phase C.1: the builder workspace polish
   'backend/tests/studioWorkspace.browser.test.js',
   'backend/tests/helpers/studioPagesServer.js',

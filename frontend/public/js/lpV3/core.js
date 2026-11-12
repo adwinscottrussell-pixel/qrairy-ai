@@ -96,6 +96,9 @@
   function link(o) { return Object.assign({ t: 'link', kind: 'link' }, o || {}); }
   function arr(item, max, o) { return Object.assign({ t: 'arr', item: item, max: max }, o || {}); }
   function obj(fields, o) { return Object.assign({ t: 'obj', fields: fields }, o || {}); }
+  // Checkpoint 1: a row's optional stable id (rows of the lists in ROW_LISTS). Never rendered;
+  // unique across the whole page; a row without one stays exactly as before (no id is added).
+  function rowId() { return { t: 'rowid' }; }
 
   var BUTTON = obj({ text: str(40), target: link(), icon: en(ICONS), color: color() });
   var STYLE = obj({ background: en(['default', 'alt', 'brand', 'dark']), align: en(['left', 'center']), spacing: en(['normal', 'compact', 'roomy']) });
@@ -110,7 +113,7 @@
         overlay: int(0, 80, 45), primary: BUTTON, secondary: obj({ text: str(40), target: link(), icon: en(ICONS) }) }) },
     gallery: { label: 'Gallery', description: 'Images, products or menu items', category: ['media'], rendered: true,
       variants: ['grid', 'carousel'],
-      data: obj({ title: str(80), images: arr(obj({ image: image({ required: true }), alt: str(120), caption: str(120) }), 24) }) },
+      data: obj({ title: str(80), images: arr(obj({ id: rowId(), image: image({ required: true }), alt: str(120), caption: str(120) }), 24) }) },
     dealsOffers: { label: 'Deals / Offers', description: 'Show current offers and promotions', category: ['popular', 'business'], rendered: false,
       variants: ['cards'],
       // at most 3: the public page shows at most 3 deals (dealService MAX_PUBLIC_DEALS_PER_PAGE)
@@ -120,7 +123,7 @@
       data: obj({ title: str(80), subtitle: str(160), showWalletButtons: bool(true) }) },
     products: { label: 'Products', description: 'Products with links to shop', category: ['business'], rendered: true,
       variants: ['grid', 'list'],
-      data: obj({ title: str(80), items: arr(obj({ name: str(80, { required: true }), description: str(200), price: str(20), image: image(), target: link(), buttonText: str(30) }), 24) }) },
+      data: obj({ title: str(80), items: arr(obj({ id: rowId(), name: str(80, { required: true }), description: str(200), price: str(20), image: image(), target: link(), buttonText: str(30) }), 24) }) },
     openingHours: { label: 'Opening Hours', description: 'Show your business hours', category: ['business'], rendered: true,
       variants: ['table', 'compact'],
       data: obj({ title: str(80), days: arr(obj({ day: en(DAYS, { required: true }), closed: bool(false), ranges: arr(obj({ open: { t: 'time', required: true }, close: { t: 'time', required: true } }), 3) }), 7), note: str(300, { multiline: true }) }) },
@@ -130,15 +133,19 @@
         phone: { t: 'phone' }, email: { t: 'email' }, mapsUrl: link({ kind: 'directions' }), showMapLink: bool(true) }) },
     buttons: { label: 'Buttons', description: 'WhatsApp, Call, Directions, Website', category: ['popular'], rendered: true,
       variants: ['buttons', 'cards', 'list'],
-      data: obj({ title: str(80), subtitle: str(160), items: arr(obj({ label: str(40, { required: true }), subtitle: str(80), kind: en(LINK_KINDS), target: link({ required: true, kindFrom: 'kind' }), icon: en(ICONS) }), 12) }) },
+      data: obj({ title: str(80), subtitle: str(160), items: arr(obj({ id: rowId(), label: str(40, { required: true }), subtitle: str(80), kind: en(LINK_KINDS), target: link({ required: true, kindFrom: 'kind' }), icon: en(ICONS) }), 12) }) },
     socialMedia: { label: 'Social Media', description: 'Instagram, Facebook, TikTok, etc.', category: ['more'], rendered: true,
       variants: ['icons', 'buttons'],
-      data: obj({ title: str(80), links: arr(obj({ platform: en(Object.keys(SOCIAL_HOSTS), { required: true }), url: { t: 'social', required: true } }), 8) }) },
+      data: obj({ title: str(80), links: arr(obj({ id: rowId(), platform: en(Object.keys(SOCIAL_HOSTS), { required: true }), url: { t: 'social', required: true } }), 8) }) },
     text: { label: 'Text Section', description: 'Add text, headings and images', category: ['more'], rendered: true,
       variants: ['plain', 'image-left', 'image-right', 'image-top'],
       data: obj({ heading: str(120), body: str(2000, { multiline: true }), image: image(), imageAlt: str(120) }) },
   };
   var SECTION_TYPES = Object.keys(SECTIONS);
+  // Checkpoint 1: the repeatable content rows that carry an optional stable id (section type -> its list in data).
+  // Opening-hours days are keyed by their day; header and footer links are not section content.
+  var ROW_LISTS = { gallery: 'images', products: 'items', buttons: 'items', socialMedia: 'links' };
+  var ROW_ID = /^i_[a-z0-9]{4,16}$/;
   // At most this many sections of a type on one page (Phase C); every other
   // type up to LIMITS.sections.
   var MAX_PER_PAGE = { hero: 1, dealsOffers: 1, loyalty: 1 };
@@ -233,6 +240,7 @@
     this.internal = []; // { path, id } -- checked once all anchors are known
     this.cloudName = opts && typeof opts.cloudName === 'string' && opts.cloudName ? opts.cloudName : null;
     this.images = readImageScope(opts);
+    this.rowIds = {}; // Checkpoint 1: row ids seen on this page
   }
   Ctx.prototype.err = function (path, code, extra) {
     if (this.errors.length < LIMITS.errors) this.errors.push(Object.assign({ path: path, code: code }, extra || {}));
@@ -346,6 +354,13 @@
         if (!hosts || !h || hosts.indexOf(h) === -1) return ctx.err(path, 'invalid_social_link'), '';
         return v.trim();
       }
+      case 'rowid':
+        // optional: absent stays absent; present must be well formed and not used by another row of the page
+        if (v === undefined || v === null) return undefined;
+        if (typeof v !== 'string' || !ROW_ID.test(v)) return ctx.err(path, 'invalid_id'), undefined;
+        if (Object.prototype.hasOwnProperty.call(ctx.rowIds, v)) return ctx.err(path, 'duplicate'), undefined;
+        ctx.rowIds[v] = true;
+        return v;
       case 'version':
         if (v !== SCHEMA_VERSION) ctx.err(path, 'unsupported_schema_version', { expected: SCHEMA_VERSION });
         return SCHEMA_VERSION;
@@ -960,7 +975,8 @@
     SPEC_KEYS.forEach(function (k) {
       if (spec[k] !== undefined) out[k] = Array.isArray(spec[k]) ? spec[k].slice() : spec[k];
     });
-    if (spec.fields) { out.fields = {}; Object.keys(spec.fields).forEach(function (k) { out.fields[k] = plainSpec(spec.fields[k]); }); }
+    // a row id (Checkpoint 1) is not edited in the Studio: not part of the editable schema (ROW_LISTS / ROW_ID_PATTERN name it)
+    if (spec.fields) { out.fields = {}; Object.keys(spec.fields).forEach(function (k) { if (spec.fields[k].t !== 'rowid') out.fields[k] = plainSpec(spec.fields[k]); }); }
     if (spec.item) out.item = plainSpec(spec.item);
     return out;
   }
@@ -999,6 +1015,7 @@
   return {
     SCHEMA_VERSION: SCHEMA_VERSION, LIMITS: LIMITS, SECTION_TYPES: SECTION_TYPES, ICONS: ICONS, LINK_KINDS: LINK_KINDS, FONT_PAIRS: Object.keys(FONT_PAIRS),
     SOCIAL_PLATFORMS: Object.keys(SOCIAL_HOSTS), DEFAULT_PALETTE: DEFAULT_PALETTE, MAX_PER_PAGE: MAX_PER_PAGE,
+    ROW_LISTS: Object.assign({}, ROW_LISTS), ROW_ID_PATTERN: ROW_ID.source,
     validateDesign: validateDesign, renderDesign: renderDesign, library: library, describe: describe, starter: starter,
     imagePublicId: imagePublicId, imageAllowed: imageAllowed,
     _esc: esc,

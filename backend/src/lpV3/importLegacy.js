@@ -7,6 +7,8 @@
  * Anything V3 cannot carry over safely is left out with a warning (for
  * example a logo stored as a data: image, which has to be uploaded again).
  * Pages without an owner (StadtPocket / platform pages) are not eligible.
+ * Checkpoint 1: every converted row gets a row id from its place (i_btn01,
+ * i_card01, i_web01, ...), so converting the same page twice gives the same draft.
  */
 'use strict';
 const V3 = require('./core');
@@ -35,6 +37,8 @@ function validLink(target) {
   const probe = V3.validateDesign({ schemaVersion: 1, pages: [{ id: 'start', sections: [] }], footer: { links: [{ label: 'x', target }] } });
   return probe.ok;
 }
+// Checkpoint 1: a converted row's id from its list and place (1-based): i_btn01, i_card12
+function rowIdFor(prefix, n) { return 'i_' + prefix + String(n).padStart(2, '0'); }
 function validImage(url) {
   return V3.validateDesign({ schemaVersion: 1, header: { logo: url }, pages: [{ id: 'start', sections: [] }] }).ok;
 }
@@ -74,7 +78,7 @@ function importLegacyPage(page, opts = {}) {
     if (b === primary) continue;
     const target = legacyUrl(b.url);
     if (!validLink(target)) { warnings.push({ code: 'button_link_dropped' }); continue; }
-    items.push({ label: fit(b.label, 40, 'buttons.label', warnings) || 'Link', kind: 'link', target });
+    items.push({ id: rowIdFor('btn', items.length + 1), label: fit(b.label, 40, 'buttons.label', warnings) || 'Link', kind: 'link', target });
   }
   if (items.length) sections.push({ id: 's_buttons', type: 'buttons', variant: 'buttons', data: { items: items.slice(0, 12) } });
 
@@ -85,14 +89,14 @@ function importLegacyPage(page, opts = {}) {
     const target = legacyUrl(l.url);
     if (!validLink(target)) { warnings.push({ code: 'action_link_dropped' }); continue; }
     if (l.icon) droppedIcons = true;
-    cards.push({ label: fit(l.label, 40, 'actionLinks.label', warnings) || 'Link', subtitle: fit(l.description, 80, 'actionLinks.description', warnings), kind: 'link', target });
+    cards.push({ id: rowIdFor('card', cards.length + 1), label: fit(l.label, 40, 'actionLinks.label', warnings) || 'Link', subtitle: fit(l.description, 80, 'actionLinks.description', warnings), kind: 'link', target });
   }
   if (droppedIcons) warnings.push({ code: 'emoji_icons_replaced' });
   if (cards.length) sections.push({ id: 's_cards', type: 'buttons', variant: 'cards', data: { items: cards.slice(0, 12) } });
 
   const website = legacyUrl(page.websiteUrl);
   if (website && validLink(website) && /^https:/i.test(website)) {
-    sections.push({ id: 's_website', type: 'buttons', variant: 'list', data: { items: [{ label: language === 'de' ? 'Website' : 'Website', kind: 'website', target: website }] } });
+    sections.push({ id: 's_website', type: 'buttons', variant: 'list', data: { items: [{ id: rowIdFor('web', 1), label: language === 'de' ? 'Website' : 'Website', kind: 'website', target: website }] } });
   }
 
   const voice = sec.voice || {};
