@@ -29,16 +29,17 @@ function fakeFetch(answers) {
 const page = (slug, extra) => Object.assign({ slug, name: 'N ' + slug, live: true, kind: 'business', hasDraft: false, userId: 'user_x', sections: '{"secret":1}' }, extra);
 const design = (headline) => ({ schemaVersion: 1, pages: [{ id: 'start', sections: [{ id: 's_hero01', type: 'hero', variant: 'simple', data: { headline } }] }] });
 
-test('only four requests are possible: GET the list, GET one page’s design, PUT one page’s design, DELETE one page (Delete draft); any other path refused before a request', async () => {
+test('only five requests are possible: GET the list, GET one page’s design, PUT one page’s design, DELETE one page (Delete draft), POST one image for one page (Image Phase 2); any other path refused before a request', async () => {
   assert.equal(PD.LIST, '/studio/pages');
   assert.equal(PD.designPath('anna-cafe'), '/studio/pages/anna-cafe/design');
   assert.ok(PD.allowed('/studio/pages') && PD.allowed('/studio/pages/anna-cafe/design'));
   for (const p of ['/studio/pages/anna-cafe', '/studio/pages/a%2Fb/design', '/deals', '/studio/pages/../x/design', '/studio/pages/-x/design', '/lp/anna-cafe']) assert.equal(PD.allowed(p), false, p);
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'public', 'js', 'studio', 'studio-pages-data.js'), 'utf8');
-  assert.equal((src.match(/doFetch\(/g) || []).length, 1, 'one request site');
+  assert.equal((src.match(/doFetch\(/g) || []).length, 2, 'two request sites: request() and uploadImage() (Image Phase 2)');
+  assert.ok(src.includes('return doFetch(api + imagesPath(slug), init)'), 'the upload goes to one page images address only');
   assert.ok(src.includes("var init = { method: 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };"));
   // the one PUT (Save Draft), never to the list; the one DELETE (Delete draft), only to one page's own address; nothing else
-  assert.deepEqual(src.match(/'(GET|POST|PUT|PATCH|DELETE)'/g), ["'GET'", "'PUT'", "'DELETE'"]);
+  assert.deepEqual(src.match(/'(GET|POST|PUT|PATCH|DELETE)'/g), ["'GET'", "'PUT'", "'DELETE'", "'POST'"]);
   assert.ok(src.includes("if (del ? (body !== undefined || !deletable(path)) : (!allowed(path) || (body !== undefined && path === LIST))) return Promise.reject(new Failure('error'));"));
   assert.ok(PD.deletable('/studio/pages/anna-cafe') && PD.pagePath('anna-cafe') === '/studio/pages/anna-cafe');
   for (const p of ['/studio/pages', '/studio/pages/anna-cafe/design', '/studio/pages/-x', '/studio/pages/a%2Fb', '/studio/pages/../x', '/lp/anna-cafe', '/deals/x']) assert.equal(PD.deletable(p), false, 'DELETE ' + p);
@@ -208,6 +209,84 @@ test('store.load(design): replaces the draft, clears Undo / Redo and the selecti
   assert.deepEqual(events[events.length - 1], ['history', true]);
   assert.equal(s.load({ schemaVersion: 1, pages: [{ id: 'start', sections: [{ id: 's_x', type: 'nope' }] }] }), false);
   assert.equal(s.draft().pages[0].sections[0].data.headline, 'Anna', 'unchanged after a refused load');
+});
+
+// ── Image Phase 2: uploadImage ──
+const IMG = (type, size, name) => ({ type, size, name: name || 'photo' });
+const OWN_URL = 'https://res.cloudinary.com/dwqc6n7rn/image/upload/c_limit,h_1600,w_1600/v1731000000/qraivy-studio-staging/user_x/p1/img-1731000000000-aaaaaaaa.png';
+const uploader = (answer, token = 'tok') => { const f = fakeFetch(answer); return { f, d: PD.createPagesData({ api: API, getToken: () => token, fetch: f }) }; };
+class FakeForm { constructor() { this.parts = []; } append(k, v, n) { this.parts.push([k, v, n]); } }
+
+test('uploadImage: one POST of multipart "image" to /studio/pages/<slug>/images with the session token; no Content-Type set by hand; the draft is never sent', async () => {
+  global.FormData = FakeForm;
+  const { f, d } = uploader(() => ({ status: 201, body: { image: { url: OWN_URL, publicId: 'qraivy-studio-staging/user_x/p1/img-1731000000000-aaaaaaaa', width: 64, height: 64, master: { url: 'x' } } } }));
+  const file = IMG('image/png', 1200, 'hero.png');
+  assert.deepEqual(await d.uploadImage('anna-cafe', file), { state: 'uploaded', image: { url: OWN_URL, width: 64, height: 64 } });
+  assert.equal(f.calls.length, 1);
+  const c = f.calls[0];
+  assert.equal(c.url, API + '/studio/pages/anna-cafe/images');
+  assert.equal(c.init.method, 'POST');
+  assert.equal(c.init.headers.Authorization, 'Bearer tok');
+  assert.equal(c.init.headers['Content-Type'], undefined, 'the browser sets the multipart boundary');
+  assert.deepEqual(c.init.body.parts, [['image', file, 'hero.png']], 'only the image, nothing else (no design, no URL)');
+  assert.equal(c.init.credentials, 'omit');
+  assert.equal(PD.imagesPath('a b'), '/studio/pages/a%20b/images');
+});
+
+test('uploadImage: wrong type, empty or over 5 MB is refused before any request; bad slug, no token, no API: nothing sent', async () => {
+  global.FormData = FakeForm;
+  const { f, d } = uploader(() => ({ status: 201, body: {} }));
+  assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/gif', 10)), { state: 'unsupported' });
+  assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/svg+xml', 10)), { state: 'unsupported' });
+  assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/png', 0)), { state: 'unsupported' });
+  assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/jpeg', PD.MAX_IMAGE_BYTES + 1)), { state: 'too_large' });
+  assert.deepEqual(await d.uploadImage('../x', IMG('image/png', 10)), { state: 'error' });
+  assert.deepEqual(await d.uploadImage('anna-cafe', null), { state: 'error' });
+  assert.equal(f.calls.length, 0);
+  const noTok = uploader(() => ({ status: 201, body: {} }), '');
+  assert.deepEqual(await noTok.d.uploadImage('anna-cafe', IMG('image/png', 10)), { state: 'signin' });
+  assert.equal(noTok.f.calls.length, 0);
+  const off = PD.createPagesData({ api: '', getToken: () => 'tok', fetch: f });
+  assert.deepEqual(await off.uploadImage('anna-cafe', IMG('image/png', 10)), { state: 'error' });
+  assert.equal(f.calls.length, 0);
+  assert.deepEqual(PD.IMAGE_TYPES, ['image/jpeg', 'image/png', 'image/webp']);
+  assert.equal(PD.MAX_IMAGE_BYTES, 5 * 1024 * 1024);
+  // image/jpg (some browsers) counts as JPEG
+  const j = uploader(() => ({ status: 201, body: { image: { url: OWN_URL } } }));
+  assert.equal((await j.d.uploadImage('anna-cafe', IMG('image/jpg', 10))).state, 'uploaded');
+});
+
+test('uploadImage: every Phase 1 answer becomes a state (the server text is never passed on); never rejects', async () => {
+  global.FormData = FakeForm;
+  const cases = [
+    [{ status: 401, body: { error: 'Unauthorized.' } }, { state: 'signin' }],
+    [{ status: 403, body: { error: 'email_unverified', message: 'Please verify' } }, { state: 'unverified' }],
+    [{ status: 403, body: { error: 'forbidden' } }, { state: 'forbidden' }],
+    [{ status: 404, body: { error: 'not_found' } }, { state: 'notfound' }],
+    [{ status: 413, body: { error: 'file_too_large' } }, { state: 'too_large' }],
+    [{ status: 415, body: { error: 'unsupported_type' } }, { state: 'unsupported' }],
+    [{ status: 429, body: { error: 'upload_limit', retryAfter: 125 } }, { state: 'limit', retryAfter: 125 }],
+    [{ status: 503, body: { error: 'storage_unavailable' } }, { state: 'unavailable' }],
+    [{ status: 502, body: { error: 'storage_failed', message: 'Cloudinary internal: secret' } }, { state: 'failed' }],
+    [{ status: 400, body: { error: 'invalid_upload' } }, { state: 'error' }],
+    [{ status: 500, body: null }, { state: 'error' }],
+    ['throw', { state: 'error' }],
+  ];
+  for (const [answer, want] of cases) {
+    const { d } = uploader(() => answer);
+    assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/png', 10)), want, JSON.stringify(answer));
+  }
+});
+
+test('uploadImage: a 201 must carry a Cloudinary image address; anything else never reaches the design', async () => {
+  global.FormData = FakeForm;
+  const bad = [undefined, '', 'javascript:alert(1)', 'https://evil.example/x.png', 'http://res.cloudinary.com/x/image/upload/a.png', 'https://res.cloudinary.com/x/video/upload/a.mp4',
+    'https://res.cloudinary.com/x/image/upload/a.png" onerror="x', 'https://res.cloudinary.com/x/image/upload/' + 'a'.repeat(500) + '.png'];
+  for (const url of bad) {
+    const { d } = uploader(() => ({ status: 201, body: { image: { url } } }));
+    assert.deepEqual(await d.uploadImage('anna-cafe', IMG('image/png', 10)), { state: 'error' }, String(url));
+  }
+  assert.equal(PD.uploadedUrl(OWN_URL), OWN_URL);
 });
 
 (async () => {

@@ -158,7 +158,9 @@ test('Hero controls: Content, Style and Settings as approved', async () => {
   assert.equal(await page.$eval(field('data.headline') + '', (n) => n.getAttribute('aria-required')), 'true');
   assert.equal(await page.$eval('#st-fields [data-path="data.subheadline"] textarea', (n) => n.tagName), 'TEXTAREA');
   assert.deepEqual(await page.$$eval('#st-fields .st-count', (n) => n.map((x) => x.textContent.split(' / ')[1])), ['60', '120', '300', '120', '40', '40']);
-  assert.equal(await page.$eval('#st-fields [data-path="data.backgroundImage"] button[disabled]', (n) => n.textContent), 'Change Image');
+  // Image Phase 2: the Hero image has Upload / Replace, disabled on the sample page (no owner page to store it for)
+  assert.deepEqual(await page.$eval('#st-fields [data-path="data.backgroundImage"] [data-action="upload-image"]', (n) => [n.disabled, /^(Upload|Replace) image$/.test(n.textContent)]), [true, true]);
+  assert.equal(await page.$eval('#st-fields [data-path="data.backgroundImage"] [data-hint="upload"]', (n) => n.textContent), 'Open one of your pages to upload an image.');
   await tab(page, 'style');
   assert.deepEqual(await paths(), ['variant', 'style.align', 'data.overlay']);
   await tab(page, 'settings');
@@ -305,7 +307,9 @@ test('Style: layout and alignment; image darkening only for Overlay with an imag
 test('Content: the existing background image is shown and can be removed (no upload, no pasted address)', async () => {
   const { page } = await open(1440, 900, { image: true });
   assert.equal(await page.$eval('#st-fields [data-path="data.backgroundImage"] img', (n) => n.getAttribute('src')), 'https://res.cloudinary.com/demo/image/upload/v1/studio-test/hero.png');
-  assert.equal(await page.$$eval('#st-fields [data-path="data.backgroundImage"] input', (n) => n.length), 0, 'no field to paste an image address');
+  assert.equal(await page.$$eval('#st-fields [data-path="data.backgroundImage"] input:not([type="file"])', (n) => n.length), 0, 'no field to paste an image address');
+  // Image Phase 2: the only input is the hidden image file picker (JPEG, PNG, WebP)
+  assert.deepEqual(await page.$$eval('#st-fields [data-path="data.backgroundImage"] input[type="file"]', (n) => n.map((x) => [x.accept, x.hidden])), [['image/jpeg,image/png,image/webp', true]]);
   await previewHas(page, 'class="v3-hero-img"');
   await page.click('#st-fields [data-action="remove-image"]');
   await until(async () => !(await srcdoc(page)).includes('class="v3-hero-img"'), 'image removed from the preview');

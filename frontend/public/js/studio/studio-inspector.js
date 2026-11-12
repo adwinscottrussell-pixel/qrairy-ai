@@ -29,7 +29,8 @@
     { tab: 'content', path: ['data', 'eyebrow'], control: 'text' },
     { tab: 'content', path: ['data', 'headline'], control: 'text' },
     { tab: 'content', path: ['data', 'subheadline'], control: 'text' },
-    { tab: 'content', path: ['data', 'backgroundImage'], control: 'image' },
+    // Image Phase 2: the Hero image is the one image control with Upload / Replace (upload: true)
+    { tab: 'content', path: ['data', 'backgroundImage'], control: 'image', upload: true },
     { tab: 'content', path: ['data', 'imageAlt'], control: 'text' },
     { tab: 'content', group: 'primary' },
     { tab: 'content', path: ['data', 'primary', 'text'], control: 'text', color: ['data', 'primary', 'color'] },
@@ -286,6 +287,13 @@
       color_default: 'Default', color_label: 'Button colour', change_soon: 'Image upload arrives in a later step.',
       hint_button: 'This button appears on the page once it has both a text and a link.',
       hint_overlay: 'Only for the Overlay layout with a background image.', hint_simple_image: 'The Simple layout shows no image.',
+      upload_image: 'Upload image', replace_image: 'Replace image', uploading: 'Uploading …', upload_types: 'JPEG, PNG or WebP, up to 5 MB.',
+      image_uploaded: 'Image uploaded. Save Draft to keep it on your page.', upload_needs_page: 'Open one of your pages to upload an image.',
+      upload_simple: 'Choose the Overlay or Split layout (Style) to show an image.',
+      e_upload_too_large: 'This image is larger than 5 MB. Please choose a smaller one.', e_upload_unsupported: 'Only JPEG, PNG and WebP images can be used.',
+      e_upload_limit: 'Too many uploads right now. Please try again in {min} min.', e_upload_unavailable: 'Image upload is not available right now. Please try again later.',
+      e_upload_failed: 'The image could not be uploaded. Please try again.', e_upload_signin: 'Please sign in again to upload images.',
+      e_upload_unverified: 'Please verify your email address to upload images.',
       hint_anchor: 'Used for links to this section. Empty: the section ID.',
       note_edit: 'Changes are saved when you click “Save Draft.” Your published page remains unchanged.', note_later: 'Editing this section type arrives in a later step.',
       i_none: 'None', i_arrow: 'Arrow', i_tag: 'Tag', i_gift: 'Gift', i_cart: 'Cart', i_clock: 'Clock', i_pin: 'Location', i_phone: 'Phone', i_mail: 'Mail',
@@ -364,8 +372,15 @@
       color_default: 'Standard', color_label: 'Button-Farbe', change_soon: 'Bilder hochladen folgt in einem späteren Schritt.',
       hint_button: 'Dieser Button erscheint auf der Seite, sobald er einen Text und einen Link hat.',
       hint_overlay: 'Nur beim Layout Overlay mit Hintergrundbild.', hint_simple_image: 'Das Layout Schlicht zeigt kein Bild.',
+      upload_image: 'Bild hochladen', replace_image: 'Bild ersetzen', uploading: 'Wird hochgeladen …', upload_types: 'JPEG, PNG oder WebP, bis 5 MB.',
+      image_uploaded: 'Bild hochgeladen. Mit „Entwurf speichern“ bleibt es auf Ihrer Seite.', upload_needs_page: 'Öffnen Sie eine Ihrer Seiten, um ein Bild hochzuladen.',
+      upload_simple: 'Wählen Sie das Layout Overlay oder Geteilt (Stil), um ein Bild zu zeigen.',
+      e_upload_too_large: 'Dieses Bild ist größer als 5 MB. Bitte wählen Sie ein kleineres.', e_upload_unsupported: 'Nur JPEG-, PNG- und WebP-Bilder sind möglich.',
+      e_upload_limit: 'Gerade zu viele Uploads. Bitte versuchen Sie es in {min} Min. erneut.', e_upload_unavailable: 'Der Bild-Upload ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut.',
+      e_upload_failed: 'Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.', e_upload_signin: 'Bitte melden Sie sich erneut an, um Bilder hochzuladen.',
+      e_upload_unverified: 'Bitte bestätigen Sie Ihre E-Mail-Adresse, um Bilder hochzuladen.',
       hint_anchor: 'Für Links zu diesem Abschnitt. Leer: die Abschnitts-ID.',
-      note_edit: 'Änderungen werden erst gespeichert, wenn du auf „Entwurf speichern“ klickst. Deine veröffentlichte Seite bleibt unverändert.', note_later: 'Das Bearbeiten dieses Abschnittstyps folgt in einem späteren Schritt.',
+      note_edit: 'Änderungen werden erst gespeichert, wenn Sie auf „Entwurf speichern“ klicken. Ihre veröffentlichte Seite bleibt unverändert.', note_later: 'Das Bearbeiten dieses Abschnittstyps folgt in einem späteren Schritt.',
       i_none: 'Keins', i_arrow: 'Pfeil', i_tag: 'Etikett', i_gift: 'Geschenk', i_cart: 'Warenkorb', i_clock: 'Uhr', i_pin: 'Standort', i_phone: 'Telefon', i_mail: 'E-Mail',
       i_globe: 'Globus', i_calendar: 'Kalender', i_star: 'Stern', i_info: 'Info', i_chat: 'Chat', i_heart: 'Herz',
       e_required: 'Pflichtfeld.', e_too_long: 'Zu lang: höchstens {max} Zeichen.',
@@ -639,23 +654,91 @@
       }
     }
 
+    // Image Phase 2: uploads in progress and their last outcome, per section field ({ 'sectionId:path': ... }), kept
+    // across re-renders so a redrawn control still shows "Uploading …" and cannot start a second upload.
+    var uploads = {};
+    var UPLOAD_ERRORS = { too_large: 'e_upload_too_large', unsupported: 'e_upload_unsupported', limit: 'e_upload_limit', unavailable: 'e_upload_unavailable',
+      signin: 'e_upload_signin', unverified: 'e_upload_unverified' };
+    function uploadMessage(u) {
+      if (!u || u.busy) return u && u.busy ? tx('uploading') : '';
+      if (u.state === 'uploaded') return tx('image_uploaded');
+      if (u.state === 'limit') return tx('e_upload_limit').replace('{min}', String(Math.max(1, Math.ceil((u.retryAfter || 60) / 60))));
+      return tx(UPLOAD_ERRORS[u.state] || 'e_upload_failed');
+    }
+
     function imageControl(sec, c) {
       var key = errKey(c.path);
       var thumb = el('div', { class: 'st-field__thumb' });
-      var change = el('button', { type: 'button', class: 'st-btn st-btn--ghost', disabled: true, title: tx('change_soon'), text: o.t('change_image') });
+      // Upload / Replace only where the plan allows it (the Hero, Image Phase 2) and the Studio can upload (o.uploadImage);
+      // every other image control keeps the disabled Change Image button of Phase 2A
+      var canUpload = !!c.upload && typeof o.uploadImage === 'function';
+      var change = canUpload
+        ? el('button', { type: 'button', class: 'st-btn st-btn--ghost', 'data-action': 'upload-image', text: tx('upload_image') })
+        : el('button', { type: 'button', class: 'st-btn st-btn--ghost', disabled: true, title: tx('change_soon'), text: o.t('change_image') });
       var remove = el('button', { type: 'button', class: 'st-btn st-btn--ghost', 'data-action': 'remove-image', text: o.t('remove') });
       // c.hints: { key: show(value, variant) }; the Hero's own by default
       var hints = c.hints || { simple_image: function (v, variant) { return v && variant === 'simple'; } };
       var hintNodes = Object.keys(hints).map(function (k) { return el('p', { class: 'st-hint', 'data-hint': k, hidden: true, text: tx('hint_' + k) }); });
-      remove.addEventListener('click', function () { store.set(sec.id, c.path, undefined); });
+      remove.addEventListener('click', function () { if (canUpload) delete uploads[sec.id + ':' + key]; store.set(sec.id, c.path, undefined); });
+      var extra = [];
+      var ukey = sec.id + ':' + key;
+      if (canUpload) {
+        // the file picker: images only; the address is never typed or pasted (no URL field)
+        var picker = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true, tabindex: '-1', 'aria-hidden': 'true', 'data-role': 'image-file' });
+        var info = el('p', { class: 'st-hint', 'data-hint': 'upload', text: tx('upload_types') });
+        var status = el('p', { class: 'st-hint', 'data-role': 'upload-status', role: 'status', 'aria-live': 'polite', hidden: true });
+        change.addEventListener('click', function () {
+          if (change.disabled || (uploads[ukey] && uploads[ukey].busy)) return;
+          picker.value = '';
+          picker.click();
+        });
+        picker.addEventListener('change', function () {
+          var file = picker.files && picker.files[0];
+          picker.value = '';
+          if (!file || (uploads[ukey] && uploads[ukey].busy)) return;
+          var mine = { busy: true };
+          uploads[ukey] = mine;
+          refresh();
+          Promise.resolve().then(function () { return o.uploadImage(file); }).catch(function () { return { state: 'error' }; }).then(function (r) {
+            if (uploads[ukey] !== mine) return;   // removed or replaced meanwhile
+            var res = r && typeof r === 'object' ? r : { state: 'error' };
+            if (res.state === 'stale' || res.state === 'nopage') { delete uploads[ukey]; refresh(); return; }
+            uploads[ukey] = { state: res.state, retryAfter: res.retryAfter };
+            // success: the Studio-owned address goes into the design like any other edit (Undo, Unsaved, Save Draft);
+            // a failure leaves the design and the current image exactly as they were
+            if (res.state === 'uploaded' && res.image && store.section(sec.id)) {
+              store.set(sec.id, c.path, res.image.url);
+              if (o.announce) o.announce(tx('image_uploaded'));
+            } else refresh();
+          });
+        });
+        extra = [info, status, picker];
+        refreshers.push(function (cur) {
+          var u = uploads[ukey];
+          var busy = !!(u && u.busy);
+          var variant = heroValue(cur, ['variant'], specFor(o.V3.describe(), cur.type, ['variant']));
+          var allowed = typeof o.canUploadImage === 'function' ? !!o.canUploadImage() : true;
+          var v = getPath(cur, c.path) || '';
+          change.textContent = busy ? tx('uploading') : v ? tx('replace_image') : tx('upload_image');
+          // the Simple layout shows no image: no upload there (a stored image can still be removed)
+          change.disabled = busy || !allowed || variant === 'simple';
+          change.setAttribute('aria-busy', busy ? 'true' : 'false');
+          remove.disabled = busy || !v;
+          info.textContent = !allowed ? tx('upload_needs_page') : variant === 'simple' ? tx('upload_simple') : tx('upload_types');
+          var msg = uploadMessage(u);
+          status.textContent = msg;
+          status.hidden = !msg;
+          status.setAttribute('data-state', u ? (u.busy ? 'busy' : u.state) : '');
+        });
+      }
       refreshers.push(function (cur) {
         var v = getPath(cur, c.path) || '';
         showThumb(thumb, v, false);
-        remove.disabled = !v;
+        if (!canUpload) remove.disabled = !v;
         var variant = heroValue(cur, ['variant'], specFor(o.V3.describe(), cur.type, ['variant']));
         Object.keys(hints).forEach(function (k, i) { hintNodes[i].hidden = !hints[k](v, variant); });
       });
-      return el('div', { class: 'st-field', 'data-path': key }, [el('span', { text: labelFor(c.path) }), el('div', { class: 'st-field__img' }, [thumb, change, remove])].concat(hintNodes));
+      return el('div', { class: 'st-field', 'data-path': key }, [el('span', { text: labelFor(c.path) }), el('div', { class: 'st-field__img' }, [thumb, change, remove])].concat(hintNodes, extra));
     }
 
     function linkControl(sec, c) {

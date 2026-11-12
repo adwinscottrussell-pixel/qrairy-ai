@@ -16,6 +16,8 @@ const IMG_NEW_FILES = [
   'backend/tests/helpers/studioImageFiles.js',
   'backend/tests/studioImages.test.js',
   'backend/tests/studioImageUpload.test.js',
+  // Image Phase 2 (Hero Upload / Replace): its browser test
+  'backend/tests/studioHeroUpload.browser.test.js',
 ];
 
 function cut(s, text, times = 1, put = '') {

@@ -26,9 +26,11 @@ const tests = [];
 // says that Save Draft saves.
 const APPROVED_TEXT = {
   en: { note_edit: 'Changes are saved when you click “Save Draft.” Your published page remains unchanged.' },
-  de: { note_edit: 'Änderungen werden erst gespeichert, wenn du auf „Entwurf speichern“ klickst. Deine veröffentlichte Seite bleibt unverändert.' },
+  de: { note_edit: 'Änderungen werden erst gespeichert, wenn Sie auf „Entwurf speichern“ klicken. Ihre veröffentlichte Seite bleibt unverändert.' },
 };
 const approvedText = (lang, k, then) => (Object.prototype.hasOwnProperty.call(APPROVED_TEXT[lang], k) ? APPROVED_TEXT[lang][k] : then);
+// Image Phase 2: the one approved plan change since then is upload: true on the Hero image entry; everything else is compared as before
+const planNow = (k) => { const v = JSON.parse(JSON.stringify(INSP[k])); return k === 'HERO_PLAN' ? v.map((c) => (c.control === 'image' && c.upload === true ? (({ upload, ...rest }) => rest)(c) : c)) : v; };
 const test = (name, fn) => tests.push({ name, fn });
 const D = V3.describe();
 
@@ -114,7 +116,7 @@ test('Buttons regression: the generic list settings reproduce the d70d883 list t
 test('Social Media regression: plan and texts exactly as approved at 20e97c6', () => {
   const then = inspectorAt('20e97c6');
   if (then) {
-    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'SOCIAL_HINT_HOSTS', 'SOCIAL_PLACEHOLDER', 'TARGET_INPUT']) assert.deepEqual(JSON.parse(JSON.stringify(INSP[k])), JSON.parse(JSON.stringify(then.exports[k])), k);
+    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'SOCIAL_HINT_HOSTS', 'SOCIAL_PLACEHOLDER', 'TARGET_INPUT']) assert.deepEqual(planNow(k), JSON.parse(JSON.stringify(then.exports[k])), k);
     for (const lang of ['en', 'de']) for (const [k, v] of Object.entries(then.exports.TX[lang])) assert.equal(INSP.TX[lang][k], approvedText(lang, k, v), lang + ' ' + k + ' unchanged');
     for (const t of ['buttons', 'socialMedia']) for (const k of ['heading', 'add', 'max', 'remove', 'removed', 'moved', 'focus', 'select']) assert.equal(INSP.LISTS[t][k], then.exports.LISTS[t][k], t + ' ' + k);
   }
@@ -234,7 +236,7 @@ const hoursErrors = (data) => V3.validateDesign(hoursDesign(data)).errors.map((e
 test('Contact regression: plan and texts exactly as approved at 5a2bce6', () => {
   const then = inspectorAt('5a2bce6');
   if (then) {
-    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'CONTACT_PLAN']) assert.deepEqual(JSON.parse(JSON.stringify(INSP[k])), JSON.parse(JSON.stringify(then.exports[k])), k);
+    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'CONTACT_PLAN']) assert.deepEqual(planNow(k), JSON.parse(JSON.stringify(then.exports[k])), k);
     for (const lang of ['en', 'de']) for (const [k, v] of Object.entries(then.exports.TX[lang])) assert.equal(INSP.TX[lang][k], approvedText(lang, k, v), lang + ' ' + k + ' unchanged');
   }
 });
@@ -308,7 +310,7 @@ const productErrors = (data) => V3.validateDesign(productsDesign(data)).errors.m
 test('Opening Hours regression: plans and texts exactly as approved at e3e7afc', () => {
   const then = inspectorAt('e3e7afc');
   if (then) {
-    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'CONTACT_PLAN', 'HOURS_PLAN']) assert.deepEqual(JSON.parse(JSON.stringify(INSP[k])), JSON.parse(JSON.stringify(then.exports[k])), k);
+    for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'CONTACT_PLAN', 'HOURS_PLAN']) assert.deepEqual(planNow(k), JSON.parse(JSON.stringify(then.exports[k])), k);
     for (const lang of ['en', 'de']) for (const [k, v] of Object.entries(then.exports.TX[lang])) assert.equal(INSP.TX[lang][k], approvedText(lang, k, v), lang + ' ' + k + ' unchanged');
     for (const t of ['buttons', 'socialMedia']) for (const k of ['heading', 'add', 'max', 'remove', 'removed', 'moved', 'focus', 'select']) assert.equal(INSP.LISTS[t][k], then.exports.LISTS[t][k], t + ' ' + k);
   }
@@ -529,7 +531,7 @@ test('Hero regression: the Hero plan is exactly the one approved at 1f6beb9', ()
   if (then) {
     const m = { exports: {} };
     new Function('module', 'exports', then)(m, m.exports);
-    assert.deepEqual(JSON.parse(JSON.stringify(INSP.HERO_PLAN)), JSON.parse(JSON.stringify(m.exports.HERO_PLAN)));
+    assert.deepEqual(planNow('HERO_PLAN'), JSON.parse(JSON.stringify(m.exports.HERO_PLAN)));
     assert.deepEqual(INSP.PLANS.hero, INSP.HERO_PLAN);
   }
   // the Hero keeps the controls it was approved with
@@ -689,6 +691,26 @@ test('every validation code a Hero or Buttons edit can produce has a message, in
   assert.deepEqual(Object.keys(INSP.TX.de).sort(), Object.keys(INSP.TX.en).sort(), 'German has every English text');
 });
 
+test('Image Phase 2: only the Hero image has Upload / Replace; Products, Gallery and Text keep "later"; texts in English and German; the inspector itself sends nothing', () => {
+  const withUpload = Object.entries(INSP.PLANS).flatMap(([type, plan]) => plan.flatMap((c) => [c].concat(c.item || [])).filter((c) => c.upload).map((c) => type + ':' + c.path.join('.')));
+  assert.deepEqual(withUpload, ['hero:data.backgroundImage']);
+  assert.equal(INSP.HERO_PLAN.find((c) => c.control === 'image').upload, true);
+  for (const lang of ['en', 'de']) {
+    for (const k of ['upload_image', 'replace_image', 'uploading', 'upload_types', 'image_uploaded', 'upload_needs_page', 'upload_simple', 'e_upload_too_large', 'e_upload_unsupported',
+      'e_upload_limit', 'e_upload_unavailable', 'e_upload_failed', 'e_upload_signin', 'e_upload_unverified']) assert.ok(INSP.TX[lang][k], lang + ' ' + k);
+    assert.ok(INSP.TX[lang].e_upload_limit.includes('{min}'));
+  }
+  // the upload is the shell's (o.uploadImage -> studio-pages-data.js); the inspector has no request, form or URL field of its own
+  const code = SRC.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.ok(!/FormData|\bfetch\s*\(/.test(code));
+  assert.ok(code.includes("type: 'file', accept: 'image/jpeg,image/png,image/webp'"));
+  assert.ok(code.includes('var canUpload = !!c.upload && typeof o.uploadImage === \'function\';'));
+  // the Simple layout never gets an upload; a failure leaves the design untouched (only uploaded sets the address)
+  assert.ok(code.includes("change.disabled = busy || !allowed || variant === 'simple';"));
+  assert.ok(code.includes("if (res.state === 'uploaded' && res.image && store.section(sec.id)) {"));
+  assert.equal((code.match(/store\.set\(sec\.id, c\.path, res\.image\.url\)/g) || []).length, 1);
+});
+
 test('Change Image stays disabled; the read-only view keeps every control disabled', () => {
   const change = SRC.match(/el\('button', \{[^}]*text: o\.t\('change_image'\)[^}]*\}/g) || [];
   assert.equal(change.length, 2, 'the Hero image control and the read-only view');
@@ -711,7 +733,7 @@ test('the six earlier editors: plans and texts exactly as approved at e99ac11 (2
   const then = inspectorAt('e99ac11');
   if (!then) return;
   for (const k of ['HERO_PLAN', 'BUTTONS_PLAN', 'SOCIAL_PLAN', 'CONTACT_PLAN', 'HOURS_PLAN', 'PRODUCTS_PLAN']) {
-    assert.deepEqual(JSON.parse(JSON.stringify(INSP[k])), JSON.parse(JSON.stringify(then.exports[k])), k + ' unchanged');
+    assert.deepEqual(planNow(k), JSON.parse(JSON.stringify(then.exports[k])), k + ' unchanged');
   }
   for (const lang of ['en', 'de']) for (const [k, v] of Object.entries(then.exports.TX[lang])) assert.equal(INSP.TX[lang][k], approvedText(lang, k, v), lang + ' ' + k + ' unchanged');
   for (const k of Object.keys(then.exports.LISTS)) assert.deepEqual(JSON.parse(JSON.stringify(INSP.LISTS[k])), JSON.parse(JSON.stringify(then.exports.LISTS[k])), 'LISTS.' + k);

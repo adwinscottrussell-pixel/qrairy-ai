@@ -14,6 +14,9 @@
  *   DELETE /studio/pages/<slug>     Delete draft: the owner's own UNPUBLISHED
  *     [?revision=N]                 draft (the server refuses anything live or
  *                                   published, and a draft saved since N)
+ *   POST /studio/pages/<slug>/images Image Phase 2: store one image for the
+ *                                   owner's page (multipart "image"); the
+ *                                   draft is NOT changed by it
  * Nothing else is ever created or changed. Only the Studio shell calls this
  * file, never the sandboxed preview frames. The token is the signed-in Clerk
  * session's, handed in by the shell. Without an API address nothing is sent.
@@ -46,6 +49,17 @@
   }
   function Failure(state, info) { this.state = state; this.info = info || null; }
   function revisionOf(v) { return typeof v === 'number' && v === Math.floor(v) && v >= 1 ? v : null; }
+  // Image Phase 2: the one upload address and what an upload may be (the server checks both again)
+  var MAX_IMAGE_BYTES = 5 * 1024 * 1024, IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'], UPLOAD_TIMEOUT_MS = 60000;
+  function imagesPath(slug) { return LIST + '/' + encodeURIComponent(slug) + '/images'; }
+  // the address an upload answered with: an https Cloudinary image address, or '' (nothing else enters the design)
+  var UPLOADED = /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/[A-Za-z0-9_,:.\/-]+\.(?:jpe?g|png|webp)$/;
+  function uploadedUrl(v) { return typeof v === 'string' && v.length <= 500 && UPLOADED.test(v) ? v : ''; }
+  function dimension(v) { return typeof v === 'number' && v === Math.floor(v) && v > 0 && v <= 20000 ? v : null; }
+  function retryOf(v, res) {
+    var n = typeof v === 'number' ? v : Number(res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('Retry-After') : NaN);
+    return n >= 1 && n <= 86400 ? Math.ceil(n) : null;
+  }
   function dateOf(v) { return typeof v === 'string' && v.length <= 40 && !isNaN(Date.parse(v)) ? v : null; }
   // D2.3b-1: where an onboarding draft came from (the server's checked PageDesign.origin), checked again here: only
   // the known fields, each in its known form; anything else is null. Plain data for the Studio: never shown as HTML.
@@ -168,8 +182,55 @@
       });
     }
 
-    return { connected: connected, list: list, load: load, save: save, remove: remove };
+    // Image Phase 2: uploadImage(slug, file) -> { state: 'uploaded', image: { url, width, height } } or
+    // { state: 'too_large' | 'unsupported' | 'limit' (retryAfter seconds) | 'unavailable' | 'failed' | 'unverified' |
+    // 'signin' | 'forbidden' | 'notfound' | 'error' }. Never rejects. POST /studio/pages/<slug>/images only
+    // (backend lpV3/studioImagesController.js: owner, verified email, limit, JPEG/PNG/WebP up to 5 MB, checked there
+    // again). It only STORES the picture: the draft is not changed; the editor puts the address into the design and
+    // the next Save Draft keeps it. The server's messages are never shown: each answer becomes one of these states.
+    function uploadImage(slug, file) {
+      if (!connected() || typeof slug !== 'string' || !SLUG.test(slug) || !file || typeof file.size !== 'number') return Promise.resolve({ state: 'error' });
+      var type = String(file.type || '').toLowerCase();
+      if (IMAGE_TYPES.indexOf(type === 'image/jpg' ? 'image/jpeg' : type) === -1 || !file.size) return Promise.resolve({ state: 'unsupported' });
+      if (file.size > MAX_IMAGE_BYTES) return Promise.resolve({ state: 'too_large' });
+      var FD = root.FormData;
+      if (typeof FD !== 'function') return Promise.resolve({ state: 'error' });
+      return Promise.resolve().then(function () { return o.getToken(); }).then(function (token) {
+        if (typeof token !== 'string' || !token) return { state: 'signin' };
+        var form = new FD();
+        form.append('image', file, typeof file.name === 'string' && file.name ? file.name : 'image');
+        var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = ctl ? setTimeout(function () { ctl.abort(); }, UPLOAD_TIMEOUT_MS) : null;
+        // no Content-Type: the browser sets the multipart boundary itself
+        var init = { method: 'POST', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, body: form, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
+        if (ctl) init.signal = ctl.signal;
+        return doFetch(api + imagesPath(slug), init).then(function (res) {
+          clearTimeout(timer);
+          return res.json().catch(function () { return null; }).then(function (b) {
+            var body = isObj(b) ? b : {};
+            if (res.status === 201) {
+              var im = isObj(body.image) ? body.image : {};
+              var url = uploadedUrl(im.url);
+              if (!url) return { state: 'error' };
+              return { state: 'uploaded', image: { url: url, width: dimension(im.width), height: dimension(im.height) } };
+            }
+            if (res.status === 401) return { state: 'signin' };
+            if (res.status === 403) return { state: body.error === 'email_unverified' ? 'unverified' : 'forbidden' };
+            if (res.status === 404) return { state: 'notfound' };
+            if (res.status === 413) return { state: 'too_large' };
+            if (res.status === 415) return { state: 'unsupported' };
+            if (res.status === 429) return { state: 'limit', retryAfter: retryOf(body.retryAfter, res) };
+            if (res.status === 503) return { state: 'unavailable' };
+            if (res.status === 502) return { state: 'failed' };
+            return { state: 'error' };
+          });
+        }, function () { clearTimeout(timer); return { state: 'error' }; });
+      }).catch(function () { return { state: 'error' }; });
+    }
+
+    return { connected: connected, list: list, load: load, save: save, remove: remove, uploadImage: uploadImage };
   }
 
-  return { LIST: LIST, SLUG: SLUG, designPath: designPath, pagePath: pagePath, allowed: allowed, deletable: deletable, origin: origin, createPagesData: createPagesData };
+  return { LIST: LIST, SLUG: SLUG, designPath: designPath, pagePath: pagePath, imagesPath: imagesPath, allowed: allowed, deletable: deletable, origin: origin,
+    MAX_IMAGE_BYTES: MAX_IMAGE_BYTES, IMAGE_TYPES: IMAGE_TYPES, uploadedUrl: uploadedUrl, createPagesData: createPagesData };
 });

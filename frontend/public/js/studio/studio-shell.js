@@ -733,6 +733,18 @@
 
   // ── Save Draft (Phase B) ──
   function ownerPageOpen() { return !!(pagesData && pageView.current && pageView.state === 'loaded'); }
+  // Image Phase 2 (Hero): an image can be uploaded only for the signed-in owner's open page (never the sample page).
+  // The upload stores the picture only; the inspector puts its address into the design like any other edit
+  // (Undo, Unsaved changes, Save Draft). An answer for a page or account that is no longer open is dropped ('stale').
+  function canUploadImage() { return ownerPageOpen() && typeof pagesData.uploadImage === 'function'; }
+  function uploadImage(file) {
+    if (!canUploadImage()) return Promise.resolve({ state: 'nopage' });
+    var slug = pageView.current.slug, owner = pageView.owner;
+    return pagesData.uploadImage(slug, file).then(function (r) {
+      if (!pageView.current || pageView.current.slug !== slug || pageView.owner !== owner || pageView.state !== 'loaded') return { state: 'stale' };
+      return r;
+    });
+  }
   function unsaved() { return !!(pageView.current && (editor.dirty() || saveView.busy)); }
   function canSave() { return ownerPageOpen() && !saveView.busy && editor.dirty() && editor.isValid(); }
   function resetSave() { saveGen++; saveView = { state: 'idle', busy: false, savedAt: null, invalid: false }; }
@@ -1147,6 +1159,7 @@
       lang: function () { return state.lang; }, tab: function () { return state.insp; }, t: t, fieldLabel: fieldLabel,
       sectionLabel: function (type) { return sectionText(type).label; }, sectionName: function (sec) { return sectionName(sec); }, guidance: guidanceFor, announce: announce, brand: pageBrand, exampleFields: exampleFieldsOf,
       displaySrc: DEMO_IMAGES.displaySrc, aiLabel: function (u) { return DEMO_IMAGES.localSrc(u) ? DEMO_IMAGES.AI_LABEL : ''; },
+      canUploadImage: canUploadImage, uploadImage: uploadImage,
       deals: function () { return dealsView; }, selectDealsPage: selectDealsPage, retryDeals: loadDeals,
       signIn: function () { return !!(AUTH && AUTH.signIn()); }, dealBuilder: ROUTING.isolated ? null : ROUTING.builder || 'deals.html' });
     if (DEALS) dealsData = DEALS.createDealsData({ api: ROUTING.api, getToken: clerkToken, starters: (window.QRAIVY_DEAL_STARTER_IMAGES || {}).images });
