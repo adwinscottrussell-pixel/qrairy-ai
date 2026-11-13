@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --radius: 1rem;
+  --qr-bg: #120C08;
+  --qr-surface: #1C130C;
+  --qr-surface2: #271A11;
+  --qr-ink: #F6EDE3;
+  --qr-dim: #AE9B87;
+  --qr-line: rgba(246, 237, 227, 0.11);
+  --qr-sun: #FF6A00;
+  --qr-rose: #FF4D3D;
+  --qr-gold: #FFB347;
+  --qr-bg-ch: 18 12 8;
+  --qr-surface-ch: 28 19 12;
+  --qr-surface2-ch: 39 26 17;
+  --qr-ink-ch: 246 237 227;
+  --qr-dim-ch: 174 155 135;
+  --qr-sun-ch: 255 106 0;
+  --qr-rose-ch: 255 77 61;
+  --qr-gold-ch: 255 179 71;
+  --grain-opacity: 0.055;
+
+  --background: 20 38% 5%;
+  --foreground: 33 48% 93%;
+  --card: 24 32% 8%;
+  --card-foreground: 33 48% 93%;
+  --popover: 24 32% 8%;
+  --popover-foreground: 33 48% 93%;
+  --primary: 24 100% 50%;
+  --primary-foreground: 20 50% 6%;
+  --secondary: 24 22% 12%;
+  --secondary-foreground: 33 48% 93%;
+  --muted: 24 22% 12%;
+  --muted-foreground: 32 20% 62%;
+  --accent: 24 30% 13%;
+  --accent-foreground: 33 48% 93%;
+  --destructive: 8 90% 55%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 30 20% 16%;
+  --input: 30 20% 16%;
+  --ring: 24 100% 50%;
+}
+
+html[data-theme='light'] {
+  --qr-bg: #F7EFE3;
+  --qr-surface: #FFFBF4;
+  --qr-surface2: #F0E3D0;
+  --qr-ink: #221207;
+  --qr-dim: #7C6752;
+  --qr-line: rgba(34, 18, 7, 0.12);
+  --qr-sun: #E05A00;
+  --qr-rose: #C2330E;
+  --qr-gold: #C98A00;
+  --qr-bg-ch: 247 239 227;
+  --qr-surface-ch: 255 251 244;
+  --qr-surface2-ch: 240 227 208;
+  --qr-ink-ch: 34 18 7;
+  --qr-dim-ch: 124 103 82;
+  --qr-sun-ch: 224 90 0;
+  --qr-rose-ch: 194 51 14;
+  --qr-gold-ch: 201 138 0;
+  --grain-opacity: 0.035;
+
+  --background: 36 47% 93%;
+  --foreground: 24 45% 9%;
+  --card: 40 50% 98%;
+  --card-foreground: 24 45% 9%;
+  --popover: 40 50% 98%;
+  --popover-foreground: 24 45% 9%;
+  --primary: 24 94% 44%;
+  --primary-foreground: 36 47% 96%;
+  --secondary: 33 30% 88%;
+  --secondary-foreground: 24 45% 9%;
+  --muted: 33 30% 88%;
+  --muted-foreground: 28 22% 40%;
+  --accent: 33 40% 88%;
+  --accent-foreground: 24 45% 9%;
+  --destructive: 8 80% 45%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 30 25% 82%;
+  --input: 30 25% 82%;
+  --ring: 24 94% 44%;
+}
+
+* { border-color: hsl(var(--border)); }
+
+html {
+  scroll-behavior: smooth;
+}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body {
+  margin: 0;
+  background: var(--qr-bg);
+  color: var(--qr-ink);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--qr-sun); color: #1a0d04; }
+
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+@keyframes qr-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: qr-marquee 36s linear infinite;
+}
+
+@keyframes qr-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pulse-dot { animation: qr-pulse 1.8s ease-in-out infinite; }
+
+input[type='range'] {
+  accent-color: var(--qr-sun);
+  height: 4px;
+  border-radius: 999px;
+  background: var(--qr-line);
+  appearance: none;
+  width: 100%;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--qr-sun);
+  border: 2px solid var(--qr-bg);
+  cursor: pointer;
+}
+
+.text-balance { text-wrap: balance; }
+
+img { user-select: none; }
