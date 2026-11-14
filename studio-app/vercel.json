@@ -1,0 +1,18 @@
+{
+  "framework": "create-react-app",
+  "installCommand": "yarn install --frozen-lockfile --ignore-engines",
+  "buildCommand": "yarn verify && CI=false yarn build",
+  "outputDirectory": "build",
+  "rewrites": [
+    { "source": "/((?!static/|.*\\.[a-z0-9]+$).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" }
+    ] },
+    { "source": "/((?!static/).*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}
