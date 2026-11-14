@@ -10,7 +10,10 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+// studio-app/ is the separate React Studio app (own checks: studio-app/scripts/verify.js + yarn build); it is not
+// part of the legacy frontend/backend these guards protect, so its paths are left out of every git listing here.
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+  .filter((l) => !/^(?:[A-Z?]\d*\t)?studio-app\//.test(l));
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 

@@ -166,7 +166,9 @@ test('page: no playable or fake video, no broken links, no video service', () =>
 
 test('scope: only the Academy files, the shared sidebar entry and its label changed', () => {
   const changed = execFileSync('git', ['diff', '12df76d', '--name-only'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
-    .concat(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)).sort();
+    .concat(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean))
+    // studio-app/ is the separate React Studio app (own checks: studio-app/scripts/verify.js + yarn build), not the legacy frontend
+    .filter((f) => !f.startsWith('studio-app/')).sort();
   const PAGES = ['analytics.html', 'dashboard.html', 'deals.html', 'designer-saved.html', 'loyalty-setup.html', 'smart-qr-detail.html', 'wallet-pass-studio.html'];
   // tests: this file, the nav test, and four older "frontend unchanged" guards narrowed via helpers/academyFiles.js
   const allowed = ['backend/tests/academyPage.test.js', 'backend/tests/adminNavShell.test.js', 'backend/tests/helpers/academyFiles.js',
