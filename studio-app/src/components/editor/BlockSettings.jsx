@@ -4,10 +4,14 @@ import { usePage } from "../../context/PageContext";
 import { BLOCK_MAP } from "../../data/blocksRegistry";
 import { cn, tx } from "../../lib/utils";
 import { PLACEHOLDER_TYPE } from "../../lib/qraivyAdapter";
+
+const QRAIVY_HIDDEN_FIELDS = { hero: ["ctaLabel", "ctaTarget"] };
 import { Field, FieldControl } from "./fields";
 
 export default function BlockSettings({ block, onBack }) {
-  const { setContent, updateBlock, removeBlock, t, lang, editLang, setEditLang } = usePage();
+  const { setContent, updateBlock, removeBlock, t, lang, editLang, setEditLang, source } = usePage();
+  // a QRAIVY page: the hero button only scrolls to demo blocks (music, events, newsletter), so it is not offered
+  const hidden = source && source.mode === "qraivy" ? QRAIVY_HIDDEN_FIELDS[block.type] || [] : [];
   const meta = BLOCK_MAP[block.type];
   const [confirmDelete, setConfirmDelete] = useState(false);
   const Icon = meta?.icon;
@@ -91,7 +95,7 @@ export default function BlockSettings({ block, onBack }) {
         </div>
       </div>
 
-      {(meta?.fields || []).map((f, i) => (
+      {(meta?.fields || []).filter((f) => !hidden.includes(f.key)).map((f, i) => (
         <Field key={f.key} label={`${tx(f.label, editLang)}`}>
           <FieldControl field={f} value={block.content?.[f.key]} onChange={(v) => setContent(block.id, f.key, v)} />
         </Field>

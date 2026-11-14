@@ -1,8 +1,10 @@
-// Read-only client for the existing QRAIVY Studio API (backend lpV3/studioPagesRoutes.js):
-//   GET /studio/pages               the signed-in owner's pages
-//   GET /studio/pages/:slug/design  one page's design (stored draft, or the legacy page converted on the server)
+// Client for the existing QRAIVY Studio API (backend lpV3/studioPagesRoutes.js):
+//   GET /studio/pages                        the signed-in owner's pages
+//   GET /studio/pages/:slug/design?schema=2  one page's design (a v2 draft, a v1 draft, or the legacy page converted
+//                                            on the server)
+//   PUT /studio/pages/:slug/design           E4: Save Draft, schema version 2 only (never publishes)
 //
-// GET only: this file has no other method and refuses to build one. Ownership is
+// GET and that one PUT only: no other method, no other write. Ownership is
 // enforced by the backend (requireAuth + LandingPage.userId, plus the staging
 // allowlist); nothing here filters or trusts client-side data for security.
 //
@@ -25,7 +27,7 @@ export function createStudioApi(options = {}) {
   if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("studioApi: an https API origin is required");
   if (typeof getToken !== "function") throw new Error("studioApi: getToken is required");
 
-  async function once(path, token, signal) {
+  async function once(path, token, signal, body) {
     let timer = null;
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const abortOuter = () => ctrl && ctrl.abort();
@@ -40,9 +42,11 @@ export function createStudioApi(options = {}) {
           resolve({ timedOut: true });
         }, timeoutMs);
       });
+      const write = body !== undefined;
       const request = doFetch(base + path, {
-        method: "GET",
-        headers: { Accept: "application/json", Authorization: "Bearer " + token },
+        method: write ? "PUT" : "GET",
+        headers: Object.assign({ Accept: "application/json", Authorization: "Bearer " + token }, write ? { "Content-Type": "application/json" } : {}),
+        body: write ? JSON.stringify(body) : undefined,
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
@@ -67,20 +71,21 @@ export function createStudioApi(options = {}) {
     }
   }
 
-  async function get(path, signal) {
+  async function get(path, signal, body) {
     let token = await getToken({ fresh: false });
     if (!token) return { state: "signin" };
-    let r = await once(path, token, signal);
+    let r = await once(path, token, signal, body);
     if (r.state) return r;
     if (r.res.status === 401) {
       // the cached token may have just expired: one retry with a fresh token
       token = await getToken({ fresh: true });
       if (!token) return { state: "signin" };
-      r = await once(path, token, signal);
+      r = await once(path, token, signal, body);
       if (r.state) return r;
       if (r.res.status === 401) return { state: "signin", expired: true };
     }
     const status = r.res.status;
+    if (body !== undefined && status !== 200) return saveFailure(r.res);
     if (status >= 200 && status < 300) {
       const data = await readJson(r.res);
       return data && typeof data === "object" ? { state: "ok", data } : { state: "error", status };
@@ -105,13 +110,51 @@ export function createStudioApi(options = {}) {
 
   async function loadPage(slug, signal) {
     if (typeof slug !== "string" || !SLUG.test(slug)) return { state: "notfound" };
-    const r = await get("/studio/pages/" + encodeURIComponent(slug) + "/design", signal);
+    const r = await get("/studio/pages/" + encodeURIComponent(slug) + "/design?schema=2", signal);
     if (r.state !== "ok") return r;
     if (!r.data.design || typeof r.data.design !== "object") return { state: "invalid", error: "no_design" };
     return { state: "ok", result: r.data };
   }
 
-  return { listPages, loadPage };
+  // E4: Save Draft. design: the v2 document (lib/emergentDoc.js); baseRevision: the revision it was loaded or last
+  // saved at (null: no draft yet); confirmConversion: the owner confirmed the first save in the new format.
+  //   saved { revision, savedAt, design } | confirm (first save, not confirmed) | conflict { currentRevision }
+  //   | invalid { error, errors } | unverified | signin | forbidden | notfound | limit | unavailable | error | offline | timeout
+  async function saveDraft(slug, { design, baseRevision, confirmConversion }) {
+    if (!isValidSlug(slug)) return { state: "notfound" };
+    if (!design || design.schemaVersion !== 2) return { state: "invalid", error: "not_v2" };
+    const body = { design, baseRevision: baseRevision === undefined ? null : baseRevision };
+    if (confirmConversion === true) body.confirmConversion = true;
+    const r = await get("/studio/pages/" + encodeURIComponent(slug) + "/design", undefined, body);
+    if (r.state !== "ok") return r;
+    const d = r.data;
+    if (!Number.isInteger(d.revision) || !d.design || d.design.schemaVersion !== 2) return { state: "error", status: 200 };
+    return { state: "saved", revision: d.revision, savedAt: d.savedAt || null, design: d.design, converted: d.converted === true };
+  }
+
+  return { listPages, loadPage, saveDraft };
+}
+
+// a refused save: what the Studio needs to tell the owner (never the stored content)
+async function saveFailure(res) {
+  let b = null;
+  try {
+    b = await res.json();
+  } catch (e) {
+    b = null;
+  }
+  const error = b && typeof b.error === "string" ? b.error : "";
+  const s = res.status;
+  if (s === 409 && error === "conversion_not_confirmed") return { state: "confirm" };
+  if (s === 409) return { state: "conflict", error: error || "revision_conflict", currentRevision: b && Number.isInteger(b.currentRevision) ? b.currentRevision : null };
+  if (s === 422) return { state: "invalid", error: error || "design_invalid", errors: b && Array.isArray(b.errors) ? b.errors.slice(0, 20) : [] };
+  if (s === 403 && error === "email_unverified") return { state: "unverified" };
+  if (s === 403) return { state: "forbidden" };
+  if (s === 404) return { state: "notfound" };
+  if (s === 400) return { state: "invalid", error: error || "invalid_body", errors: [] };
+  if (s === 429) return { state: "limit" };
+  if (s === 503) return { state: "unavailable" };
+  return { state: "error", status: s };
 }
 
 function isPageSummary(p) {

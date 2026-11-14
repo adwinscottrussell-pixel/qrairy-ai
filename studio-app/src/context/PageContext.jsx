@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { demoBlocks } from "../data/demoPage";
 import { BLOCK_MAP } from "../data/blocksRegistry";
 import { newId } from "../lib/utils";
 import { t as i18nT } from "../lib/i18n";
+import { blocksKey } from "../lib/emergentDoc";
 
 const KEY = "qrivy-prototype-v1";
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -43,16 +44,36 @@ export function PageProvider({ children }) {
   }, [lang, theme, blocks, source]);
 
   // openQraivyPage({ page, adapted, meta }): show a QRAIVY page read-only
+  // the demo's language, restored when the demo is shown again (a QRAIVY page opens in its own language)
+  const demoLang = useRef(null);
+  const langNow = useRef({ lang, editLang });
+  langNow.current = { lang, editLang };
+  //   meta: { source: "draft" | "legacy_import", revision, schemaVersion: 1 | 2 }
   const openQraivyPage = useCallback(({ page, adapted, meta }) => {
     const initial = Object.freeze(clone(adapted.blocks));
     setBlocks(clone(adapted.blocks));
-    setSource(Object.freeze({ mode: "qraivy", page, original: adapted.original, report: adapted.report, meta: meta || {}, initial }));
+    if (adapted.language) {
+      if (demoLang.current === null) demoLang.current = { ...langNow.current };
+      setLang(adapted.language);
+      setEditLang(adapted.language);
+    }
+    setSource(Object.freeze({ mode: "qraivy", page, original: adapted.original, report: adapted.report, meta: meta || {}, initial, language: adapted.language || null }));
+  }, []);
+
+  // E4: a Save Draft succeeded: the saved blocks become the page "as stored" (Discard returns here)
+  const markSaved = useCallback(({ blocks: saved, revision, savedAt }) => {
+    setSource((s) => (s.mode !== "qraivy" ? s : Object.freeze({ ...s, initial: Object.freeze(clone(saved)), meta: { ...s.meta, source: "draft", revision, schemaVersion: 2, savedAt: savedAt || null } })));
   }, []);
 
   // back to the demo page as it was last saved on this device
   const openDemoPage = useCallback(() => {
     const s = load();
     setBlocks(s?.blocks?.length ? s.blocks : clone(demoBlocks));
+    if (demoLang.current) {
+      setLang(demoLang.current.lang);
+      setEditLang(demoLang.current.editLang);
+      demoLang.current = null;
+    }
     setSource(DEMO_SOURCE);
   }, []);
 
@@ -133,10 +154,12 @@ export function PageProvider({ children }) {
       editLang, setEditLang,
       blocks,
       updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll,
-      source, openQraivyPage, openDemoPage,
+      source, openQraivyPage, openDemoPage, markSaved,
+      // E4: unsaved changes on an open QRAIVY page (compared with the page as loaded or last saved)
+      dirty: source.mode === "qraivy" && blocksKey(blocks) !== blocksKey(source.initial),
       t: (k) => i18nT(k, lang),
     }),
-    [lang, theme, editLang, blocks, updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll, source, openQraivyPage, openDemoPage]
+    [lang, theme, editLang, blocks, updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll, source, openQraivyPage, openDemoPage, markSaved]
   );
 
   return <PageCtx.Provider value={value}>{children}</PageCtx.Provider>;

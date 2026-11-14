@@ -53,6 +53,7 @@ const ALLOW = {
   'QRAIVY backend URL': ['src/config/connection.js'],
   'third-party service': ['src/lib/auth.js'],
   'network call': ['src/lib/studioApi.js'],
+  'write request': ['src/lib/studioApi.js'], // E4: its one PUT (Save Draft), checked exactly below
 };
 for (const f of FILES) {
   const s = read(f);
@@ -69,10 +70,18 @@ for (const k of conn.match(/pk_[a-z]+_[A-Za-z0-9]+/g) || []) if (!k.startsWith('
 // auth.js: exactly one URL, the clerk-js v5 browser bundle
 const authUrls = read('src/lib/auth.js').match(/https?:\/\/[^"'\s)]+/g) || [];
 if (authUrls.length !== 1 || authUrls[0] !== 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js') fail('src/lib/auth.js: exactly one URL, the clerk-js v5 bundle');
-// studioApi.js: exactly one request method, GET; no fixed URL (the origin comes from connection.js)
+// request methods (E4): a quoted HTTP method name appears ONLY in studioApi.js, exactly "GET" once and "PUT" once
+// (Save Draft, PUT /studio/pages/:slug/design); never POST, PATCH or DELETE anywhere
+const METHOD_LITERAL = /["'`](GET|PUT|POST|PATCH|DELETE|HEAD|OPTIONS)["'`]/g;
+for (const f of FILES) {
+  if (f === 'src/lib/studioApi.js') continue;
+  const m = read(f).match(METHOD_LITERAL);
+  if (m) fail(f + ': request method outside studioApi.js (' + m.join(', ') + ')');
+}
 const apiSrc = read('src/lib/studioApi.js');
-const methods = apiSrc.match(/method\s*:\s*["'`][A-Za-z]+/g) || [];
-if (methods.length !== 1 || !/GET$/.test(methods[0])) fail('src/lib/studioApi.js: exactly one request method, GET (found ' + methods.join(', ') + ')');
+const methods = (apiSrc.match(METHOD_LITERAL) || []).map((m) => m.slice(1, -1)).sort();
+if (JSON.stringify(methods) !== JSON.stringify(['GET', 'PUT'])) fail('src/lib/studioApi.js: exactly "GET" and "PUT" once each (found ' + methods.join(', ') + ')');
+if ((apiSrc.match(/\/design["'`]/g) || []).length !== 1) fail('src/lib/studioApi.js: the PUT goes to /studio/pages/:slug/design only');
 if (/https?:\/\/[a-z]/i.test(apiSrc)) fail('src/lib/studioApi.js: contains a fixed URL');
 // the only outside hosts the page loads from: Google Fonts (index.html) and Unsplash demo images (imageLibrary.js)
 const html = read('public/index.html');
@@ -80,4 +89,4 @@ const hosts = [...html.matchAll(/(?:src|href)="https?:\/\/([^/"]+)/g)].map((m) =
 for (const h of hosts) if (!/^fonts\.(?:googleapis|gstatic)\.com$/.test(h)) fail('public/index.html: loads from ' + h);
 
 if (failures.length) { console.error('studio-app verify FAILED\n  ' + failures.join('\n  ')); process.exit(1); }
-console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files checked: no Emergent/PostHog, connections only in the 3 allowed files, GET only, staging only');
+console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files checked: no Emergent/PostHog, connections only in the 3 allowed files, GET + the one Save Draft PUT, staging only');

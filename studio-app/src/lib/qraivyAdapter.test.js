@@ -11,6 +11,7 @@ const design = (sections, extra = {}) => ({
   ...extra,
 });
 const page = { slug: "cafe-1", name: "Café Sonne", status: "published", live: true };
+const B = (t) => ({ en: t, de: t }); // E4: editable texts in both languages
 const one = (section, p = page) => adaptDesign({ design: design([section]), page: p });
 // every string anywhere in the converted blocks
 const strings = (v, out = []) => {
@@ -30,7 +31,7 @@ describe("hero", () => {
     expect(r.ok).toBe(true);
     const b = r.blocks[0];
     expect(b).toMatchObject({ id: "q-s_hero01", type: "hero", variant: "spotlight", visible: true });
-    expect(b.content).toMatchObject({ name: "Café Sonne", eyebrow: "Seit 1998", headline: "Frischer Kaffee", bio: "Jeden Tag geröstet.", portrait: IMG });
+    expect(b.content).toMatchObject({ name: B("Café Sonne"), eyebrow: B("Seit 1998"), headline: B("Frischer Kaffee"), bio: B("Jeden Tag geröstet."), portrait: IMG });
   });
   test("no demo content: no button, socials or marquee", () => {
     const c = one(hero).blocks[0].content;
@@ -64,7 +65,7 @@ describe("hero", () => {
 test("gallery: images only, alt and caption reported, unusable rows counted", () => {
   const r = one({ id: "s_gal001", type: "gallery", variant: "carousel",
     data: { title: "Galerie", images: [{ image: IMG, alt: "A", caption: "C" }, { image: "http://x/y.jpg" }, "junk"] } });
-  expect(r.blocks[0]).toMatchObject({ type: "gallery", variant: "carousel", content: { title: "Galerie", images: [IMG] } });
+  expect(r.blocks[0]).toMatchObject({ type: "gallery", variant: "carousel", content: { title: B("Galerie"), images: [IMG] } });
   expect(r.report.sections[0].notShown).toEqual(expect.arrayContaining(["images[].alt", "images[].caption", "images[] (2 unusable)"]));
 });
 
@@ -84,14 +85,14 @@ test("opening hours: one row per range with weekday index, closed days, unusable
     { day: { en: "Tuesday", de: "Dienstag" }, time: "14:00 — 18:00", days: [2] },
     { day: { en: "Sunday", de: "Sonntag" }, time: { en: "Closed", de: "Geschlossen" }, days: [] },
   ]);
-  expect(c.note).toBe("Feiertags zu");
+  expect(c.note).toEqual(B("Feiertags zu"));
   expect(r.report.sections[0].notShown).toContain("days[] (1 unusable)");
 });
 
 test("contact: address joined, maps link reported", () => {
   const r = one({ id: "s_con001", type: "contact", variant: "card", data: { title: "Kontakt", phone: "+49 30 123", email: "a@b.de",
     address: { line1: "Hauptstr. 1", postalCode: "10115", city: "Berlin", country: "DE" }, mapsUrl: "https://maps.google.com/x" } });
-  expect(r.blocks[0].content).toEqual({ title: "Kontakt", email: "a@b.de", phone: "+49 30 123", address: "Hauptstr. 1, 10115 Berlin, DE", note: "" });
+  expect(r.blocks[0].content).toEqual({ title: B("Kontakt"), email: "a@b.de", phone: "+49 30 123", address: B("Hauptstr. 1, 10115 Berlin, DE"), note: "" });
   expect(r.report.sections[0].notShown).toContain("mapsUrl");
 });
 
@@ -104,9 +105,9 @@ test("buttons: https/tel/mailto kept, in-page targets dropped and reported, kind
   ] } });
   expect(r.blocks[0].type).toBe("linksList");
   expect(r.blocks[0].content.links).toEqual([
-    { title: "Website", subtitle: "", image: "", url: "https://cafe.example" },
-    { title: "Anrufen", subtitle: "", image: "", url: "tel:+4930123" },
-    { title: "Nach oben", subtitle: "", image: "", url: "" },
+    { title: B("Website"), subtitle: "", image: "", url: "https://cafe.example" },
+    { title: B("Anrufen"), subtitle: "", image: "", url: "tel:+4930123" },
+    { title: B("Nach oben"), subtitle: "", image: "", url: "" },
   ]);
   expect(r.report.sections[0].notShown).toEqual(expect.arrayContaining(["subtitle", "items[].kind", "items[].icon", "items[].target (in-page or unsupported)", "items[] (1 unusable)"]));
 });
@@ -124,6 +125,7 @@ describe("placeholders", () => {
     expect(strings(b)).not.toContain("GEHEIM");
     expect(JSON.stringify(b)).not.toMatch(/https?:/);
     expect(r.report.sections[0]).toMatchObject({ type, status: "placeholder", reason });
+    expect(b.content.sourceSectionId).toBe("s_x00001"); // E4: saved as a reference; the section stays in preservedV1
   });
   test("unknown type and malformed section", () => {
     const r = adaptDesign({ design: design([{ id: "s_zz0001", type: "evilWidget", data: { html: "<script>" } }, "nope", null]), page });

@@ -70,6 +70,9 @@ const STYLE_DEFAULTS = { background: "default", align: "left", spacing: "normal"
 // ── safe readers ──
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+// E4: an editable text in both languages (the Studio edits { en, de } per language; a QRAIVY page has one
+// language, so both start with the same text and the page opens in its own language). Empty stays "".
+const both = (v, max) => { const t = text(v, max); return t ? { en: t, de: t } : ""; };
 const list = (v) => (Array.isArray(v) ? v : []);
 function httpsUrl(v) {
   const s = text(v, 2048);
@@ -130,10 +133,10 @@ const CONVERT = {
     return {
       variant,
       content: Object.assign({}, HERO_STYLE, {
-        name: ctx.showBusinessName ? ctx.businessName : "",
-        eyebrow: text(d.eyebrow, 60),
-        headline: text(d.headline, 120),
-        bio: text(d.subheadline, 300),
+        name: ctx.showBusinessName ? both(ctx.businessName, 120) : "",
+        eyebrow: both(d.eyebrow, 60),
+        headline: both(d.headline, 120),
+        bio: both(d.subheadline, 300),
         portrait: httpsUrl(d.backgroundImage),
         ctaLabel: "",
         ctaTarget: "",
@@ -157,7 +160,7 @@ const CONVERT = {
     if (rows.some((r) => isObj(r) && filled(r.alt))) dropped.push("images[].alt");
     if (rows.some((r) => isObj(r) && filled(r.caption))) dropped.push("images[].caption");
     if (badImages) dropped.push("images[] (" + badImages + " unusable)");
-    return { variant: GALLERY_VARIANT[section.variant] || "grid", content: { title: text(d.title, 80), images }, dropped, notes: [] };
+    return { variant: GALLERY_VARIANT[section.variant] || "grid", content: { title: both(d.title, 80), images }, dropped, notes: [] };
   },
   openingHours(d) {
     const dropped = notShown(d, ["title", "days", "note"]);
@@ -186,14 +189,14 @@ const CONVERT = {
         ranges.forEach((r) => rows.push({ day: label, time: r.open + " — " + r.close, days: [DAY_INDEX[day.day]] }));
       });
     if (unusable) dropped.push("days[] (" + unusable + " unusable)");
-    return { variant: "classic", content: { title: text(d.title, 80), rows, note: text(d.note, 300) }, dropped, notes: ["badge_uses_viewer_time"] };
+    return { variant: "classic", content: { title: both(d.title, 80), rows, note: both(d.note, 300) }, dropped, notes: ["badge_uses_viewer_time"] };
   },
   contact(d) {
     const dropped = notShown(d, ["title", "address", "phone", "email"]);
     const a = isObj(d.address) ? d.address : {};
     const cityLine = [text(a.postalCode, 12), text(a.city, 60)].filter(Boolean).join(" ");
     const address = [text(a.line1, 100), text(a.line2, 100), cityLine, text(a.country, 60)].filter(Boolean).join(", ");
-    return { variant: "classic", content: { title: text(d.title, 80), email: text(d.email, 254), phone: text(d.phone, 40), address, note: "" }, dropped, notes: [] };
+    return { variant: "classic", content: { title: both(d.title, 80), email: text(d.email, 254), phone: text(d.phone, 40), address: both(address, 300), note: "" }, dropped, notes: [] };
   },
   buttons(d) {
     const dropped = notShown(d, ["title", "items"]);
@@ -211,13 +214,13 @@ const CONVERT = {
         return;
       }
       if (filled(item.target) && !url) dropped.push("items[].target (in-page or unsupported)");
-      links.push({ title, subtitle: text(item.subtitle, 80), image: "", url });
+      links.push({ title: both(title, 40), subtitle: both(item.subtitle, 80), image: "", url });
     });
     const items = list(d.items).filter(isObj);
     if (items.some((i) => filled(i.kind) && i.kind !== "link")) dropped.push("items[].kind");
     if (items.some((i) => filled(i.icon))) dropped.push("items[].icon");
     if (unusable) dropped.push("items[] (" + unusable + " unusable)");
-    return { variant: "rows", content: { title: text(d.title, 80), links }, dropped: Array.from(new Set(dropped)), notes: [] };
+    return { variant: "rows", content: { title: both(d.title, 80), links }, dropped: Array.from(new Set(dropped)), notes: [] };
   },
 };
 const TARGET_TYPE = { hero: "hero", gallery: "gallery", openingHours: "hours", contact: "contact", buttons: "linksList" };
@@ -230,7 +233,10 @@ function placeholder(section, i, reason) {
     type: PLACEHOLDER_TYPE,
     variant: "notice",
     visible: section.hidden !== true,
-    content: { sourceType: known ? section.type : "unknown", label: known ? SECTION_LABELS[section.type] : UNKNOWN_LABEL, reason },
+    content: Object.assign(
+      { sourceType: known ? section.type : "unknown", label: known ? SECTION_LABELS[section.type] : UNKNOWN_LABEL, reason },
+      typeof section.id === "string" && /^s_[a-z0-9]{4,16}$/.test(section.id) ? { sourceSectionId: section.id } : {}
+    ),
   };
 }
 

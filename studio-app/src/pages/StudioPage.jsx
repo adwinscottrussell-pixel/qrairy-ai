@@ -14,12 +14,22 @@ import { currentConnection } from "../config/connection";
 import { useQraivyStudio } from "../lib/useQraivyStudio";
 
 export default function StudioPage() {
-  const { t, blocks, source, openQraivyPage, openDemoPage } = usePage();
+  const { t, blocks, source, openQraivyPage, openDemoPage, markSaved, dirty } = usePage();
   const [tab, setTab] = useState("edit");
   // connected Studio (config/connection.js): QRAIVY sign-in and read-only pages; demo everywhere else
   const connection = useMemo(() => currentConnection(), []);
   const [params, setParams] = useSearchParams();
-  const q = useQraivyStudio({ connection, openQraivyPage, openDemoPage, initialSlug: params.get("page") });
+  const q = useQraivyStudio({ connection, openQraivyPage, openDemoPage, markSaved, initialSlug: params.get("page") });
+  // E4: leaving the page with unsaved changes asks first (the browser's own prompt)
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const [view, setView] = useState(q.connected ? { kind: "pages" } : { kind: "list" });
 
   // a QRAIVY page opened: show its blocks, keep its slug in the address
@@ -63,7 +73,7 @@ export default function StudioPage() {
       <BlockSettings block={selected} onBack={() => setView({ kind: "list" })} />
     ) : source.mode === "qraivy" ? (
       <div className="flex flex-col gap-3">
-        <QraivyPageBar />
+        <QraivyPageBar q={q} />
         <BlockList onEdit={(id) => setView({ kind: "settings", id })} onAdd={() => setView({ kind: "add" })} />
       </div>
     ) : (

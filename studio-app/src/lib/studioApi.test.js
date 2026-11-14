@@ -42,7 +42,7 @@ test("loads one page", async () => {
   const body = { page: { slug: "a-1" }, source: "draft", revision: 3, design: { schemaVersion: 1 } };
   const { api, calls } = setup({ responses: [res(200, body)] });
   expect(await api.loadPage("a-1")).toEqual({ state: "ok", result: body });
-  expect(calls[0].url).toBe(API + "/studio/pages/a-1/design");
+  expect(calls[0].url).toBe(API + "/studio/pages/a-1/design?schema=2");
 });
 
 test("an invalid slug sends nothing", async () => {
@@ -122,7 +122,68 @@ test("only an https API origin is accepted", () => {
   expect(() => createStudioApi({ api: API })).toThrow();
 });
 
-test("the client exposes reads only", () => {
+test("the client exposes the two reads and Save Draft only", () => {
   const { api } = setup();
-  expect(Object.keys(api).sort()).toEqual(["listPages", "loadPage"]);
+  expect(Object.keys(api).sort()).toEqual(["listPages", "loadPage", "saveDraft"]);
+});
+
+// ── E4: Save Draft ──
+const v2 = { schemaVersion: 2, editor: "emergent", blocks: [], settings: { language: "de" } };
+test("save: one PUT with the v2 document, base revision and confirmation, bearer token", async () => {
+  const saved = { revision: 5, savedAt: "2026-11-14T12:00:00.000Z", schemaVersion: 2, converted: true, design: { ...v2, preservedV1: { schemaVersion: 1 } } };
+  const { api, calls } = setup({ responses: [res(200, saved)] });
+  const r = await api.saveDraft("a-1", { design: v2, baseRevision: 4, confirmConversion: true });
+  expect(r).toEqual({ state: "saved", revision: 5, savedAt: saved.savedAt, design: saved.design, converted: true });
+  expect(calls).toHaveLength(1);
+  expect(calls[0].url).toBe(API + "/studio/pages/a-1/design");
+  expect(calls[0].init.method).toBe("PUT");
+  expect(calls[0].init.headers.Authorization).toBe("Bearer tok-1");
+  expect(calls[0].init.headers["Content-Type"]).toBe("application/json");
+  expect(JSON.parse(calls[0].init.body)).toEqual({ design: v2, baseRevision: 4, confirmConversion: true });
+});
+test("save: without confirmation the flag is not sent; null base for a page without a draft", async () => {
+  const { api, calls } = setup({ responses: [res(409, { error: "conversion_not_confirmed" })] });
+  expect(await api.saveDraft("a-1", { design: v2, baseRevision: null })).toEqual({ state: "confirm" });
+  expect(JSON.parse(calls[0].init.body)).toEqual({ design: v2, baseRevision: null });
+});
+test.each([
+  [409, { error: "revision_conflict", currentRevision: 7 }, { state: "conflict", error: "revision_conflict", currentRevision: 7 }],
+  [409, { error: "newer_schema" }, { state: "conflict", error: "newer_schema", currentRevision: null }],
+  [422, { error: "design_invalid", errors: [{ path: "blocks[0].type", code: "block_type_not_allowed" }] }, { state: "invalid", error: "design_invalid", errors: [{ path: "blocks[0].type", code: "block_type_not_allowed" }] }],
+  [403, { error: "email_unverified" }, { state: "unverified" }],
+  [403, { error: "forbidden" }, { state: "forbidden" }],
+  [404, { error: "not_found" }, { state: "notfound" }],
+  [400, { error: "invalid_body" }, { state: "invalid", error: "invalid_body", errors: [] }],
+  [429, {}, { state: "limit" }],
+  [503, { error: "drafts_unavailable" }, { state: "unavailable" }],
+  [500, {}, { state: "error", status: 500 }],
+])("save: HTTP %i", async (status, body, expected) => {
+  const { api } = setup({ responses: [res(status, body)] });
+  expect(await api.saveDraft("a-1", { design: v2, baseRevision: 4 })).toEqual(expected);
+});
+test("save: 401 then a fresh token retries once; twice -> signin", async () => {
+  const a = setup({ responses: [res(401, {}), res(200, { revision: 2, savedAt: null, design: v2 })] });
+  expect((await a.api.saveDraft("a-1", { design: v2, baseRevision: 1 })).state).toBe("saved");
+  expect(a.calls.map((c) => c.init.method)).toEqual(["PUT", "PUT"]);
+  const b = setup({ responses: [res(401, {}), res(401, {})] });
+  expect(await b.api.saveDraft("a-1", { design: v2, baseRevision: 1 })).toEqual({ state: "signin", expired: true });
+});
+test("save: refused before sending: invalid slug, not a v2 document, signed out", async () => {
+  const { api, calls } = setup({ responses: [res(200, {})] });
+  expect(await api.saveDraft("../x", { design: v2, baseRevision: 1 })).toEqual({ state: "notfound" });
+  expect(await api.saveDraft("a-1", { design: { schemaVersion: 1 }, baseRevision: 1 })).toEqual({ state: "invalid", error: "not_v2" });
+  expect(calls).toHaveLength(0);
+  const out = setup({ tokens: [null] });
+  expect(await out.api.saveDraft("a-1", { design: v2, baseRevision: 1 })).toEqual({ state: "signin" });
+  expect(out.calls).toHaveLength(0);
+});
+test("save: a malformed success answer is an error, not saved", async () => {
+  const { api } = setup({ responses: [res(200, { revision: "5", design: v2 })] });
+  expect(await api.saveDraft("a-1", { design: v2, baseRevision: 4 })).toEqual({ state: "error", status: 200 });
+});
+test("loads never send a body; only saveDraft sends PUT", async () => {
+  const { api, calls } = setup({ responses: [res(200, { pages: [] }), res(200, { design: { schemaVersion: 1 } })] });
+  await api.listPages();
+  await api.loadPage("a-1");
+  expect(calls.map((c) => [c.init.method, c.init.body])).toEqual([["GET", undefined], ["GET", undefined]]);
 });

@@ -1,5 +1,6 @@
 // Connected Studio only: sign-in state and the signed-in owner's QRAIVY pages.
 // Built from the Studio's existing tokens and patterns (BlockList / AddBlockSheet).
+import { useState } from "react";
 import { ArrowRight, LogIn, LogOut, RefreshCw, Loader2, FileText, Sparkles } from "lucide-react";
 import { usePage } from "../../context/PageContext";
 import { cn } from "../../lib/utils";
@@ -54,12 +55,44 @@ function Loading({ label, testid }) {
 }
 
 export default function PagePicker({ q, onOpened }) {
-  const { t, source } = usePage();
+  const { t, source, dirty } = usePage();
   const openSlug = source.mode === "qraivy" ? source.page.slug : null;
+  // E4: an action that would replace the open page while it has unsaved changes waits for a decision
+  //   { kind: "open", slug } | { kind: "demo" } | { kind: "signout" }
+  const [pending, setPending] = useState(null);
 
-  const open = async (slug) => {
-    if (await q.openPage(slug)) onOpened(slug);
+  const run = async (a) => {
+    setPending(null);
+    if (a.kind === "open") {
+      if (await q.openPage(a.slug)) onOpened(a.slug);
+    } else if (a.kind === "demo") {
+      q.showDemo();
+      onOpened(null);
+    } else if (a.kind === "signout") {
+      q.signOut();
+    }
   };
+  const request = (a) => {
+    // the page that is already open: back to its blocks, edits kept (nothing is reloaded)
+    if (a.kind === "open" && a.slug === openSlug && dirty) return onOpened(a.slug);
+    if (dirty) return setPending(a);
+    return run(a);
+  };
+  const open = (slug) => request({ kind: "open", slug });
+  const guard = pending ? (
+    <div className="rounded-2xl border border-qr-gold/50 bg-qr-gold/10 p-3.5 flex flex-col gap-2" data-testid="qraivy-unsaved-guard">
+      <div className="text-[12.5px] font-semibold">{t("qraivy.unsaved.title").replace("{page}", source.mode === "qraivy" ? source.page.name : "")}</div>
+      <div className="text-[11.5px] leading-relaxed text-qr-dim">{t("qraivy.unsaved.body")}</div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => { setPending(null); onOpened(openSlug); }} data-testid="qraivy-unsaved-keep" className="inline-flex items-center rounded-xl bg-qr-sun text-black px-3.5 py-2 text-[12px] font-semibold">
+          {t("qraivy.unsaved.keep")}
+        </button>
+        <button onClick={() => run(pending)} data-testid="qraivy-unsaved-discard" className="inline-flex items-center rounded-xl border border-qr-rose/60 text-qr-rose px-3.5 py-2 text-[12px] font-medium hover:bg-qr-rose/10 transition-colors">
+          {t("qraivy.unsaved.discard")}
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   let body;
   if (q.authState === "loading") {
@@ -124,7 +157,7 @@ export default function PagePicker({ q, onOpened }) {
         ) : null}
         <div className="flex flex-wrap gap-2 pt-1">
           <GhostButton onClick={q.refreshPages} testid="qraivy-refresh" icon={RefreshCw}>{t("qraivy.retry")}</GhostButton>
-          <GhostButton onClick={q.signOut} testid="qraivy-sign-out" icon={LogOut}>{t("qraivy.signOut")}</GhostButton>
+          <GhostButton onClick={() => request({ kind: "signout" })} testid="qraivy-sign-out" icon={LogOut}>{t("qraivy.signOut")}</GhostButton>
         </div>
       </div>
     );
@@ -136,12 +169,10 @@ export default function PagePicker({ q, onOpened }) {
         <div className="font-display text-xl font-semibold">{t("qraivy.pages")}</div>
         <div className="mt-1 text-[11.5px] text-qr-dim">{t("qraivy.pagesHint")}</div>
       </div>
+      {guard}
       {body}
       <button
-        onClick={() => {
-          q.showDemo();
-          onOpened(null);
-        }}
+        onClick={() => request({ kind: "demo" })}
         data-testid="qraivy-open-demo"
         className={cn(
           "mt-2 flex items-center gap-3 rounded-2xl border border-dashed p-2.5 text-left transition-colors",

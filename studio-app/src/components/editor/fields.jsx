@@ -47,13 +47,18 @@ function TextField({ value, onChange, multiline = false, placeholder }) {
 
 function ImagePicker({ value, onChange }) {
   const [open, setOpen] = useState(false);
-  const { lang } = usePage();
+  const { lang, source, t } = usePage();
+  // a QRAIVY page: never the demo image library (uploads come later; the server refuses other images)
+  const qraivy = source && source.mode === "qraivy";
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <div className="w-12 h-12 rounded-lg overflow-hidden border border-line bg-qr-surface2 shrink-0">
           {value ? <img src={value} alt="" className="w-full h-full object-cover" /> : null}
         </div>
+        {qraivy ? (
+          <span className="flex-1 text-[11.5px] text-qr-dim" data-testid="qraivy-images-later">{t("qraivy.imagesLater")}</span>
+        ) : (
         <button
           onClick={() => setOpen(!open)}
           data-testid="image-picker-toggle"
@@ -62,8 +67,9 @@ function ImagePicker({ value, onChange }) {
           <ImageIcon className="w-4 h-4 text-qr-dim" />
           {open ? "Close library" : "Choose image"}
         </button>
+        )}
       </div>
-      {open ? (
+      {open && !qraivy ? (
         <div className="grid grid-cols-4 gap-1.5 max-h-56 overflow-y-auto rounded-xl border border-line bg-qr-bg/40 p-2">
           {LIBRARY.map((img, i) => (
             <button
@@ -97,6 +103,8 @@ function ImagePicker({ value, onChange }) {
 
 function ImagesEditor({ value = [], onChange }) {
   const [open, setOpen] = useState(false);
+  const { source, t } = usePage();
+  const qraivy = source && source.mode === "qraivy";
   const items = Array.isArray(value) ? value : [];
   const set = (next) => onChange(next);
   return (
@@ -131,7 +139,9 @@ function ImagesEditor({ value = [], onChange }) {
           </div>
         ))}
       </div>
-      {open ? (
+      {qraivy ? (
+        <div className="text-[11.5px] text-qr-dim" data-testid="qraivy-images-later">{t("qraivy.imagesLater")}</div>
+      ) : open ? (
         <div className="grid grid-cols-4 gap-1.5 max-h-56 overflow-y-auto rounded-xl border border-line bg-qr-bg/40 p-2">
           {LIBRARY.map((img, i) => (
             <button

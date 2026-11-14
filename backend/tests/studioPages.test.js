@@ -154,9 +154,9 @@ test('GETs: zero writes, no create, update, upsert or delete on any table across
   assert.equal(JSON.stringify(S.db.pageDesigns), JSON.stringify(designsBefore));
   assert.ok(S.reads.every((r) => /\.(findUnique|findMany|findFirst|count)$/.test(r)), 'reads only');
   const src = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'lpV3', 'studioPagesController.js'), 'utf8');
-  // the only write calls: Save Draft's two, both on prisma.pageDesign
+  // the only write calls: Save Draft's two for schema version 2 (E4, saveStudioPageDesignV2) and its two for v1, all on prisma.pageDesign
   const calls = src.match(/[\w.$]+\.(create|createMany|update|updateMany|upsert|delete|deleteMany|\$executeRaw\w*|\$queryRaw\w*|\$transaction)\s*\(/g) || [];
-  assert.deepEqual(calls.map((c) => c.replace(/\s*\($/, '')), ['prisma.pageDesign.create', 'prisma.pageDesign.updateMany']);
+  assert.deepEqual(calls.map((c) => c.replace(/\s*\($/, '')), ['prisma.pageDesign.create', 'prisma.pageDesign.updateMany', 'prisma.pageDesign.create', 'prisma.pageDesign.updateMany']);
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').toLowerCase();
   for (const word of ['landingPage.update', 'pageDesignVersion', 'publishedVersionId', 'stripe', 'trial', 'tiersystem', 'plans', 'subscription', 'dealaccess']) assert.ok(!code.includes(word.toLowerCase()), 'the controller code never names ' + word);
 });

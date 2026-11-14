@@ -60,7 +60,9 @@ test('GET: an onboarding draft returns its origin exactly as stored, next to the
   const d = await onboardingDraft('bakery', 'de');
   const g = await api('/studio/pages/' + d.slug + '/design');
   assert.equal(g.status, 200);
-  assert.deepEqual(Object.keys(g.body).sort(), ['design', 'origin', 'page', 'revision', 'savedAt', 'source', 'warnings']);
+  // E4: + schemaVersion (1 here; 2 for a draft saved by the React Studio)
+  assert.deepEqual(Object.keys(g.body).sort(), ['design', 'origin', 'page', 'revision', 'savedAt', 'schemaVersion', 'source', 'warnings']);
+  assert.equal(g.body.schemaVersion, 1);
   assert.deepEqual(g.body.origin, d.req.origin, 'the stored origin');
   assert.deepEqual(g.body.origin, d.row().origin);
   assert.deepEqual([g.body.source, g.body.revision, g.body.warnings, g.body.page.slug, g.body.page.live], ['draft', 1, [], d.slug, false]);

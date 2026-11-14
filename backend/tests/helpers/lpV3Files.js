@@ -133,6 +133,9 @@ const LPV3_FILES = [
   // save the Studio draft), the Studio's page selector, Save Draft and their tests
   'backend/src/lpV3/studioPagesController.js',
   'backend/src/lpV3/studioPagesRoutes.js',
+  // E4 (React Studio, studio-app/): Save Draft in design schema version 2, its validator and tests
+  'backend/src/lpV3/coreV2.js',
+  'backend/tests/studioDesignV2.test.js',
   'frontend/public/js/studio/studio-pages-data.js',
   'backend/tests/studioPages.test.js',
   'backend/tests/studioPagesData.test.js',
