@@ -162,6 +162,9 @@ export function BookingBlock({ block, index }) {
   );
 }
 
+// E5.4: a contact detail counts only with real text; without any, no empty card is drawn (heading and note stay)
+export const hasContactValue = (v) => typeof v === "string" && v.trim() !== "";
+
 export function ContactBlock({ block, index }) {
   const t = useTx();
   const { lang } = usePage();
@@ -170,7 +173,7 @@ export function ContactBlock({ block, index }) {
     { key: "email", icon: Mail, value: c.email },
     { key: "phone", icon: Phone, value: c.phone },
     { key: "address", icon: MapPin, value: tx(c.address, lang) },
-  ].filter((r) => r.value);
+  ].filter((r) => hasContactValue(r.value));
   const copy = (v) => {
     try {
       navigator.clipboard?.writeText(v);
@@ -180,6 +183,7 @@ export function ContactBlock({ block, index }) {
   return (
     <section className="py-8 sm:py-10 px-4 sm:px-6">
       <BlockHead index={index} code="CONTACT" title={t(c.title)} />
+      {rows.length ? (
       <div className="rounded-2xl border border-line bg-qr-surface p-2 flex flex-col">
         {rows.map((r, i) => (
           <button
@@ -199,6 +203,7 @@ export function ContactBlock({ block, index }) {
           </button>
         ))}
       </div>
+      ) : null}
       <div className="mt-3">{note(t(c.note))}</div>
     </section>
   );
