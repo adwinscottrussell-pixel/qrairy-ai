@@ -5,6 +5,7 @@ test("the staging Studio host connects to the staging API with the staging sign-
   expect(c.mode).toBe("connected");
   expect(c.api).toBe("https://studio-v3-api-production.up.railway.app");
   expect(c.publishableKey).toMatch(/^pk_test_/);
+  expect(c.cloudName).toBe("dwqc6n7rn"); // E4B: the staging API's image cloud (its CLOUDINARY_CLOUD_NAME, read 2026-11-14)
 });
 
 test.each([

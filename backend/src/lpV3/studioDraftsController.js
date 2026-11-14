@@ -19,6 +19,16 @@
  * PageDesign.origin, never rendered and never used for any decision. origin
  * needs a design. Without a design nothing changes (the starter Hero).
  *
+ * E4B (native Studio V3 pages): design may also be a React Studio document in
+ * schema version 2 (lpV3/coreV2.js), NATIVE only: no preservedV1, no
+ * convertedFrom, no placeholder blocks. Same checks otherwise (the new-page
+ * image rule, its settings.language must be the request's language), stored
+ * with PageDesign.schemaVersion 2. Its origin, if any, is
+ * { source: 'studio-v3', template?, language? }; an onboarding origin belongs
+ * to a v1 design and a studio-v3 origin to a v2 design, never the other way.
+ * Everything else (owner, verified email, limits, lock, requestId replay) is
+ * exactly the same for both.
+ *
  * One success writes, in one transaction:
  *   LandingPage          status 'draft', renderer 'legacy', owner req.userId,
  *                        no legacy sections (never served: public routes
@@ -46,6 +56,7 @@
 const crypto = require('crypto');
 const prisma = require('../utils/prismaClient');
 const V3 = require('./core');
+const V3V2 = require('./coreV2'); // E4B: native Studio V3 pages (schema version 2)
 const { LIMITS, draftSlug } = require('./draftPolicy');
 const { retainedDataFor } = require('../services/slugReservation');
 const { summary } = require('./studioPagesController');
@@ -107,13 +118,15 @@ function readBody(body) {
 }
 function isPlainObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype; }
 // origin, allowlisted: { source: 'onboarding', template, palette, language, exampleSectionIds } (each optional except source)
+// E4B: or { source: 'studio-v3', template, language } for a native Studio V3 page (no palette, no example ids)
 function readOrigin(v, language) {
   const bad = (k) => ({ error: 'invalid_body', field: 'origin' + (k ? '.' + k : '') });
   if (!isPlainObject(v)) return bad();
   const unknown = Object.keys(v).filter((k) => !ORIGIN_FIELDS.includes(k));
   if (unknown.length) return bad(unknown[0]);
-  if (v.source !== 'onboarding') return bad('source');
-  const o = { source: 'onboarding' };
+  if (v.source !== 'onboarding' && v.source !== 'studio-v3') return bad('source');
+  if (v.source === 'studio-v3') for (const k of ['palette', 'exampleSectionIds']) if (v[k] !== undefined && v[k] !== null) return bad(k);
+  const o = { source: v.source };
   for (const k of ['template', 'palette']) {
     if (v[k] === undefined || v[k] === null) continue;
     if (typeof v[k] !== 'string' || !CHOICE_ID.test(v[k])) return bad(k);
@@ -134,6 +147,15 @@ function readOrigin(v, language) {
 // Image Phase 1: a new draft holds no images yet, so only the owner's own uploads and the approved
 // starter images may be in it (data/studioImages.js imageScope; nothing is "known" for a new page).
 function checkDesign(r, userId) {
+  // E4B: a native Studio V3 page (schema version 2)
+  if (r.design.schemaVersion === V3V2.SCHEMA_VERSION) {
+    if (r.origin && r.origin.source !== 'studio-v3') return { error: 'invalid_body', field: 'origin.source' };
+    const v2 = V3V2.validateDesignV2(r.design, { cloudName: cloudName(), images: imageScope(userId), requireNative: true });
+    if (!v2.ok) return { error: 'design_invalid', errors: v2.errors.slice(0, V3V2.LIMITS.errors) };
+    if (!v2.design.settings || v2.design.settings.language !== r.language) return { error: 'design_invalid', errors: [{ path: 'settings.language', code: 'language_mismatch' }] };
+    return { design: v2.design };
+  }
+  if (r.origin && r.origin.source !== 'onboarding') return { error: 'invalid_body', field: 'origin.source' };
   const checked = V3.validateDesign(r.design, { cloudName: cloudName(), images: imageScope(userId) });
   if (!checked.ok) return { error: 'design_invalid', errors: checked.errors.slice(0, V3.LIMITS.errors) };
   const lang = checked.design.settings && checked.design.settings.language;
@@ -203,7 +225,7 @@ async function createInTransaction(userId, r, slug, design) {
       data: { slug, businessName: r.name, userId, status: 'draft', renderer: 'legacy', useCase: r.kind === 'creator' ? 'creator' : null, sections: null },
     });
     const stored = await tx.pageDesign.create({
-      data: Object.assign({ landingPageId: page.id, draft: design, schemaVersion: V3.SCHEMA_VERSION, draftRevision: 1, updatedByUserId: userId }, r.origin ? { origin: r.origin } : {}),
+      data: Object.assign({ landingPageId: page.id, draft: design, schemaVersion: design.schemaVersion === V3V2.SCHEMA_VERSION ? V3V2.SCHEMA_VERSION : V3.SCHEMA_VERSION, draftRevision: 1, updatedByUserId: userId }, r.origin ? { origin: r.origin } : {}),
       select: { draftRevision: true },
     });
     await tx.studioDraftCreation.create({ data: { userId, landingPageId: page.id, requestId: r.requestId, requestHash: hash, createdAt: now } });

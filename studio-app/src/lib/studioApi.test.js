@@ -122,9 +122,9 @@ test("only an https API origin is accepted", () => {
   expect(() => createStudioApi({ api: API })).toThrow();
 });
 
-test("the client exposes the two reads and Save Draft only", () => {
+test("the client exposes the two reads, Save Draft and Create page only", () => {
   const { api } = setup();
-  expect(Object.keys(api).sort()).toEqual(["listPages", "loadPage", "saveDraft"]);
+  expect(Object.keys(api).sort()).toEqual(["createDraft", "listPages", "loadPage", "saveDraft"]);
 });
 
 // ── E4: Save Draft ──
@@ -186,4 +186,41 @@ test("loads never send a body; only saveDraft sends PUT", async () => {
   await api.listPages();
   await api.loadPage("a-1");
   expect(calls.map((c) => [c.init.method, c.init.body])).toEqual([["GET", undefined], ["GET", undefined]]);
+});
+
+
+// ── E4B: create a native page ──
+const native = { schemaVersion: 2, editor: "emergent", blocks: [], settings: { language: "de" } };
+const createBody = { name: "Café", language: "de", kind: "business", design: native, origin: { source: "studio-v3", template: "blank", language: "de" }, requestId: "11111111-2222-4333-8444-555555555555" };
+test("create: one POST to /studio/drafts with the native document and requestId", async () => {
+  const created = { created: true, page: { slug: "cafe-ab12cd", name: "Café", status: "draft" }, revision: 1, design: native };
+  const { api, calls } = setup({ responses: [res(201, created)] });
+  expect(await api.createDraft(createBody)).toEqual({ state: "created", page: created.page, revision: 1, design: native, replayed: false });
+  expect(calls).toHaveLength(1);
+  expect(calls[0].url).toBe(API + "/studio/drafts");
+  expect(calls[0].init.method).toBe("POST");
+  expect(JSON.parse(calls[0].init.body)).toEqual(createBody);
+});
+test("create: a replay (200, created: false) returns the same page", async () => {
+  const { api } = setup({ responses: [res(200, { created: false, page: { slug: "cafe-ab12cd" }, revision: 3, design: native })] });
+  expect((await api.createDraft(createBody)).replayed).toBe(true);
+});
+test.each([
+  [409, { error: "draft_limit", limit: 3, active: 3 }, { state: "draft_limit", limit: 3 }],
+  [429, { error: "draft_rate_limit", retryAfterSeconds: 120 }, { state: "rate_limit", retryAfterSeconds: 120 }],
+  [409, { error: "request_id_conflict" }, { state: "conflict", error: "request_id_conflict" }],
+  [422, { error: "design_invalid", errors: [{ path: "blocks[0].type", code: "placeholder_needs_original" }] }, { state: "invalid", error: "design_invalid", errors: [{ path: "blocks[0].type", code: "placeholder_needs_original" }] }],
+  [400, { error: "invalid_body", field: "origin.source" }, { state: "invalid", error: "invalid_body", errors: [{ path: "origin.source", code: "invalid" }] }],
+  [403, { error: "email_unverified" }, { state: "unverified" }],
+  [503, { error: "drafts_unavailable" }, { state: "unavailable" }],
+  [500, {}, { state: "error", status: 500 }],
+])("create: HTTP %i", async (status, body, expected) => {
+  const { api } = setup({ responses: [res(status, body)] });
+  expect(await api.createDraft(createBody)).toEqual(expected);
+});
+test("create: refuses a non-v2 design before sending; a malformed success is an error", async () => {
+  const { api, calls } = setup({ responses: [res(201, { page: { slug: "../x" }, revision: 1, design: native })] });
+  expect(await api.createDraft({ ...createBody, design: { schemaVersion: 1 } })).toEqual({ state: "invalid", error: "not_v2" });
+  expect(calls).toHaveLength(0);
+  expect(await api.createDraft(createBody)).toEqual({ state: "error", status: 200 });
 });

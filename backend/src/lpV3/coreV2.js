@@ -5,8 +5,13 @@
  *   { schemaVersion: 2, editor: 'emergent',
  *     blocks: [{ id, type, variant, visible, content }],
  *     settings: { language },
- *     preservedV1: <the complete v1 design the page came from>,
- *     convertedFrom: { schemaVersion: 1, source: 'draft' | 'legacy_import', revision } }
+ *     preservedV1: <the complete v1 design the page came from>,                        (converted pages only)
+ *     convertedFrom: { schemaVersion: 1, source: 'draft' | 'legacy_import', revision } } (converted pages only)
+ *
+ * Two kinds, never mixed (E4B):
+ *   converted  a page that came from a v1 draft or a legacy page: preservedV1 AND convertedFrom (E4A)
+ *   native     a page created in the React Studio (POST /studio/drafts): neither of the two, and no
+ *              placeholder blocks (a placeholder must point at a section of the original)
  *
  * validateDesignV2(input, opts) -> { ok, design, errors }
  *   Strict: an unknown key, block type, variant, content field or value is an
@@ -200,12 +205,21 @@ function validateDesignV2(input, opts) {
   if (input.schemaVersion !== SCHEMA_VERSION) ctx.err('schemaVersion', 'unsupported_schema_version', { expected: SCHEMA_VERSION });
   if (input.editor !== 'emergent') ctx.err('editor', 'not_allowed');
 
-  // the original: a valid v1 design, kept exactly as given
-  const v1 = V3.validateDesign(input.preservedV1, { cloudName: ctx.opts.cloudName });
-  if (!v1.ok) ctx.err('preservedV1', 'invalid_v1_design', { errors: v1.errors.slice(0, 5) });
-  const preserved = { sections: sectionsOf(input.preservedV1) };
+  // E4B: native (neither preservedV1 nor convertedFrom) or converted (both); anything in between is refused
+  const hasOriginal = input.preservedV1 !== undefined, hasFrom = input.convertedFrom !== undefined;
+  const native = !hasOriginal && !hasFrom;
+  if (hasOriginal !== hasFrom) ctx.err(hasOriginal ? 'convertedFrom' : 'preservedV1', 'required');
+  if (native && ctx.opts.requireConverted) ctx.err('preservedV1', 'required');
+  if (!native && ctx.opts.requireNative) ctx.err(hasOriginal ? 'preservedV1' : 'convertedFrom', 'not_allowed');
 
-  const cf = fields(ctx, 'convertedFrom', input.convertedFrom, {
+  // the original (converted pages): a valid v1 design, kept exactly as given
+  if (hasOriginal) {
+    const v1 = V3.validateDesign(input.preservedV1, { cloudName: ctx.opts.cloudName });
+    if (!v1.ok) ctx.err('preservedV1', 'invalid_v1_design', { errors: v1.errors.slice(0, 5) });
+  }
+  const preserved = { sections: hasOriginal ? sectionsOf(input.preservedV1) : {} };
+
+  const cf = !hasFrom ? null : fields(ctx, 'convertedFrom', input.convertedFrom, {
     schemaVersion: (p, v) => (v === 1 ? 1 : (ctx.err(p, 'not_allowed'), 1)),
     source: (p, v) => en(ctx, p, v, ['draft', 'legacy_import']),
     revision: (p, v) => (v === null ? null : int(ctx, p, v, 1, 2147483646)),
@@ -220,6 +234,7 @@ function validateDesignV2(input, opts) {
     for (const k of Object.keys(b)) if (!['id', 'type', 'variant', 'visible', 'content', 'order'].includes(k)) ctx.err(p + '.' + k, 'unknown_field');
     const spec = specs[b.type];
     if (!spec) return ctx.err(p + '.type', 'block_type_not_allowed', { type: typeof b.type === 'string' ? b.type.slice(0, 40) : null }), null;
+    if (native && b.type === 'qraivyPlaceholder') return ctx.err(p + '.type', 'placeholder_needs_original'), null;
     if (typeof b.id !== 'string' || !ID.test(b.id)) ctx.err(p + '.id', 'invalid_id');
     else if (ids.has(b.id)) ctx.err(p + '.id', 'duplicate');
     ids.add(b.id);
@@ -243,7 +258,10 @@ function validateDesignV2(input, opts) {
   return {
     ok: true,
     errors: [],
-    design: { schemaVersion: SCHEMA_VERSION, editor: 'emergent', blocks, settings, preservedV1: input.preservedV1, convertedFrom: cf },
+    design: native
+      ? { schemaVersion: SCHEMA_VERSION, editor: 'emergent', blocks, settings }
+      : { schemaVersion: SCHEMA_VERSION, editor: 'emergent', blocks, settings, preservedV1: input.preservedV1, convertedFrom: cf },
+    native,
   };
 }
 

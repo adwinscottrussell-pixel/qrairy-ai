@@ -93,7 +93,7 @@ export default function BlockList({ onEdit, onAdd }) {
           </SortableContext>
         </DndContext>
       )}
-      {source.mode !== "demo" ? (
+      {source.mode !== "demo" && !(source.meta && source.meta.native) ? (
         <div className="mt-1 rounded-2xl border border-dashed border-line p-3.5 text-center text-[11.5px] text-qr-dim" data-testid="qraivy-no-add">
           {t("qraivy.noAdd")}
         </div>

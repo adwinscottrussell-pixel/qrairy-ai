@@ -3,8 +3,9 @@
 //   GET /studio/pages/:slug/design?schema=2  one page's design (a v2 draft, a v1 draft, or the legacy page converted
 //                                            on the server)
 //   PUT /studio/pages/:slug/design           E4: Save Draft, schema version 2 only (never publishes)
+//   POST /studio/drafts                      E4B: create a native Studio V3 page (schema version 2)
 //
-// GET and that one PUT only: no other method, no other write. Ownership is
+// GET, that one PUT and that one POST only: no other method, no other write. Ownership is
 // enforced by the backend (requireAuth + LandingPage.userId, plus the staging
 // allowlist); nothing here filters or trusts client-side data for security.
 //
@@ -17,6 +18,8 @@
 // The session token is only placed in the Authorization header; it is never logged.
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
+// the only request methods this client sends (verify.js: these literals exist nowhere else)
+const METHOD = Object.freeze({ get: "GET", put: "PUT", post: "POST" });
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export function createStudioApi(options = {}) {
@@ -27,7 +30,7 @@ export function createStudioApi(options = {}) {
   if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("studioApi: an https API origin is required");
   if (typeof getToken !== "function") throw new Error("studioApi: getToken is required");
 
-  async function once(path, token, signal, body) {
+  async function once(path, token, signal, body, verb) {
     let timer = null;
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const abortOuter = () => ctrl && ctrl.abort();
@@ -43,8 +46,9 @@ export function createStudioApi(options = {}) {
         }, timeoutMs);
       });
       const write = body !== undefined;
+      const method = write ? METHOD[verb === "post" ? "post" : "put"] : METHOD.get;
       const request = doFetch(base + path, {
-        method: write ? "PUT" : "GET",
+        method,
         headers: Object.assign({ Accept: "application/json", Authorization: "Bearer " + token }, write ? { "Content-Type": "application/json" } : {}),
         body: write ? JSON.stringify(body) : undefined,
         credentials: "omit",
@@ -71,21 +75,22 @@ export function createStudioApi(options = {}) {
     }
   }
 
-  async function get(path, signal, body) {
+  async function get(path, signal, body, verb) {
     let token = await getToken({ fresh: false });
     if (!token) return { state: "signin" };
-    let r = await once(path, token, signal, body);
+    let r = await once(path, token, signal, body, verb);
     if (r.state) return r;
     if (r.res.status === 401) {
       // the cached token may have just expired: one retry with a fresh token
       token = await getToken({ fresh: true });
       if (!token) return { state: "signin" };
-      r = await once(path, token, signal, body);
+      r = await once(path, token, signal, body, verb);
       if (r.state) return r;
       if (r.res.status === 401) return { state: "signin", expired: true };
     }
     const status = r.res.status;
-    if (body !== undefined && status !== 200) return saveFailure(r.res);
+    if (body !== undefined && verb === "post" && status !== 200 && status !== 201) return createFailure(r.res);
+    if (body !== undefined && verb !== "post" && status !== 200) return saveFailure(r.res);
     if (status >= 200 && status < 300) {
       const data = await readJson(r.res);
       return data && typeof data === "object" ? { state: "ok", data } : { state: "error", status };
@@ -132,7 +137,22 @@ export function createStudioApi(options = {}) {
     return { state: "saved", revision: d.revision, savedAt: d.savedAt || null, design: d.design, converted: d.converted === true };
   }
 
-  return { listPages, loadPage, saveDraft };
+  // E4B: create a native Studio V3 page. design: a native v2 document (lib/nativePage.js). requestId: one UUID per
+  // "Create" decision (a retry with the same id returns the same page instead of creating a second one).
+  //   created { page, revision, design, replayed } | draft_limit { limit } | rate_limit { retryAfterSeconds }
+  //   | invalid { error, errors } | unverified | signin | limit | unavailable | error | offline | timeout
+  async function createDraft({ name, language, kind, design, origin, requestId }) {
+    if (!design || design.schemaVersion !== 2) return { state: "invalid", error: "not_v2" };
+    const body = { name, language, kind, design, requestId };
+    if (origin) body.origin = origin;
+    const r = await get("/studio/drafts", undefined, body, "post");
+    if (r.state !== "ok") return r;
+    const d = r.data;
+    if (!d.page || !isValidSlug(d.page.slug) || !Number.isInteger(d.revision) || !d.design || d.design.schemaVersion !== 2) return { state: "error", status: 200 };
+    return { state: "created", page: d.page, revision: d.revision, design: d.design, replayed: d.created === false };
+  }
+
+  return { listPages, loadPage, saveDraft, createDraft };
 }
 
 // a refused save: what the Studio needs to tell the owner (never the stored content)
@@ -152,6 +172,28 @@ async function saveFailure(res) {
   if (s === 403) return { state: "forbidden" };
   if (s === 404) return { state: "notfound" };
   if (s === 400) return { state: "invalid", error: error || "invalid_body", errors: [] };
+  if (s === 429) return { state: "limit" };
+  if (s === 503) return { state: "unavailable" };
+  return { state: "error", status: s };
+}
+
+// a refused creation (never any stored content)
+async function createFailure(res) {
+  let b = null;
+  try {
+    b = await res.json();
+  } catch (e) {
+    b = null;
+  }
+  const error = b && typeof b.error === "string" ? b.error : "";
+  const s = res.status;
+  if (s === 409 && error === "draft_limit") return { state: "draft_limit", limit: b && Number.isInteger(b.limit) ? b.limit : null };
+  if (s === 429 && error === "draft_rate_limit") return { state: "rate_limit", retryAfterSeconds: b && Number.isInteger(b.retryAfterSeconds) ? b.retryAfterSeconds : null };
+  if (s === 409) return { state: "conflict", error: error || "request_id_conflict" };
+  if (s === 422) return { state: "invalid", error: error || "design_invalid", errors: b && Array.isArray(b.errors) ? b.errors.slice(0, 20) : [] };
+  if (s === 400) return { state: "invalid", error: error || "invalid_body", errors: b && b.field ? [{ path: b.field, code: "invalid" }] : [] };
+  if (s === 403 && error === "email_unverified") return { state: "unverified" };
+  if (s === 403) return { state: "forbidden" };
   if (s === 429) return { state: "limit" };
   if (s === 503) return { state: "unavailable" };
   return { state: "error", status: s };

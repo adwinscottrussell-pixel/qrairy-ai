@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Expand } from "lucide-react";
 import Lightbox from "../Lightbox";
 import { useTx, BlockHead } from "./shared";
+import { isAiStarterPhoto, AI_LABEL } from "../../lib/nativePage";
 
 export default function GalleryBlock({ block, index }) {
   const t = useTx();
@@ -22,6 +23,11 @@ export default function GalleryBlock({ block, index }) {
         loading="lazy"
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
       />
+      {isAiStarterPhoto(src) ? (
+        <span className="absolute bottom-2 left-2 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[9px] tracking-[0.08em] text-white/90" data-testid="ai-label">
+          {AI_LABEL}
+        </span>
+      ) : null}
       <span className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/40 backdrop-blur border border-white/20 text-white flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
         <Expand className="w-3.5 h-3.5" />
       </span>

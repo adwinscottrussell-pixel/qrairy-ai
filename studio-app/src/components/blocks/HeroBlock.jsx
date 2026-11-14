@@ -6,6 +6,7 @@ import { fontCss } from "../../data/blocksRegistry";
 import { EASE, smoothScrollTo } from "../../lib/utils";
 import MaskLines from "../MaskLines";
 import { useTx, Marquee } from "./shared";
+import { isAiStarterPhoto, AI_LABEL } from "../../lib/nativePage";
 
 const SOCIALS = [
   { key: "instagram", icon: Instagram, url: "https://instagram.com" },
@@ -91,6 +92,12 @@ export default function HeroBlock({ block }) {
         transition={{ duration: 1.6, ease: EASE }}
       /> : null}
       <div className="absolute inset-0" style={{ background: OVERLAYS[c.overlay] || "transparent" }} />
+      {/* E4B review: QRAIVY starter photos are AI-generated and always labelled (never on the demo's photos) */}
+      {isAiStarterPhoto(c.portrait) ? (
+        <span className="absolute top-3 right-3 rounded-full bg-black/55 backdrop-blur px-2 py-0.5 font-mono text-[9px] tracking-[0.08em] text-white/90" data-testid="ai-label">
+          {AI_LABEL}
+        </span>
+      ) : null}
     </motion.div>
   );
 

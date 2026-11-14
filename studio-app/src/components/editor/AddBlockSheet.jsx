@@ -2,6 +2,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { usePage } from "../../context/PageContext";
 import { BLOCK_MAP, CORE_TYPES, ENGAGEMENT_TYPES } from "../../data/blocksRegistry";
+import { NATIVE_BLOCK_TYPES } from "../../lib/nativePage";
 import { tx } from "../../lib/utils";
 
 function CatalogItem({ type, onAdded }) {
@@ -33,7 +34,9 @@ function CatalogItem({ type, onAdded }) {
 }
 
 export default function AddBlockSheet({ onBack, onAdded }) {
-  const { t } = usePage();
+  const { t, source } = usePage();
+  // E4B: a native Studio V3 page offers only the QRAIVY blocks (neutral content); the demo keeps the full catalog
+  const native = source.mode === "qraivy";
   return (
     <div className="flex flex-col gap-5" data-testid="add-block-sheet">
       <div className="flex items-center gap-2.5">
@@ -47,6 +50,15 @@ export default function AddBlockSheet({ onBack, onAdded }) {
         <div className="font-display text-xl font-semibold">{t("studio.addTitle")}</div>
       </div>
 
+      {native ? (
+        <div className="flex flex-col gap-2" data-testid="qraivy-add-catalog">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-qr-sun">{t("qraivy.addTitle")}</div>
+          {NATIVE_BLOCK_TYPES.map((type) => (
+            <CatalogItem key={type} type={type} onAdded={onAdded} />
+          ))}
+        </div>
+      ) : (
+      <>
       <div className="flex flex-col gap-2">
         <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-qr-sun">{t("studio.core")}</div>
         {CORE_TYPES.map((type) => (
@@ -63,6 +75,8 @@ export default function AddBlockSheet({ onBack, onAdded }) {
           <CatalogItem key={type} type={type} onAdded={onAdded} />
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 // Connected Studio only: sign-in state and the signed-in owner's QRAIVY pages.
 // Built from the Studio's existing tokens and patterns (BlockList / AddBlockSheet).
-import { useState } from "react";
-import { ArrowRight, LogIn, LogOut, RefreshCw, Loader2, FileText, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowRight, LogIn, LogOut, RefreshCw, Loader2, FileText, Sparkles, Plus } from "lucide-react";
+import { templates as nativeTemplates, NAME_MAX } from "../../lib/nativePage";
+import { tx } from "../../lib/utils";
 import { usePage } from "../../context/PageContext";
 import { cn } from "../../lib/utils";
 
@@ -54,12 +56,122 @@ function Loading({ label, testid }) {
   );
 }
 
+// E4B: create a native Studio V3 page (template or blank). One requestId per decision; it changes with any input.
+const newRequestId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : null);
+const CREATE_ERRORS = ["draft_limit", "rate_limit", "invalid", "unverified", "forbidden", "conflict", "limit", "unavailable", "error", "offline", "timeout"];
+
+function NewPagePanel({ q, onCreated, onCancel }) {
+  const { t, lang } = usePage();
+  const list = nativeTemplates();
+  const [name, setName] = useState("");
+  const [language, setLanguage] = useState(lang === "en" ? "en" : "de");
+  const [templateId, setTemplateId] = useState(list[0].id);
+  const requestId = useRef(newRequestId());
+  const changed = (fn) => (v) => {
+    requestId.current = newRequestId();
+    q.clearCreateState();
+    fn(v);
+  };
+  const c = q.create;
+  const busy = c.state === "creating";
+  const valid = name.trim().length > 0 && [...name.trim()].length <= NAME_MAX;
+  const submit = async () => {
+    if (!valid || busy) return;
+    const slug = await q.createPage({ templateId, name, language, requestId: requestId.current });
+    if (slug) {
+      requestId.current = newRequestId();
+      onCreated(slug);
+    }
+  };
+  return (
+    <div className="rounded-2xl border border-line bg-qr-surface p-3.5 flex flex-col gap-3" data-testid="qraivy-new-page">
+      <div className="text-[13.5px] font-semibold">{t("qraivy.new.title")}</div>
+      <label className="flex flex-col gap-1.5">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-qr-dim">{t("qraivy.new.name")}</span>
+        <input
+          value={name}
+          maxLength={NAME_MAX}
+          onChange={(e) => changed(setName)(e.target.value)}
+          data-testid="qraivy-new-name"
+          placeholder={t("qraivy.new.namePlaceholder")}
+          className="w-full rounded-xl bg-qr-bg/60 border border-line px-3 py-2.5 text-[13px] outline-none focus:border-qr-sun transition-colors placeholder:text-qr-dim/60"
+        />
+      </label>
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-qr-dim">{t("qraivy.new.language")}</span>
+        <div className="ml-auto flex rounded-full border border-line p-0.5">
+          {["de", "en"].map((l) => (
+            <button
+              key={l}
+              onClick={() => changed(setLanguage)(l)}
+              data-testid={`qraivy-new-lang-${l}`}
+              className={cn(
+                "px-3 py-1 rounded-full font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors",
+                language === l ? "bg-qr-sun text-black font-semibold" : "text-qr-dim hover:text-qr-ink"
+              )}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5" role="radiogroup" aria-label={t("qraivy.new.template")}>
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-qr-dim">{t("qraivy.new.template")}</span>
+        {list.map((tp) => (
+          <button
+            key={tp.id}
+            role="radio"
+            aria-checked={templateId === tp.id}
+            onClick={() => changed(setTemplateId)(tp.id)}
+            data-testid={`qraivy-template-${tp.id}`}
+            className={cn("rounded-xl border p-2.5 text-left transition-colors", templateId === tp.id ? "border-qr-sun bg-qr-sun/10" : "border-line hover:border-qr-dim")}
+          >
+            <span className="block text-[13px] font-semibold">{tx(tp.label, lang)}</span>
+            <span className="mt-0.5 block text-[11px] text-qr-dim">{tx(tp.description, lang)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="text-[11px] text-qr-dim">{t("qraivy.new.hint")}</div>
+      {CREATE_ERRORS.includes(c.state) ? (
+        <div className="rounded-xl border border-qr-rose/40 bg-qr-rose/10 p-3 text-[12px] leading-relaxed" data-testid={`qraivy-new-${c.state}`}>
+          {t(`qraivy.new.${c.state}`).replace("{n}", String(c.limit ?? 3))}
+          {c.state === "invalid" && c.errors && c.errors.length ? (
+            <div className="mt-1 font-mono text-[10px] text-qr-dim break-all">{c.errors.slice(0, 4).map((e) => (e.path ? e.path + ": " : "") + e.code).join(" · ")}</div>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={submit}
+          disabled={!valid || busy}
+          data-testid="qraivy-new-create"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-qr-sun text-black px-3.5 py-2 text-[12.5px] font-semibold disabled:opacity-40"
+        >
+          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+          {busy ? t("qraivy.new.creating") : t("qraivy.new.create")}
+        </button>
+        <button
+          onClick={() => {
+            q.clearCreateState();
+            onCancel();
+          }}
+          data-testid="qraivy-new-cancel"
+          className="inline-flex items-center rounded-xl border border-line px-3.5 py-2 text-[12px] font-medium text-qr-dim hover:text-qr-ink hover:border-qr-dim transition-colors"
+        >
+          {t("qraivy.confirm.cancel")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PagePicker({ q, onOpened }) {
   const { t, source, dirty } = usePage();
   const openSlug = source.mode === "qraivy" ? source.page.slug : null;
   // E4: an action that would replace the open page while it has unsaved changes waits for a decision
   //   { kind: "open", slug } | { kind: "demo" } | { kind: "signout" }
   const [pending, setPending] = useState(null);
+  const [newOpen, setNewOpen] = useState(false);
 
   const run = async (a) => {
     setPending(null);
@@ -70,6 +182,8 @@ export default function PagePicker({ q, onOpened }) {
       onOpened(null);
     } else if (a.kind === "signout") {
       q.signOut();
+    } else if (a.kind === "new") {
+      setNewOpen(true);
     }
   };
   const request = (a) => {
@@ -111,6 +225,20 @@ export default function PagePicker({ q, onOpened }) {
     const p = q.pages;
     body = (
       <div className="flex flex-col gap-3" data-testid="qraivy-signed-in">
+        {newOpen ? (
+          <NewPagePanel
+            q={q}
+            onCreated={(slug) => {
+              setNewOpen(false);
+              onOpened(slug);
+            }}
+            onCancel={() => setNewOpen(false)}
+          />
+        ) : (
+          <PrimaryButton onClick={() => request({ kind: "new" })} testid="qraivy-new-page-button" icon={Plus}>
+            {t("qraivy.new.button")}
+          </PrimaryButton>
+        )}
         {p.state === "loading" && !p.list.length ? <Loading label={t("qraivy.loadingPages")} testid="qraivy-pages-loading" /> : null}
         {p.state !== "loading" && p.state !== "ok" && p.state !== "idle" ? (
           <div className="flex flex-col gap-2" data-testid={`qraivy-pages-${p.state}`}>

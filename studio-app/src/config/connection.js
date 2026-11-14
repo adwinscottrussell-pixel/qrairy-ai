@@ -14,18 +14,21 @@ const CONNECTED_HOSTS = Object.freeze({
   "qraivy-studio-app-staging.vercel.app": Object.freeze({
     api: "https://studio-v3-api-production.up.railway.app",
     publishableKey: "pk_test_YnJpZWYtc3dpbmUtNDEzMy5jbGVyay5hY2NvdW50cy5kZXYk",
+    // E4B: the image cloud name the staging API accepts images from (checked there); the template starter
+    // photos are addressed in it
+    cloudName: "dwqc6n7rn",
   }),
 });
 
 const DEMO = Object.freeze({ mode: "demo" });
 
-// resolveConnection(hostname, protocol) -> { mode: "demo" } | { mode: "connected", api, publishableKey }
+// resolveConnection(hostname, protocol) -> { mode: "demo" } | { mode: "connected", api, publishableKey, cloudName }
 export function resolveConnection(hostname, protocol) {
   const host = String(hostname || "").toLowerCase();
   if (protocol !== "https:") return DEMO;
   if (!Object.prototype.hasOwnProperty.call(CONNECTED_HOSTS, host)) return DEMO;
   const c = CONNECTED_HOSTS[host];
-  return Object.freeze({ mode: "connected", api: c.api, publishableKey: c.publishableKey });
+  return Object.freeze({ mode: "connected", api: c.api, publishableKey: c.publishableKey, cloudName: c.cloudName });
 }
 
 export function currentConnection() {

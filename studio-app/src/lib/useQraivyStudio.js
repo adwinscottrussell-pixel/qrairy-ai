@@ -7,6 +7,7 @@ import { createAuth } from "./auth";
 import { createStudioApi, isValidSlug } from "./studioApi";
 import { adaptDesign } from "./qraivyAdapter";
 import { fromV2Document, toV2Document, unsupportedBlocks } from "./emergentDoc";
+import { buildNativeDocument } from "./nativePage";
 
 // auth:  "off" (demo) | "loading" | "unavailable" | "signedOut" | "signedIn"
 // pages: { state: "idle" | "loading" | "ok" | <api state>, list }
@@ -25,6 +26,9 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
   const [pages, setPages] = useState({ state: "idle", list: [] });
   const [open, setOpen] = useState({ state: "idle", slug: null });
   const [save, setSave] = useState({ state: "idle" });
+  // E4B: { state: "idle" | "creating" | "created" | "draft_limit" | "rate_limit" | "invalid" | <api state>, ... }
+  const [create, setCreate] = useState({ state: "idle" });
+  const creating = useRef(false);
   const saving = useRef(false);
   // counts session changes (sign in, sign out, other account), so the Studio can return to the page list
   const [sessionEpoch, setSessionEpoch] = useState(0);
@@ -41,6 +45,7 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
       setPages({ state: "idle", list: [] });
       setOpen({ state: "idle", slug: null });
       setSave({ state: "idle" });
+      setCreate({ state: "idle" });
       openDemoPage(); // the customer page leaves memory
     },
     [openDemoPage]
@@ -80,6 +85,8 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
       // E4: a draft saved in the new format opens as saved; a v1 draft or a legacy page goes through the adapter
       const isV2 = r.result.schemaVersion === 2 || (r.result.design && r.result.design.schemaVersion === 2);
       const adapted = isV2 ? fromV2Document(r.result.design) : adaptDesign(r.result, r.result.page);
+      // E4B: a page created in the new Studio (no original from an older builder)
+      const native = isV2 && !!adapted.ok && !r.result.design.preservedV1;
       if (!adapted.ok) {
         setOpen({ state: "unsupported", slug, error: adapted.reason });
         return false;
@@ -88,7 +95,7 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
       openQraivyPage({
         page: { slug, name: typeof p.name === "string" ? p.name : slug, live: p.live === true, status: typeof p.status === "string" ? p.status : "" },
         adapted,
-        meta: { source: r.result.source === "draft" ? "draft" : "legacy_import", revision: r.result.revision ?? null, schemaVersion: isV2 ? 2 : 1, savedAt: r.result.savedAt || null },
+        meta: { source: r.result.source === "draft" ? "draft" : "legacy_import", revision: r.result.revision ?? null, schemaVersion: isV2 ? 2 : 1, savedAt: r.result.savedAt || null, native },
       });
       setSave({ state: "idle" });
       setOpen({ state: "ok", slug });
@@ -134,6 +141,51 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
     [api, handle, markSaved]
   );
   const clearSaveState = useCallback(() => setSave({ state: "idle" }), []);
+
+  // E4B: create a native Studio V3 page from a template (or blank) and open it. One requestId per decision: a
+  // retry of the same decision (requestId) returns the same page, never a second one.
+  const createPage = useCallback(
+    async ({ templateId, name, language, requestId }) => {
+      if (!api || creating.current) return false;
+      const built = buildNativeDocument(templateId, { name, language, cloudName: connection.cloudName });
+      if (!built) {
+        setCreate({ state: "invalid", error: "invalid_name" });
+        return false;
+      }
+      creating.current = true;
+      const seq = ++openSeq.current;
+      setCreate({ state: "creating" });
+      let r;
+      try {
+        r = await api.createDraft({ name: name.trim(), language, kind: built.kind, design: built.design, origin: { source: "studio-v3", template: templateId, language }, requestId });
+      } finally {
+        creating.current = false;
+      }
+      if (seq !== openSeq.current || !handle(r)) return false;
+      if (r.state !== "created") {
+        setCreate({ state: r.state, error: r.error, errors: r.errors || [], limit: r.limit ?? null, retryAfterSeconds: r.retryAfterSeconds ?? null });
+        return false;
+      }
+      const adapted = fromV2Document(r.design);
+      if (!adapted.ok) {
+        setCreate({ state: "error" });
+        return false;
+      }
+      const p = r.page;
+      openQraivyPage({
+        page: { slug: p.slug, name: typeof p.name === "string" ? p.name : p.slug, live: p.live === true, status: typeof p.status === "string" ? p.status : "draft" },
+        adapted,
+        meta: { source: "draft", revision: r.revision, schemaVersion: 2, savedAt: null, native: true },
+      });
+      setSave({ state: "idle" });
+      setOpen({ state: "ok", slug: p.slug });
+      setCreate({ state: "created", slug: p.slug, replayed: r.replayed });
+      refreshPages();
+      return p.slug;
+    },
+    [api, handle, openQraivyPage, refreshPages, connection]
+  );
+  const clearCreateState = useCallback(() => setCreate({ state: "idle" }), []);
 
   // sign-in state: on load, and whenever the session changes (sign in, sign out, another account)
   useEffect(() => {
@@ -197,5 +249,5 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
     openDemoPage();
   }, [openDemoPage]);
 
-  return { connected, sessionEpoch, authState, expired, pages, open, save, saveDraft, clearSaveState, refreshPages, openPage, signIn, signOut, showDemo };
+  return { connected, sessionEpoch, authState, expired, pages, open, save, saveDraft, clearSaveState, create, createPage, clearCreateState, refreshPages, openPage, signIn, signOut, showDemo };
 }

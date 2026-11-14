@@ -136,6 +136,8 @@ const LPV3_FILES = [
   // E4 (React Studio, studio-app/): Save Draft in design schema version 2, its validator and tests
   'backend/src/lpV3/coreV2.js',
   'backend/tests/studioDesignV2.test.js',
+  // E4B: native Studio V3 pages (POST /studio/drafts with a schema version 2 document) and their test
+  'backend/tests/studioNativePages.test.js',
   'frontend/public/js/studio/studio-pages-data.js',
   'backend/tests/studioPages.test.js',
   'backend/tests/studioPagesData.test.js',

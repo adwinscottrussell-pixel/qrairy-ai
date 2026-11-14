@@ -4,6 +4,7 @@ import { BLOCK_MAP } from "../data/blocksRegistry";
 import { newId } from "../lib/utils";
 import { t as i18nT } from "../lib/i18n";
 import { blocksKey } from "../lib/emergentDoc";
+import { newNativeBlock } from "../lib/nativePage";
 
 const KEY = "qrivy-prototype-v1";
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -109,8 +110,17 @@ export function PageProvider({ children }) {
 
   const addBlock = useCallback((type) => {
     const meta = BLOCK_MAP[type];
-    // new blocks start with demo content: never added to a QRAIVY page
-    if (!meta || source.mode !== "demo") return null;
+    if (!meta) return null;
+    // E4B: a native Studio V3 page gets the supported blocks with neutral content (never Emergent's demo defaults);
+    // a page converted from an older builder gets none
+    if (source.mode === "qraivy") {
+      if (!source.meta || !source.meta.native) return null;
+      const nb = newNativeBlock(type, { name: source.page.name });
+      if (!nb) return null;
+      setBlocks((bs) => normalize([...bs, nb]));
+      return nb;
+    }
+    // the demo: Emergent's demo content, as before
     const nb = {
       id: newId(),
       type,

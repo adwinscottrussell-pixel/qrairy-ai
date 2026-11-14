@@ -5,6 +5,7 @@ import { useState } from "react";
 import { FileText, ChevronDown, Save, Loader2, Check, AlertTriangle } from "lucide-react";
 import { usePage } from "../../context/PageContext";
 import { summarize } from "../../lib/qraivyAdapter";
+import { exampleContent } from "../../lib/nativePage";
 import { cn } from "../../lib/utils";
 
 const ERROR_STATES = ["conflict", "invalid", "unverified", "forbidden", "notfound", "limit", "unavailable", "error", "offline", "timeout"];
@@ -18,6 +19,10 @@ export default function QraivyPageBar({ q }) {
   const save = (q && q.save) || { state: "idle" };
   const label = (entry) => (entry.type === "unknown" ? t("qraivy.blockName") : entry.type);
   const savedV2 = meta.schemaVersion === 2;
+  // E4B review: template example content still on the page (reviewed before anything can be published)
+  const examples = exampleContent(blocks);
+  const exampleHours = examples.some((e) => e.kind === "example_hours");
+  const aiPhotos = examples.filter((e) => e.kind === "ai_photo").reduce((n, e) => n + e.count, 0);
 
   let status;
   if (save.state === "saving") status = { tone: "dim", icon: Loader2, spin: true, text: t("qraivy.save.saving") };
@@ -37,7 +42,7 @@ export default function QraivyPageBar({ q }) {
           <span className="block text-[13.5px] font-semibold leading-tight truncate" data-testid="qraivy-page-name">{page.name}</span>
           <span className="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.16em] text-qr-dim truncate">
             {t("qraivy.draftNotPublished")} · {page.live ? t("qraivy.live") : t("qraivy.draft")} ·{" "}
-            {savedV2 ? t("qraivy.fromNewFormat") : meta.source === "draft" ? t("qraivy.fromDraft") : t("qraivy.fromLegacy")}
+            {meta.native ? t("qraivy.fromNative") : savedV2 ? t("qraivy.fromNewFormat") : meta.source === "draft" ? t("qraivy.fromDraft") : t("qraivy.fromLegacy")}
           </span>
         </span>
       </div>
@@ -64,6 +69,17 @@ export default function QraivyPageBar({ q }) {
           {t("qraivy.save.button")}
         </button>
       </div>
+
+      {examples.length ? (
+        <div className="rounded-xl border border-qr-gold/50 bg-qr-gold/10 p-3 flex flex-col gap-1" data-testid="qraivy-example-content">
+          <div className="text-[12px] font-semibold">{t("qraivy.example.title")}</div>
+          <ul className="text-[11.5px] leading-relaxed text-qr-dim list-disc pl-4">
+            {exampleHours ? <li data-testid="qraivy-example-hours">{t("qraivy.example.hours")}</li> : null}
+            {aiPhotos ? <li data-testid="qraivy-example-ai">{t("qraivy.example.ai").replace("{n}", String(aiPhotos))}</li> : null}
+          </ul>
+          <div className="text-[11px] text-qr-dim">{t("qraivy.example.review")}</div>
+        </div>
+      ) : null}
 
       {save.state === "confirm" ? (
         <div className="rounded-xl border border-qr-gold/50 bg-qr-gold/10 p-3 flex flex-col gap-2" data-testid="qraivy-save-confirm">
@@ -114,6 +130,7 @@ export default function QraivyPageBar({ q }) {
         </div>
       ) : null}
 
+      {meta.native ? null : (
       <button
         onClick={() => setOpen((v) => !v)}
         data-testid="qraivy-report-toggle"
@@ -123,7 +140,8 @@ export default function QraivyPageBar({ q }) {
         {t("qraivy.report")}: {s.converted} {t("qraivy.reportConverted")} · {s.partial} {t("qraivy.reportPartial")} · {s.placeholder}{" "}
         {t("qraivy.reportPlaceholder")}
       </button>
-      {open ? (
+      )}
+      {open && !meta.native ? (
         <ul className="flex flex-col gap-1.5 text-[11.5px] text-qr-dim" data-testid="qraivy-report">
           {report.savedInNewFormat ? (
             <li className="rounded-xl border border-line px-3 py-2 text-[11px]" data-testid="qraivy-report-preserved">{t("qraivy.reportPreserved")}</li>

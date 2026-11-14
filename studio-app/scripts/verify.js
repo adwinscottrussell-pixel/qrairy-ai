@@ -51,7 +51,7 @@ const FORBIDDEN = [
 // E3: the only exceptions, each in exactly one file (checked exactly below)
 const ALLOW = {
   'QRAIVY backend URL': ['src/config/connection.js'],
-  'third-party service': ['src/lib/auth.js'],
+  'third-party service': ['src/lib/auth.js', 'src/data/qraivyTemplates.json'], // E4B: the templates' starter photo URLs, checked exactly below
   'network call': ['src/lib/studioApi.js'],
   'write request': ['src/lib/studioApi.js'], // E4: its one PUT (Save Draft), checked exactly below
 };
@@ -80,7 +80,15 @@ for (const f of FILES) {
 }
 const apiSrc = read('src/lib/studioApi.js');
 const methods = (apiSrc.match(METHOD_LITERAL) || []).map((m) => m.slice(1, -1)).sort();
-if (JSON.stringify(methods) !== JSON.stringify(['GET', 'PUT'])) fail('src/lib/studioApi.js: exactly "GET" and "PUT" once each (found ' + methods.join(', ') + ')');
+if (JSON.stringify(methods) !== JSON.stringify(['GET', 'POST', 'PUT'])) fail('src/lib/studioApi.js: exactly "GET", "PUT" (Save Draft) and "POST" (create a page) once each (found ' + methods.join(', ') + ')');
+// E4B: the one POST goes to /studio/drafts only
+if ((apiSrc.match(/["'`]\/studio\/drafts["'`]/g) || []).length !== 1) fail('src/lib/studioApi.js: the POST goes to /studio/drafts only');
+// E4B templates: every URL is an approved QRAIVY starter photo (Cloudinary, folder qraivy-deal-starters); nothing else
+const tpl = read('src/data/qraivyTemplates.json');
+const tplUrls = tpl.match(/https?:\/\/[^"'\s]+/g) || [];
+for (const u of tplUrls) if (!/^https:\/\/res\.cloudinary\.com\/\{cloud\}\/image\/upload\/[a-z0-9_,]+\/qraivy-deal-starters\/[a-z0-9-]+\.jpg$/.test(u)) fail('src/data/qraivyTemplates.json: not an approved starter photo: ' + u);
+if (!tplUrls.length) fail('src/data/qraivyTemplates.json: expected the starter photo URLs');
+if (/unsplash|nova|sonnenkreis|nachtmahl/i.test(tpl)) fail('src/data/qraivyTemplates.json: demo content');
 if ((apiSrc.match(/\/design["'`]/g) || []).length !== 1) fail('src/lib/studioApi.js: the PUT goes to /studio/pages/:slug/design only');
 if (/https?:\/\/[a-z]/i.test(apiSrc)) fail('src/lib/studioApi.js: contains a fixed URL');
 // the only outside hosts the page loads from: Google Fonts (index.html) and Unsplash demo images (imageLibrary.js)
@@ -89,4 +97,4 @@ const hosts = [...html.matchAll(/(?:src|href)="https?:\/\/([^/"]+)/g)].map((m) =
 for (const h of hosts) if (!/^fonts\.(?:googleapis|gstatic)\.com$/.test(h)) fail('public/index.html: loads from ' + h);
 
 if (failures.length) { console.error('studio-app verify FAILED\n  ' + failures.join('\n  ')); process.exit(1); }
-console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files checked: no Emergent/PostHog, connections only in the 3 allowed files, GET + the one Save Draft PUT, staging only');
+console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files checked: no Emergent/PostHog, connections only in the 3 allowed files, GET + Save Draft PUT + create-page POST, staging only');

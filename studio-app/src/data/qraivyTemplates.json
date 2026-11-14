@@ -1,0 +1,90 @@
+{
+  "_comment": "E4B: native Studio V3 page templates and the neutral content of a newly added block. Only the five QRAIVY block types; only approved QRAIVY starter photos (Cloudinary folder qraivy-deal-starters, all verified to exist); no demo content, no links. {name} is replaced by the page name, {cloud} by the Cloudinary cloud of the connected environment (config/connection.js). Every template is checked by the server's validator (backend/tests/studioNativePages.test.js).",
+  "templates": [
+    {
+      "id": "blank",
+      "label": { "en": "Blank page", "de": "Leere Seite" },
+      "description": { "en": "A header with your page name. Add blocks yourself.", "de": "Ein Kopfbereich mit Ihrem Seitennamen. Blöcke fügen Sie selbst hinzu." },
+      "kind": "business",
+      "blocks": [
+        { "type": "hero", "variant": "spotlight", "content": {
+          "name": "{name}", "eyebrow": "",
+          "headline": { "en": "Your headline", "de": "Ihre Überschrift" },
+          "bio": { "en": "Describe in one or two sentences what you offer.", "de": "Beschreiben Sie in ein bis zwei Sätzen, was Sie anbieten." },
+          "portrait": "", "focusY": 50, "zoom": 100, "fontKey": "fraunces", "nameSize": 52, "align": "left", "overlay": "dim", "bgTone": "gradient",
+          "ctaLabel": "", "ctaTarget": "", "socials": {}, "marquee": { "en": [], "de": [] } } }
+      ]
+    },
+    {
+      "id": "local-business",
+      "label": { "en": "Local business", "de": "Lokales Geschäft" },
+      "description": { "en": "Header, opening hours, contact and links.", "de": "Kopfbereich, Öffnungszeiten, Kontakt und Links." },
+      "kind": "business",
+      "blocks": [
+        { "type": "hero", "variant": "poster", "content": {
+          "name": "{name}",
+          "eyebrow": { "en": "Welcome", "de": "Willkommen" },
+          "headline": { "en": "Your headline", "de": "Ihre Überschrift" },
+          "bio": { "en": "Describe in one or two sentences what you offer.", "de": "Beschreiben Sie in ein bis zwei Sätzen, was Sie anbieten." },
+          "portrait": "https://res.cloudinary.com/{cloud}/image/upload/c_fill,g_auto,h_900,w_1200,f_auto,q_auto/qraivy-deal-starters/bakery-coffee-01.jpg",
+          "focusY": 50, "zoom": 100, "fontKey": "fraunces", "nameSize": 52, "align": "left", "overlay": "sunset", "bgTone": "default",
+          "ctaLabel": "", "ctaTarget": "", "socials": {}, "marquee": { "en": [], "de": [] } } },
+        { "type": "hours", "variant": "classic", "content": {
+          "title": { "en": "Opening hours", "de": "Öffnungszeiten" },
+          "rows": [
+            { "day": { "en": "Monday – Friday", "de": "Montag – Freitag" }, "time": "09:00 — 18:00", "days": [1, 2, 3, 4, 5] },
+            { "day": { "en": "Saturday", "de": "Samstag" }, "time": "10:00 — 14:00", "days": [6] },
+            { "day": { "en": "Sunday", "de": "Sonntag" }, "time": { "en": "Closed", "de": "Geschlossen" }, "days": [] }
+          ],
+          "note": { "en": "Example times. Please replace them with your own.", "de": "Beispielzeiten. Bitte ersetzen Sie sie durch Ihre eigenen." } } },
+        { "type": "contact", "variant": "classic", "content": {
+          "title": { "en": "Contact", "de": "Kontakt" }, "email": "", "phone": "", "address": "",
+          "note": { "en": "Add your phone number, email address and address.", "de": "Tragen Sie Telefon, E-Mail-Adresse und Anschrift ein." } } },
+        { "type": "linksList", "variant": "rows", "content": {
+          "title": { "en": "Links", "de": "Links" },
+          "links": [
+            { "title": { "en": "Website", "de": "Website" }, "subtitle": "", "image": "", "url": "" },
+            { "title": { "en": "Directions", "de": "Anfahrt" }, "subtitle": "", "image": "", "url": "" }
+          ] } }
+      ]
+    },
+    {
+      "id": "creator",
+      "label": { "en": "Creator", "de": "Creator" },
+      "description": { "en": "Header, gallery and your links.", "de": "Kopfbereich, Galerie und Ihre Links." },
+      "kind": "creator",
+      "blocks": [
+        { "type": "hero", "variant": "spotlight", "content": {
+          "name": "{name}", "eyebrow": "",
+          "headline": { "en": "Your headline", "de": "Ihre Überschrift" },
+          "bio": { "en": "A short introduction in one or two sentences.", "de": "Eine kurze Vorstellung in ein bis zwei Sätzen." },
+          "portrait": "https://res.cloudinary.com/{cloud}/image/upload/c_fill,g_auto,h_900,w_1200,f_auto,q_auto/qraivy-deal-starters/fashion-lifestyle-01.jpg",
+          "focusY": 40, "zoom": 100, "fontKey": "fraunces", "nameSize": 52, "align": "left", "overlay": "sunset", "bgTone": "default",
+          "ctaLabel": "", "ctaTarget": "", "socials": {}, "marquee": { "en": [], "de": [] } } },
+        { "type": "gallery", "variant": "mosaic", "content": {
+          "title": { "en": "Gallery", "de": "Galerie" },
+          "images": [
+            "https://res.cloudinary.com/{cloud}/image/upload/c_fill,g_auto,h_900,w_1200,f_auto,q_auto/qraivy-deal-starters/fashion-rack-01.jpg",
+            "https://res.cloudinary.com/{cloud}/image/upload/c_fill,g_auto,h_900,w_1200,f_auto,q_auto/qraivy-deal-starters/beauty-skincare-01.jpg",
+            "https://res.cloudinary.com/{cloud}/image/upload/c_fill,g_auto,h_900,w_1200,f_auto,q_auto/qraivy-deal-starters/fashion-boutique-01.jpg"
+          ] } },
+        { "type": "linksList", "variant": "rows", "content": {
+          "title": { "en": "My links", "de": "Meine Links" },
+          "links": [
+            { "title": { "en": "First link", "de": "Erster Link" }, "subtitle": "", "image": "", "url": "" },
+            { "title": { "en": "Second link", "de": "Zweiter Link" }, "subtitle": "", "image": "", "url": "" }
+          ] } }
+      ]
+    }
+  ],
+  "blockDefaults": {
+    "hero": { "variant": "spotlight", "content": {
+      "name": "{name}", "eyebrow": "", "headline": { "en": "Your headline", "de": "Ihre Überschrift" }, "bio": "", "portrait": "",
+      "focusY": 50, "zoom": 100, "fontKey": "fraunces", "nameSize": 52, "align": "left", "overlay": "dim", "bgTone": "gradient",
+      "ctaLabel": "", "ctaTarget": "", "socials": {}, "marquee": { "en": [], "de": [] } } },
+    "gallery": { "variant": "grid", "content": { "title": { "en": "Gallery", "de": "Galerie" }, "images": [] } },
+    "hours": { "variant": "classic", "content": { "title": { "en": "Opening hours", "de": "Öffnungszeiten" }, "rows": [], "note": "" } },
+    "contact": { "variant": "classic", "content": { "title": { "en": "Contact", "de": "Kontakt" }, "email": "", "phone": "", "address": "", "note": "" } },
+    "linksList": { "variant": "rows", "content": { "title": { "en": "Links", "de": "Links" }, "links": [] } }
+  }
+}
