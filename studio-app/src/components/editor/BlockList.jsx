@@ -1,7 +1,8 @@
 import { usePage } from "../../context/PageContext";
 import { BLOCK_MAP } from "../../data/blocksRegistry";
 import { cn, tx } from "../../lib/utils";
-import { GripVertical, Eye, EyeOff, Plus } from "lucide-react";
+import { PLACEHOLDER_TYPE } from "../../lib/qraivyAdapter";
+import { GripVertical, Eye, EyeOff, Plus, Info } from "lucide-react";
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -10,7 +11,7 @@ function SortableItem({ block, i, onEdit }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: block.id });
   const { moveBlock, toggleVisible, t, lang } = usePage();
   const meta = BLOCK_MAP[block.type];
-  const Icon = meta?.icon;
+  const Icon = meta?.icon || (block.type === PLACEHOLDER_TYPE ? Info : null);
 
   return (
     <div
@@ -41,7 +42,7 @@ function SortableItem({ block, i, onEdit }) {
         </span>
         <span className="min-w-0">
           <span className="block text-[13.5px] font-semibold leading-tight truncate">
-            {meta ? tx(meta.name, lang) : block.type}
+            {meta ? tx(meta.name, lang) : block.type === PLACEHOLDER_TYPE ? tx(block.content?.label, lang) : block.type}
           </span>
           <span className="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.16em] text-qr-dim">
             {String(i).padStart(2, "0")} · {t(`variant.${block.variant}`)}
@@ -62,7 +63,7 @@ function SortableItem({ block, i, onEdit }) {
 }
 
 export default function BlockList({ onEdit, onAdd }) {
-  const { blocks, moveBlock, t } = usePage();
+  const { blocks, moveBlock, t, source } = usePage();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   return (
@@ -92,6 +93,11 @@ export default function BlockList({ onEdit, onAdd }) {
           </SortableContext>
         </DndContext>
       )}
+      {source.mode !== "demo" ? (
+        <div className="mt-1 rounded-2xl border border-dashed border-line p-3.5 text-center text-[11.5px] text-qr-dim" data-testid="qraivy-no-add">
+          {t("qraivy.noAdd")}
+        </div>
+      ) : (
       <button
         onClick={onAdd}
         data-testid="studio-add-block"
@@ -99,6 +105,7 @@ export default function BlockList({ onEdit, onAdd }) {
       >
         <Plus className="w-4 h-4" /> {t("studio.addBlock")}
       </button>
+      )}
     </div>
   );
 }

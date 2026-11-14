@@ -3,6 +3,7 @@ import { ArrowLeft, Trash2, Eye, EyeOff } from "lucide-react";
 import { usePage } from "../../context/PageContext";
 import { BLOCK_MAP } from "../../data/blocksRegistry";
 import { cn, tx } from "../../lib/utils";
+import { PLACEHOLDER_TYPE } from "../../lib/qraivyAdapter";
 import { Field, FieldControl } from "./fields";
 
 export default function BlockSettings({ block, onBack }) {
@@ -33,7 +34,7 @@ export default function BlockSettings({ block, onBack }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-[14.5px] font-semibold leading-tight">
             {Icon ? <Icon className="w-4 h-4 text-qr-sun shrink-0" /> : null}
-            <span className="truncate">{meta ? tx(meta.name, lang) : block.type}</span>
+            <span className="truncate">{meta ? tx(meta.name, lang) : block.type === PLACEHOLDER_TYPE ? tx(block.content?.label, lang) : block.type}</span>
           </div>
           <div className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-qr-dim truncate">
             {block.id}

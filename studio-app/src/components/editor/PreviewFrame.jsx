@@ -6,7 +6,8 @@ import PageRenderer from "../PageRenderer";
 import { cn } from "../../lib/utils";
 
 export default function PreviewFrame() {
-  const { theme, setTheme, lang, setLang, resetAll, t } = usePage();
+  const { theme, setTheme, lang, setLang, resetAll, t, source } = usePage();
+  const qraivy = source.mode === "qraivy";
   const [device, setDevice] = useState("mobile");
   const [confirmReset, setConfirmReset] = useState(false);
   const navigate = useNavigate();
@@ -78,7 +79,7 @@ export default function PreviewFrame() {
             )}
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{confirmReset ? t("studio.deleteHint") : t("studio.reset")}</span>
+            <span className="hidden md:inline">{confirmReset ? t("studio.deleteHint") : qraivy ? t("qraivy.discard") : t("studio.reset")}</span>
           </button>
         </div>
       </div>
@@ -108,7 +109,7 @@ export default function PreviewFrame() {
                 <span className="w-2.5 h-2.5 rounded-full bg-qr-gold/70" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
                 <span className="ml-3 flex-1 max-w-xs rounded-full bg-qr-surface border border-line px-3 py-1 font-mono text-[10px] text-qr-dim truncate">
-                  qrivy.page/nova-studio
+                  {qraivy ? source.page.slug : "qrivy.page/nova-studio"}
                 </span>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar" data-preview-frame="true" data-testid="preview-scroll">

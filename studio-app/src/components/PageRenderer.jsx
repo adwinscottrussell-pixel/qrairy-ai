@@ -10,6 +10,8 @@ import MusicBlock from "./blocks/MusicBlock";
 import LinksListBlock from "./blocks/LinksListBlock";
 import GalleryBlock from "./blocks/GalleryBlock";
 import NewsletterBlock from "./blocks/NewsletterBlock";
+import QraivyPlaceholderBlock from "./blocks/QraivyPlaceholderBlock";
+import { PLACEHOLDER_TYPE } from "../lib/qraivyAdapter";
 import {
   WalletBlock, LoyaltyBlock, DealsBlock, BookingBlock, ContactBlock, HoursBlock, ConciergeBlock,
 } from "./blocks/EngagementBlocks";
@@ -31,6 +33,7 @@ const COMPONENTS = {
   contact: ContactBlock,
   hours: HoursBlock,
   concierge: ConciergeBlock,
+  [PLACEHOLDER_TYPE]: QraivyPlaceholderBlock,
 };
 
 function Reveal({ children, i }) {

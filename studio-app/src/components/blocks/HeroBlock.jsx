@@ -81,7 +81,7 @@ export default function HeroBlock({ block }) {
       onMouseLeave={block.variant === "spotlight" ? resetTilt : undefined}
       data-testid="hero-image"
     >
-      <motion.img
+      {c.portrait ? <motion.img
         src={c.portrait}
         alt={t(c.name)}
         className="w-full h-full object-cover will-change-transform"
@@ -89,7 +89,7 @@ export default function HeroBlock({ block }) {
         initial={{ scale: 1.16, opacity: 0.4 }}
         animate={{ scale: (c.zoom || 100) / 100, opacity: 1 }}
         transition={{ duration: 1.6, ease: EASE }}
-      />
+      /> : null}
       <div className="absolute inset-0" style={{ background: OVERLAYS[c.overlay] || "transparent" }} />
     </motion.div>
   );
@@ -116,7 +116,7 @@ export default function HeroBlock({ block }) {
     </div>
   );
 
-  const Cta = ({ light = true }) => (
+  const Cta = ({ light = true }) => !t(c.ctaLabel) ? null : (
     <button
       onClick={scrollToTarget}
       data-testid="hero-cta"
@@ -127,7 +127,7 @@ export default function HeroBlock({ block }) {
     </button>
   );
 
-  const Eyebrow = ({ light = true }) => (
+  const Eyebrow = ({ light = true }) => !t(c.eyebrow) ? null : (
     <div
       className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] ${
         light ? "bg-black/35 backdrop-blur border border-white/15 text-white/90" : "border border-line bg-qr-surface text-qr-dim"

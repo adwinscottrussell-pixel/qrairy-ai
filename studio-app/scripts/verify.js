@@ -2,7 +2,11 @@
 // The legacy QRAIVY scope guards (backend/tests) exclude studio-app/; these checks cover it instead:
 //   1. dependencies: every package.json dependency is pinned in yarn.lock, no tarball/git/file sources
 //   2. no Emergent platform hooks or PostHog analytics anywhere in the app
-//   3. demo-only (E2): no QRAIVY backend, auth or third-party service connections in the app source
+//   3. connections (E3): no backend, sign-in or third-party service in the app source, except exactly
+//      src/config/connection.js (staging API origin, pk_test_ key), src/lib/auth.js (the clerk-js script)
+//      and src/lib/studioApi.js (the only network calls, GET only); never a production API or sign-in
+//      host, a pk_live_/secret key or a write method. Test files (*.test.js) are not built or scanned,
+//      and no app file may import one.
 const fs = require('fs');
 const path = require('path');
 
@@ -32,22 +36,48 @@ for (const [name, range] of Object.entries(deps)) {
 if (/emergent\.sh/.test(lock)) fail('yarn.lock: resolves packages from emergent.sh');
 
 // 2 + 3. source scan
-const FILES = ['package.json', 'craco.config.js', ...walk('public'), ...walk('src'), ...walk('plugins')].filter((f) => /\.(jsx?|html|json|css|svg)$/.test(f));
+const isTest = (f) => /\.test\.jsx?$/.test(f);
+const FILES = ['package.json', 'craco.config.js', ...walk('public'), ...walk('src'), ...walk('plugins')].filter((f) => /\.(jsx?|html|json|css|svg)$/.test(f) && !isTest(f));
 const FORBIDDEN = [
   [/emergent\.sh|@emergentbase|emergent-main/i, 'Emergent platform hook'],
   [/posthog/i, 'PostHog analytics'],
   [/qraivy\.com|qrairy|railway\.app|localhost:\d{4}\/(?:studio|api|lp)/i, 'QRAIVY backend URL'],
   [/clerk|stripe|cloudinary|firebase|supabase|sentry|segment\.(?:io|com)|google-analytics|googletagmanager|gtag\(/i, 'third-party service'],
   [/\bfetch\(|axios\.|XMLHttpRequest|new WebSocket|sendBeacon/, 'network call'],
+  // E3: never, in any file
+  [/api\.qraivy\.com|clerk\.qraivy\.com|accounts\.qraivy\.com|pk_live_|sk_(?:live|test)_/i, 'production API, production sign-in or a secret key'],
+  [/method\s*:\s*["'`](?:POST|PUT|PATCH|DELETE)/i, 'write request'],
 ];
+// E3: the only exceptions, each in exactly one file (checked exactly below)
+const ALLOW = {
+  'QRAIVY backend URL': ['src/config/connection.js'],
+  'third-party service': ['src/lib/auth.js'],
+  'network call': ['src/lib/studioApi.js'],
+};
 for (const f of FILES) {
   const s = read(f);
-  for (const [re, label] of FORBIDDEN) if (re.test(s)) fail(f + ': ' + label + ' (' + s.match(re)[0] + ')');
+  for (const [re, label] of FORBIDDEN) {
+    if ((ALLOW[label] || []).includes(f)) continue;
+    if (re.test(s)) fail(f + ': ' + label + ' (' + s.match(re)[0] + ')');
+  }
+  if (/from\s+["'][^"']*\.test(?:\.jsx?)?["']|require\(["'][^"']*\.test/.test(s)) fail(f + ': imports a test file');
 }
+// connection.js: staging API origins on *.up.railway.app and pk_test_ publishable keys only
+const conn = read('src/config/connection.js');
+for (const u of conn.match(/https?:\/\/[^"'\s)]+/g) || []) if (!/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(u)) fail('src/config/connection.js: not a staging API origin: ' + u);
+for (const k of conn.match(/pk_[a-z]+_[A-Za-z0-9]+/g) || []) if (!k.startsWith('pk_test_')) fail('src/config/connection.js: only pk_test_ publishable keys');
+// auth.js: exactly one URL, the clerk-js v5 browser bundle
+const authUrls = read('src/lib/auth.js').match(/https?:\/\/[^"'\s)]+/g) || [];
+if (authUrls.length !== 1 || authUrls[0] !== 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js') fail('src/lib/auth.js: exactly one URL, the clerk-js v5 bundle');
+// studioApi.js: exactly one request method, GET; no fixed URL (the origin comes from connection.js)
+const apiSrc = read('src/lib/studioApi.js');
+const methods = apiSrc.match(/method\s*:\s*["'`][A-Za-z]+/g) || [];
+if (methods.length !== 1 || !/GET$/.test(methods[0])) fail('src/lib/studioApi.js: exactly one request method, GET (found ' + methods.join(', ') + ')');
+if (/https?:\/\/[a-z]/i.test(apiSrc)) fail('src/lib/studioApi.js: contains a fixed URL');
 // the only outside hosts the page loads from: Google Fonts (index.html) and Unsplash demo images (imageLibrary.js)
 const html = read('public/index.html');
 const hosts = [...html.matchAll(/(?:src|href)="https?:\/\/([^/"]+)/g)].map((m) => m[1]);
 for (const h of hosts) if (!/^fonts\.(?:googleapis|gstatic)\.com$/.test(h)) fail('public/index.html: loads from ' + h);
 
 if (failures.length) { console.error('studio-app verify FAILED\n  ' + failures.join('\n  ')); process.exit(1); }
-console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files free of Emergent/PostHog/backend/service connections');
+console.log('studio-app verify OK: ' + Object.keys(deps).length + ' dependencies pinned in yarn.lock, ' + FILES.length + ' files checked: no Emergent/PostHog, connections only in the 3 allowed files, GET only, staging only');

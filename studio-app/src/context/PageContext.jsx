@@ -16,6 +16,7 @@ const load = () => {
 };
 
 const normalize = (blocks) => blocks.map((b, i) => ({ ...b, order: i }));
+const DEMO_SOURCE = Object.freeze({ mode: "demo" });
 
 const PageCtx = createContext(null);
 
@@ -25,16 +26,35 @@ export function PageProvider({ children }) {
   const [theme, setTheme] = useState(saved?.theme === "light" ? "light" : "dark");
   const [editLang, setEditLang] = useState(saved?.lang === "de" ? "de" : "en");
   const [blocks, setBlocks] = useState(saved?.blocks?.length ? saved.blocks : demoBlocks);
+  // What the editor shows: the demo page (kept in localStorage as before), or a
+  // QRAIVY page opened read-only (connected Studio only): converted blocks in
+  // memory, the original design kept separately and frozen, never stored.
+  const [source, setSource] = useState(DEMO_SOURCE);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
   useEffect(() => {
+    if (source.mode !== "demo") return; // a QRAIVY page is never written to this device
     try {
       localStorage.setItem(KEY, JSON.stringify({ lang, theme, blocks: normalize(blocks) }));
     } catch {}
-  }, [lang, theme, blocks]);
+  }, [lang, theme, blocks, source]);
+
+  // openQraivyPage({ page, adapted, meta }): show a QRAIVY page read-only
+  const openQraivyPage = useCallback(({ page, adapted, meta }) => {
+    const initial = Object.freeze(clone(adapted.blocks));
+    setBlocks(clone(adapted.blocks));
+    setSource(Object.freeze({ mode: "qraivy", page, original: adapted.original, report: adapted.report, meta: meta || {}, initial }));
+  }, []);
+
+  // back to the demo page as it was last saved on this device
+  const openDemoPage = useCallback(() => {
+    const s = load();
+    setBlocks(s?.blocks?.length ? s.blocks : clone(demoBlocks));
+    setSource(DEMO_SOURCE);
+  }, []);
 
   const updateBlock = useCallback((id, patch) => {
     setBlocks((bs) =>
@@ -68,7 +88,8 @@ export function PageProvider({ children }) {
 
   const addBlock = useCallback((type) => {
     const meta = BLOCK_MAP[type];
-    if (!meta) return null;
+    // new blocks start with demo content: never added to a QRAIVY page
+    if (!meta || source.mode !== "demo") return null;
     const nb = {
       id: newId(),
       type,
@@ -79,7 +100,7 @@ export function PageProvider({ children }) {
     };
     setBlocks((bs) => normalize([...bs, nb]));
     return nb;
-  }, []);
+  }, [source]);
 
   const removeBlock = useCallback((id) => {
     setBlocks((bs) => normalize(bs.filter((b) => b.id !== id)));
@@ -94,11 +115,16 @@ export function PageProvider({ children }) {
   }, []);
 
   const resetAll = useCallback(() => {
+    if (source.mode === "qraivy") {
+      // a QRAIVY page: discard the unsaved in-memory changes (back to the page as loaded)
+      setBlocks(clone(source.initial));
+      return;
+    }
     setBlocks(clone(demoBlocks));
     setTheme("dark");
     setLang("en");
     setEditLang("en");
-  }, []);
+  }, [source]);
 
   const value = useMemo(
     () => ({
@@ -107,9 +133,10 @@ export function PageProvider({ children }) {
       editLang, setEditLang,
       blocks,
       updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll,
+      source, openQraivyPage, openDemoPage,
       t: (k) => i18nT(k, lang),
     }),
-    [lang, theme, editLang, blocks, updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll]
+    [lang, theme, editLang, blocks, updateBlock, setContent, moveBlock, addBlock, removeBlock, toggleVisible, resetAll, source, openQraivyPage, openDemoPage]
   );
 
   return <PageCtx.Provider value={value}>{children}</PageCtx.Provider>;
