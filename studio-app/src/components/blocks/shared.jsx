@@ -47,8 +47,13 @@ export function BlockHead({ index, code, title, action = null }) {
   );
 }
 
+// E5.3: only real text scrolls; with none (QRAIVY Heroes have no strip text) nothing is drawn, not an empty band
+export const marqueeItems = (items) => (Array.isArray(items) ? items : []).filter((it) => typeof it === "string" && it.trim() !== "");
+
 export function Marquee({ items }) {
-  const row = [...(items || []), ...(items || [])];
+  const list = marqueeItems(items);
+  if (!list.length) return null;
+  const row = [...list, ...list];
   return (
     <div className="overflow-hidden border-y border-line bg-qr-surface/70 backdrop-blur py-2.5">
       <div className="marquee-track">
