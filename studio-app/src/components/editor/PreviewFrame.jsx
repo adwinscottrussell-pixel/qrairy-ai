@@ -5,7 +5,7 @@ import { usePage } from "../../context/PageContext";
 import PageRenderer from "../PageRenderer";
 import { cn } from "../../lib/utils";
 
-export default function PreviewFrame() {
+export default function PreviewFrame({ toolbarStart = null }) {
   const { theme, setTheme, lang, setLang, resetAll, t, source } = usePage();
   const qraivy = source.mode === "qraivy";
   const [device, setDevice] = useState("mobile");
@@ -46,6 +46,7 @@ export default function PreviewFrame() {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          {toolbarStart}
           <button
             onClick={() => setLang(lang === "en" ? "de" : "en")}
             data-testid="lang-toggle"

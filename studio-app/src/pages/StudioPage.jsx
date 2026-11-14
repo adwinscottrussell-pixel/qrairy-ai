@@ -10,6 +10,7 @@ import AddBlockSheet from "../components/editor/AddBlockSheet";
 import PreviewFrame from "../components/editor/PreviewFrame";
 import PagePicker from "../components/editor/PagePicker";
 import QraivyPageBar from "../components/editor/QraivyPageBar";
+import { QraivySaveButton, QraivySaveMessages } from "../components/editor/QraivySave";
 import { currentConnection } from "../config/connection";
 import { useQraivyStudio } from "../lib/useQraivyStudio";
 import { UploadContext } from "../lib/uploadContext";
@@ -33,7 +34,9 @@ export default function StudioPage() {
   }, [dirty]);
   const [view, setView] = useState(q.connected ? { kind: "pages" } : { kind: "list" });
 
-  // a QRAIVY page opened: show its blocks, keep its slug in the address
+  // a QRAIVY page opened: show its blocks, keep its slug in the address. Keyed on the opened page itself, not on
+  // every source update: a Save Draft (markSaved) keeps the same page and must leave the block editor open (E5.1)
+  const openedPage = source.mode === "qraivy" ? source.page : null;
   useEffect(() => {
     if (!q.connected) return;
     if (source.mode === "qraivy") {
@@ -41,7 +44,7 @@ export default function StudioPage() {
       if (params.get("page") !== source.page.slug) setParams({ page: source.page.slug }, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q.connected, source]);
+  }, [q.connected, openedPage]);
   // signed out (or sign-in unavailable): back to the page list, nothing of the page left in the address
   useEffect(() => {
     if (!q.connected || q.authState === "signedIn" || q.authState === "loading") return;
@@ -59,6 +62,13 @@ export default function StudioPage() {
 
   const selected = view.kind === "settings" ? blocks.find((b) => b.id === view.id) : null;
 
+  // E5.1: Save Draft (status, confirmation, refusals) also while a block is edited or added
+  const withSave = (node) => (source.mode === "qraivy" ? (
+    <div className="flex flex-col gap-3">
+      <QraivySaveMessages q={q} />
+      {node}
+    </div>
+  ) : node);
   const panel =
     view.kind === "pages" && q.connected ? (
       <PagePicker
@@ -69,9 +79,9 @@ export default function StudioPage() {
         }}
       />
     ) : view.kind === "add" ? (
-      <AddBlockSheet onBack={() => setView({ kind: "list" })} onAdded={(id) => setView({ kind: "settings", id })} />
+      withSave(<AddBlockSheet onBack={() => setView({ kind: "list" })} onAdded={(id) => setView({ kind: "settings", id })} />)
     ) : selected ? (
-      <BlockSettings block={selected} onBack={() => setView({ kind: "list" })} />
+      withSave(<BlockSettings block={selected} onBack={() => setView({ kind: "list" })} />)
     ) : source.mode === "qraivy" ? (
       <div className="flex flex-col gap-3">
         <QraivyPageBar q={q} />
@@ -106,7 +116,7 @@ export default function StudioPage() {
         <span className={cn("font-mono text-[9px] uppercase tracking-[0.18em] text-qr-gold border border-qr-gold/40 rounded-full px-2 py-0.5", q.connected ? "max-[420px]:hidden" : "")}>
           {t("studio.badge")}
         </span>
-        {pagesButton ? <div className="ml-auto">{pagesButton}</div> : null}
+        {pagesButton ? <div className="ml-auto flex items-center gap-2">{source.mode === "qraivy" ? <QraivySaveButton q={q} variant="mobile" /> : null}{pagesButton}</div> : null}
         <div className={cn(pagesButton ? "" : "ml-auto", "flex rounded-full border border-line p-0.5")} data-testid="mobile-tabs">
           {["edit", "preview"].map((k) => (
             <button
@@ -152,7 +162,7 @@ export default function StudioPage() {
         </aside>
 
         <main className={cn("flex-1 min-w-0 min-h-0 flex-col", tab === "preview" ? "flex" : "hidden lg:flex")}>
-          <PreviewFrame />
+          <PreviewFrame toolbarStart={source.mode === "qraivy" ? <QraivySaveButton q={q} variant="toolbar" /> : null} />
         </main>
       </div>
     </div>
