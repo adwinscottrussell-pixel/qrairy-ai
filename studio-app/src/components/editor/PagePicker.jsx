@@ -165,7 +165,7 @@ function NewPagePanel({ q, onCreated, onCancel }) {
   );
 }
 
-export default function PagePicker({ q, onOpened }) {
+export default function PagePicker({ q, onOpened, showDemo = true }) {
   const { t, source, dirty } = usePage();
   const openSlug = source.mode === "qraivy" ? source.page.slug : null;
   // E4: an action that would replace the open page while it has unsaved changes waits for a decision
@@ -299,6 +299,7 @@ export default function PagePicker({ q, onOpened }) {
       </div>
       {guard}
       {body}
+      {showDemo ? (
       <button
         onClick={() => request({ kind: "demo" })}
         data-testid="qraivy-open-demo"
@@ -315,6 +316,7 @@ export default function PagePicker({ q, onOpened }) {
           <span className="mt-0.5 block text-[11px] text-qr-dim">{t("qraivy.demoHint")}</span>
         </span>
       </button>
+      ) : null}
     </div>
   );
 }

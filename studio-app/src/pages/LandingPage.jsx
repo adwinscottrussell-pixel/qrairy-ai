@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PencilLine, Sun, Moon } from "lucide-react";
 import SmoothScroll from "../components/SmoothScroll";
@@ -7,7 +8,14 @@ import { usePage } from "../context/PageContext";
 import { cn } from "../lib/utils";
 
 export default function LandingPage() {
-  const { t, lang, setLang, theme, setTheme } = usePage();
+  const { t, lang, setLang, theme, setTheme, source, openDemoPage } = usePage();
+  // E5.2: / is always the NOVA demo. A customer draft still in memory (the Studio guards unsaved edits before anyone
+  // gets here) leaves memory instead of being shown under the demo frame.
+  const draftInMemory = source.mode === "qraivy";
+  useEffect(() => {
+    if (draftInMemory) openDemoPage();
+  }, [draftInMemory, openDemoPage]);
+  if (draftInMemory) return null;
   return (
     <div className="min-h-screen bg-qr-bg text-qr-ink">
       <SmoothScroll />

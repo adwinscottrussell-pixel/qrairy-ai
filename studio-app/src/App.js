@@ -1,5 +1,5 @@
 import { Component } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { PageProvider } from "./context/PageContext";
 import LandingPage from "./pages/LandingPage";
@@ -33,17 +33,29 @@ class ErrorBoundary extends Component {
   }
 }
 
+// E5.2: a data router (needed for the unsaved-changes guard on Back/Forward and in-app navigation). One /studio route
+// stays mounted for the page list, the draft editor and its preview, so the sign-in state and the open draft survive
+// moving between them; the child routes only name what is shown.
+const router = createBrowserRouter([
+  { path: "/", element: <LandingPage /> },
+  {
+    path: "/studio",
+    element: <StudioPage />,
+    children: [
+      { index: true, element: null },
+      { path: "pages/:slug", element: null },
+      { path: "pages/:slug/preview", element: null },
+      { path: "*", element: <Navigate to="/studio" replace /> },
+    ],
+  },
+  { path: "*", element: <Navigate to="/" replace /> },
+]);
+
 export default function App() {
   return (
     <PageProvider>
       <ErrorBoundary>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/studio" element={<StudioPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
         <Toaster
           position="bottom-center"
           toastOptions={{

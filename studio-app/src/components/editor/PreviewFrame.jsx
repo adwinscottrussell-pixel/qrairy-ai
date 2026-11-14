@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { previewPath } from "../../lib/studioRoutes";
 import { Sun, Moon, Monitor, Smartphone, ExternalLink, RotateCcw } from "lucide-react";
 import { usePage } from "../../context/PageContext";
 import PageRenderer from "../PageRenderer";
@@ -64,7 +65,7 @@ export default function PreviewFrame({ toolbarStart = null }) {
             {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
           <button
-            onClick={() => navigate("/")}
+            onClick={() => navigate(qraivy ? previewPath(source.page.slug) : "/")}
             data-testid="open-page"
             className="h-9 px-3.5 rounded-full border border-line inline-flex items-center gap-1.5 text-[12px] font-medium text-qr-dim hover:text-qr-sun hover:border-qr-sun transition-colors"
           >
