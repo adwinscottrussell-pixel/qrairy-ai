@@ -4,8 +4,10 @@
 //                                            on the server)
 //   PUT /studio/pages/:slug/design           E4: Save Draft, schema version 2 only (never publishes)
 //   POST /studio/drafts                      E4B: create a native Studio V3 page (schema version 2)
+//   POST /studio/pages/:slug/images          E5: upload one image for the owner's page (stored only; the draft
+//                                            changes with the next Save Draft)
 //
-// GET, that one PUT and that one POST only: no other method, no other write. Ownership is
+// GET, that one PUT and those two POSTs only: no other method, no other write. Nothing is ever deleted. Ownership is
 // enforced by the backend (requireAuth + LandingPage.userId, plus the staging
 // allowlist); nothing here filters or trusts client-side data for security.
 //
@@ -46,11 +48,13 @@ export function createStudioApi(options = {}) {
         }, timeoutMs);
       });
       const write = body !== undefined;
-      const method = write ? METHOD[verb === "post" ? "post" : "put"] : METHOD.get;
+      const method = write ? METHOD[verb === "post" || verb === "upload" ? "post" : "put"] : METHOD.get;
+      // an upload is multipart (the browser sets its own Content-Type with the boundary)
+      const multipart = verb === "upload";
       const request = doFetch(base + path, {
         method,
-        headers: Object.assign({ Accept: "application/json", Authorization: "Bearer " + token }, write ? { "Content-Type": "application/json" } : {}),
-        body: write ? JSON.stringify(body) : undefined,
+        headers: Object.assign({ Accept: "application/json", Authorization: "Bearer " + token }, write && !multipart ? { "Content-Type": "application/json" } : {}),
+        body: write ? (multipart ? body : JSON.stringify(body)) : undefined,
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
@@ -89,8 +93,9 @@ export function createStudioApi(options = {}) {
       if (r.res.status === 401) return { state: "signin", expired: true };
     }
     const status = r.res.status;
+    if (body !== undefined && verb === "upload" && status !== 201) return uploadFailure(r.res);
     if (body !== undefined && verb === "post" && status !== 200 && status !== 201) return createFailure(r.res);
-    if (body !== undefined && verb !== "post" && status !== 200) return saveFailure(r.res);
+    if (body !== undefined && verb !== "post" && verb !== "upload" && status !== 200) return saveFailure(r.res);
     if (status >= 200 && status < 300) {
       const data = await readJson(r.res);
       return data && typeof data === "object" ? { state: "ok", data } : { state: "error", status };
@@ -152,7 +157,23 @@ export function createStudioApi(options = {}) {
     return { state: "created", page: d.page, revision: d.revision, design: d.design, replayed: d.created === false };
   }
 
-  return { listPages, loadPage, saveDraft, createDraft };
+  // E5: upload one image (a File / Blob) for the owner's page. The server checks sign-in, verified email, ownership,
+  // the upload limit, type (by content) and size, and stores it in the account's own folder for this page.
+  //   uploaded { image: { url, width, height, master } } | unsupported_type | file_too_large | upload_limit { retryAfter }
+  //   | unverified | forbidden | notfound | storage_unavailable | storage_failed | invalid | signin | error | offline | timeout
+  async function uploadImage(slug, file) {
+    if (!isValidSlug(slug)) return { state: "notfound" };
+    if (!file || typeof FormData === "undefined") return { state: "invalid", error: "no_file" };
+    const form = new FormData();
+    form.append("image", file, file.name || "image");
+    const r = await get("/studio/pages/" + encodeURIComponent(slug) + "/images", undefined, form, "upload");
+    if (r.state !== "ok") return r;
+    const img = r.data && r.data.image;
+    if (!img || typeof img.url !== "string" || !/^https:\/\/[^/\s]+\/\S+$/.test(img.url)) return { state: "error", status: 201 };
+    return { state: "uploaded", image: { url: img.url, width: img.width || null, height: img.height || null, master: img.master || null } };
+  }
+
+  return { listPages, loadPage, saveDraft, createDraft, uploadImage };
 }
 
 // a refused save: what the Studio needs to tell the owner (never the stored content)
@@ -174,6 +195,28 @@ async function saveFailure(res) {
   if (s === 400) return { state: "invalid", error: error || "invalid_body", errors: [] };
   if (s === 429) return { state: "limit" };
   if (s === 503) return { state: "unavailable" };
+  return { state: "error", status: s };
+}
+
+// a refused upload: the server's structured code, never the storage provider's text
+async function uploadFailure(res) {
+  let b = null;
+  try {
+    b = await res.json();
+  } catch (e) {
+    b = null;
+  }
+  const error = b && typeof b.error === "string" ? b.error : "";
+  const s = res.status;
+  if (s === 415) return { state: "unsupported_type" };
+  if (s === 413) return { state: "file_too_large" };
+  if (s === 429) return { state: "upload_limit", retryAfter: b && Number.isFinite(b.retryAfter) ? b.retryAfter : Number(res.headers && res.headers.get ? res.headers.get("retry-after") : null) || null };
+  if (s === 403 && error === "email_unverified") return { state: "unverified" };
+  if (s === 403) return { state: "forbidden" };
+  if (s === 404) return { state: "notfound" };
+  if (s === 503) return { state: "storage_unavailable" };
+  if (s === 502) return { state: "storage_failed" };
+  if (s === 400) return { state: "invalid", error: error || "invalid_upload" };
   return { state: "error", status: s };
 }
 

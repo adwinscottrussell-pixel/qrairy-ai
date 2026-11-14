@@ -138,6 +138,8 @@ const LPV3_FILES = [
   'backend/tests/studioDesignV2.test.js',
   // E4B: native Studio V3 pages (POST /studio/drafts with a schema version 2 document) and their test
   'backend/tests/studioNativePages.test.js',
+  // E5: images (upload, replace, remove) in schema version 2 documents
+  'backend/tests/studioV2Images.test.js',
   'frontend/public/js/studio/studio-pages-data.js',
   'backend/tests/studioPages.test.js',
   'backend/tests/studioPagesData.test.js',

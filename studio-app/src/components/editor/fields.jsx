@@ -4,6 +4,8 @@ import { LIBRARY } from "../../data/imageLibrary";
 import { FONT_OPTIONS } from "../../data/blocksRegistry";
 import { usePage } from "../../context/PageContext";
 import { cn, tx } from "../../lib/utils";
+import { useUploader } from "../../lib/uploadContext";
+import { QraivyImageField, QraivyGalleryField } from "./QraivyImageFields";
 
 const inputCls =
   "w-full rounded-xl bg-qr-bg/60 border border-line px-3 py-2.5 text-[13px] outline-none focus:border-qr-sun transition-colors placeholder:text-qr-dim/60";
@@ -45,11 +47,13 @@ function TextField({ value, onChange, multiline = false, placeholder }) {
   );
 }
 
-function ImagePicker({ value, onChange }) {
+function ImagePicker({ value, onChange, block }) {
   const [open, setOpen] = useState(false);
   const { lang, source, t } = usePage();
-  // a QRAIVY page: never the demo image library (uploads come later; the server refuses other images)
+  const uploader = useUploader();
+  // a QRAIVY page: never the demo image library; E5: block images (Hero) are uploaded to the account's own folder
   const qraivy = source && source.mode === "qraivy";
+  if (qraivy && uploader && block) return <QraivyImageField value={value} onChange={onChange} block={block} />;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -101,10 +105,13 @@ function ImagePicker({ value, onChange }) {
   );
 }
 
-function ImagesEditor({ value = [], onChange }) {
+function ImagesEditor({ value = [], onChange, block }) {
   const [open, setOpen] = useState(false);
   const { source, t } = usePage();
+  const uploader = useUploader();
   const qraivy = source && source.mode === "qraivy";
+  // E5: a QRAIVY page's gallery uploads to the account's own folder
+  if (qraivy && uploader && block) return <QraivyGalleryField value={value} onChange={onChange} block={block} />;
   const items = Array.isArray(value) ? value : [];
   const set = (next) => onChange(next);
   return (
@@ -340,7 +347,7 @@ function ListEditor({ items = [], onChange, itemFields }) {
   );
 }
 
-export function FieldControl({ field, value, onChange }) {
+export function FieldControl({ field, value, onChange, block }) {
   const { editLang } = usePage();
   switch (field.type) {
     case "text":
@@ -369,9 +376,9 @@ export function FieldControl({ field, value, onChange }) {
         />
       );
     case "image":
-      return <ImagePicker value={value} onChange={onChange} />;
+      return <ImagePicker value={value} onChange={onChange} block={block} />;
     case "images":
-      return <ImagesEditor value={value} onChange={onChange} />;
+      return <ImagesEditor value={value} onChange={onChange} block={block} />;
     case "slider":
       return <Slider value={value} onChange={onChange} min={field.min} max={field.max} unit={field.unit} />;
     case "font":

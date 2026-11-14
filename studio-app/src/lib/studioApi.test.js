@@ -122,9 +122,10 @@ test("only an https API origin is accepted", () => {
   expect(() => createStudioApi({ api: API })).toThrow();
 });
 
-test("the client exposes the two reads, Save Draft and Create page only", () => {
+test("the client exposes the two reads, Save Draft, Create page and Upload image only (nothing deletes)", () => {
   const { api } = setup();
-  expect(Object.keys(api).sort()).toEqual(["createDraft", "listPages", "loadPage", "saveDraft"]);
+  expect(Object.keys(api).sort()).toEqual(["createDraft", "listPages", "loadPage", "saveDraft", "uploadImage"]);
+  expect(typeof FormData).toBe("function"); // the upload tests below run (not skipped)
 });
 
 // ── E4: Save Draft ──
@@ -223,4 +224,53 @@ test("create: refuses a non-v2 design before sending; a malformed success is an 
   expect(await api.createDraft({ ...createBody, design: { schemaVersion: 1 } })).toEqual({ state: "invalid", error: "not_v2" });
   expect(calls).toHaveLength(0);
   expect(await api.createDraft(createBody)).toEqual({ state: "error", status: 200 });
+});
+// ── E5: image upload ──
+const file = { name: "photo.jpg", type: "image/jpeg", size: 1000 };
+const fdOk = () => typeof FormData !== "undefined";
+test("upload: one multipart POST to /studio/pages/:slug/images, field 'image', no JSON content type", async () => {
+  if (!fdOk()) return;
+  const img = { url: "https://res.example/x/u/p/img-1.jpg", publicId: "f/u/p/img-1", width: 1200, height: 800, master: { url: "https://res.example/m.jpg", width: 2400, height: 1600 } };
+  const { api, calls } = setup({ responses: [res(201, { image: img })] });
+  const blob = new Blob(["abc"], { type: "image/jpeg" });
+  const r = await api.uploadImage("a-1", blob);
+  expect(r).toEqual({ state: "uploaded", image: { url: img.url, width: 1200, height: 800, master: img.master } });
+  expect(calls).toHaveLength(1);
+  expect(calls[0].url).toBe(API + "/studio/pages/a-1/images");
+  expect(calls[0].init.method).toBe("POST");
+  expect(calls[0].init.headers["Content-Type"]).toBeUndefined();
+  expect(calls[0].init.body instanceof FormData).toBe(true);
+  expect(calls[0].init.body.has("image")).toBe(true);
+});
+test.each([
+  [415, { error: "unsupported_type" }, { state: "unsupported_type" }],
+  [413, { error: "file_too_large" }, { state: "file_too_large" }],
+  [429, { error: "upload_limit", retryAfter: 120 }, { state: "upload_limit", retryAfter: 120 }],
+  [403, { error: "email_unverified" }, { state: "unverified" }],
+  [403, { error: "forbidden" }, { state: "forbidden" }],
+  [404, { error: "not_found" }, { state: "notfound" }],
+  [503, { error: "storage_unavailable" }, { state: "storage_unavailable" }],
+  [502, { error: "storage_failed" }, { state: "storage_failed" }],
+  [400, { error: "invalid_upload" }, { state: "invalid", error: "invalid_upload" }],
+  [500, {}, { state: "error", status: 500 }],
+])("upload: HTTP %i", async (status, body, expected) => {
+  if (!fdOk()) return;
+  const { api } = setup({ responses: [res(status, body)] });
+  expect(await api.uploadImage("a-1", new Blob(["x"]))).toEqual(expected);
+});
+test("upload: 401 then a fresh token resends the same file once", async () => {
+  if (!fdOk()) return;
+  const { api, calls } = setup({ responses: [res(401, {}), res(201, { image: { url: "https://res.example/a/b.jpg" } })] });
+  expect((await api.uploadImage("a-1", new Blob(["x"]))).state).toBe("uploaded");
+  expect(calls.map((c) => [c.init.method, c.init.headers.Authorization])).toEqual([["POST", "Bearer tok-1"], ["POST", "Bearer tok-2"]]);
+  expect(calls[1].init.body.has("image")).toBe(true);
+});
+test("upload: nothing sent for an invalid slug or no file; a malformed answer is an error", async () => {
+  if (!fdOk()) return;
+  const { api, calls } = setup({ responses: [res(201, { image: { url: "javascript:alert(1)" } })] });
+  expect(await api.uploadImage("../x", new Blob(["x"]))).toEqual({ state: "notfound" });
+  expect(await api.uploadImage("a-1", null)).toEqual({ state: "invalid", error: "no_file" });
+  expect(calls).toHaveLength(0);
+  expect(await api.uploadImage("a-1", new Blob(["x"]))).toEqual({ state: "error", status: 201 });
+  void file;
 });

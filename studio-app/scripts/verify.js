@@ -83,6 +83,9 @@ const methods = (apiSrc.match(METHOD_LITERAL) || []).map((m) => m.slice(1, -1)).
 if (JSON.stringify(methods) !== JSON.stringify(['GET', 'POST', 'PUT'])) fail('src/lib/studioApi.js: exactly "GET", "PUT" (Save Draft) and "POST" (create a page) once each (found ' + methods.join(', ') + ')');
 // E4B: the one POST goes to /studio/drafts only
 if ((apiSrc.match(/["'`]\/studio\/drafts["'`]/g) || []).length !== 1) fail('src/lib/studioApi.js: the POST goes to /studio/drafts only');
+// E5: the second POST is the image upload to /studio/pages/:slug/images, exactly once; never a DELETE (nothing is deleted)
+if ((apiSrc.match(/["'`]\/images["'`]/g) || []).length !== 1) fail('src/lib/studioApi.js: the upload goes to /studio/pages/:slug/images only');
+if ((apiSrc.match(/verb === "upload"/g) || []).length < 1 || /destroy|\/delete/i.test(apiSrc)) fail('src/lib/studioApi.js: uploads only, nothing is ever deleted');
 // E4B templates: every URL is an approved QRAIVY starter photo (Cloudinary, folder qraivy-deal-starters); nothing else
 const tpl = read('src/data/qraivyTemplates.json');
 const tplUrls = tpl.match(/https?:\/\/[^"'\s]+/g) || [];

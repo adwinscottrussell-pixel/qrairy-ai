@@ -97,7 +97,7 @@ export default function BlockSettings({ block, onBack }) {
 
       {(meta?.fields || []).filter((f) => !hidden.includes(f.key)).map((f, i) => (
         <Field key={f.key} label={`${tx(f.label, editLang)}`}>
-          <FieldControl field={f} value={block.content?.[f.key]} onChange={(v) => setContent(block.id, f.key, v)} />
+          <FieldControl field={f} block={block} value={block.content?.[f.key]} onChange={(v) => setContent(block.id, f.key, v)} />
         </Field>
       ))}
 

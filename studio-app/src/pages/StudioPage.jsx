@@ -12,6 +12,7 @@ import PagePicker from "../components/editor/PagePicker";
 import QraivyPageBar from "../components/editor/QraivyPageBar";
 import { currentConnection } from "../config/connection";
 import { useQraivyStudio } from "../lib/useQraivyStudio";
+import { UploadContext } from "../lib/uploadContext";
 
 export default function StudioPage() {
   const { t, blocks, source, openQraivyPage, openDemoPage, markSaved, dirty } = usePage();
@@ -80,6 +81,11 @@ export default function StudioPage() {
       <BlockList onEdit={(id) => setView({ kind: "settings", id })} onAdd={() => setView({ kind: "add" })} />
     );
 
+  // E5: image uploads go to the open QRAIVY page (never in the demo)
+  const openSlug = source.mode === "qraivy" ? source.page.slug : null;
+  const uploadImage = q.uploadImage;
+  const uploader = useMemo(() => (openSlug ? { upload: (file) => uploadImage(openSlug, file) } : null), [openSlug, uploadImage]);
+
   const pagesButton = q.connected ? (
     <button
       onClick={() => setView({ kind: "pages" })}
@@ -93,6 +99,7 @@ export default function StudioPage() {
   ) : null;
 
   return (
+    <UploadContext.Provider value={uploader}>
     <div className="h-[100dvh] flex flex-col bg-qr-bg text-qr-ink overflow-hidden" data-testid="studio-page">
       <header className="lg:hidden shrink-0 h-14 border-b border-line flex items-center px-4 gap-3">
         <QrMark size={24} withWordmark />
@@ -149,5 +156,6 @@ export default function StudioPage() {
         </main>
       </div>
     </div>
+    </UploadContext.Provider>
   );
 }

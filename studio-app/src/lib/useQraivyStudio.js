@@ -8,6 +8,7 @@ import { createStudioApi, isValidSlug } from "./studioApi";
 import { adaptDesign } from "./qraivyAdapter";
 import { fromV2Document, toV2Document, unsupportedBlocks } from "./emergentDoc";
 import { buildNativeDocument } from "./nativePage";
+import { checkFile } from "./imageGuide";
 
 // auth:  "off" (demo) | "loading" | "unavailable" | "signedOut" | "signedIn"
 // pages: { state: "idle" | "loading" | "ok" | <api state>, list }
@@ -187,6 +188,22 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
   );
   const clearCreateState = useCallback(() => setCreate({ state: "idle" }), []);
 
+  // E5: upload one image for the open page. Checked here first (type, size) so nothing doomed is sent; the server
+  // checks everything again. Stores only: the image enters the draft with the next Save Draft.
+  const uploadImage = useCallback(
+    async (slug, file) => {
+      if (!api) return { state: "error" };
+      const bad = checkFile(file);
+      if (bad) return { state: bad, local: true };
+      const seq = openSeq.current;
+      const r = await api.uploadImage(slug, file);
+      if (seq !== openSeq.current) return { state: "aborted" }; // another page (or signed out) meanwhile
+      if (!handle(r)) return { state: "signin" };
+      return r;
+    },
+    [api, handle]
+  );
+
   // sign-in state: on load, and whenever the session changes (sign in, sign out, another account)
   useEffect(() => {
     if (!auth) return undefined;
@@ -249,5 +266,5 @@ export function useQraivyStudio({ connection, openQraivyPage, openDemoPage, mark
     openDemoPage();
   }, [openDemoPage]);
 
-  return { connected, sessionEpoch, authState, expired, pages, open, save, saveDraft, clearSaveState, create, createPage, clearCreateState, refreshPages, openPage, signIn, signOut, showDemo };
+  return { connected, sessionEpoch, authState, expired, pages, open, save, saveDraft, clearSaveState, create, createPage, clearCreateState, uploadImage, refreshPages, openPage, signIn, signOut, showDemo };
 }
