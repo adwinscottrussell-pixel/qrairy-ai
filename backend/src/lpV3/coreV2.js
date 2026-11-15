@@ -114,6 +114,8 @@ function fields(ctx, path, v, spec) {
 // ── the block types a QRAIVY page may hold, with their variants and content ──
 function blockSpecs(ctx, preserved) {
   const T = (max) => (p, v) => text(ctx, p, v, max);
+  // E6.3: one rule for every block that holds a list of links (Links list, Links grid), so the two can never drift
+  const LINKS = (p, v) => list(ctx, p, v, 12, (q, l) => fields(ctx, q, l, { title: T(60), subtitle: T(120), image: (s, x) => image(ctx, s, x), url: (s, x) => link(ctx, s, x) }));
   return {
     hero: {
       variants: ['spotlight', 'poster', 'split'],
@@ -168,10 +170,12 @@ function blockSpecs(ctx, preserved) {
     },
     linksList: {
       variants: ['rows', 'compact'],
-      content: {
-        title: T(80),
-        links: (p, v) => list(ctx, p, v, 12, (q, l) => fields(ctx, q, l, { title: T(60), subtitle: T(120), image: (s, x) => image(ctx, s, x), url: (s, x) => link(ctx, s, x) })),
-      },
+      content: { title: T(80), links: LINKS },
+    },
+    // E6.3: image link cards in two columns ('large' 3:4, 'compact' 16:10); the same link rules as the Links list
+    linksGrid: {
+      variants: ['large', 'compact'],
+      content: { title: T(80), links: LINKS },
     },
     qraivyPlaceholder: {
       variants: ['notice'],

@@ -2,7 +2,7 @@
 // content of a block added to a native page. Pure: no network, no storage.
 //
 // A native document has no preservedV1 / convertedFrom and no placeholder blocks (backend lpV3/coreV2.js);
-// it only uses the five QRAIVY block types and the approved starter photos in data/qraivyTemplates.json.
+// it only uses the native QRAIVY block types (lib/blockTypes.js) and the approved starter photos in data/qraivyTemplates.json.
 import TEMPLATES from "../data/qraivyTemplates.json";
 import { SCHEMA_VERSION_2 } from "./emergentDoc";
 import { NATIVE_BLOCK_TYPES } from "./blockTypes";

@@ -1,5 +1,5 @@
 {
-  "_comment": "E4B: native Studio V3 page templates and the neutral content of a newly added block. Only the five QRAIVY block types; only approved QRAIVY starter photos (Cloudinary folder qraivy-deal-starters, all verified to exist); no demo content, no links. {name} is replaced by the page name, {cloud} by the Cloudinary cloud of the connected environment (config/connection.js). Every template is checked by the server's validator (backend/tests/studioNativePages.test.js).",
+  "_comment": "E4B: native Studio V3 page templates and the neutral content of a newly added block. Only the native QRAIVY block types (lib/blockTypes.js); only approved QRAIVY starter photos (Cloudinary folder qraivy-deal-starters, all verified to exist); no demo content, no links. {name} is replaced by the page name, {cloud} by the Cloudinary cloud of the connected environment (config/connection.js). Every template is checked by the server's validator (backend/tests/studioNativePages.test.js).",
   "templates": [
     {
       "id": "blank",
@@ -85,6 +85,10 @@
     "gallery": { "variant": "grid", "content": { "title": { "en": "Gallery", "de": "Galerie" }, "images": [] } },
     "hours": { "variant": "classic", "content": { "title": { "en": "Opening hours", "de": "Öffnungszeiten" }, "rows": [], "note": "" } },
     "contact": { "variant": "classic", "content": { "title": { "en": "Contact", "de": "Kontakt" }, "email": "", "phone": "", "address": "", "note": "" } },
-    "linksList": { "variant": "rows", "content": { "title": { "en": "Links", "de": "Links" }, "links": [] } }
+    "linksList": { "variant": "rows", "content": { "title": { "en": "Links", "de": "Links" }, "links": [] } },
+    "linksGrid": { "variant": "large", "content": { "title": { "en": "Highlights", "de": "Highlights" }, "links": [
+      { "title": { "en": "First link", "de": "Erster Link" }, "subtitle": "", "image": "", "url": "" },
+      { "title": { "en": "Second link", "de": "Zweiter Link" }, "subtitle": "", "image": "", "url": "" }
+    ] } }
   }
 }

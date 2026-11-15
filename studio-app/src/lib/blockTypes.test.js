@@ -80,7 +80,7 @@ test("a saved document keeps every block type the server accepts on reload (noth
 });
 
 test("demo-only block types stay out of both lists until they are enabled on purpose", () => {
-  for (const type of ["linksGrid", "videos", "shorts", "events", "music", "newsletter", "wallet", "loyalty", "deals", "booking", "concierge"]) {
+  for (const type of ["videos", "shorts", "events", "music", "newsletter", "wallet", "loyalty", "deals", "booking", "concierge"]) {
     expect(SAVE_BLOCK_TYPES).not.toContain(type);
     expect(V2.BLOCK_TYPES).not.toContain(type);
   }

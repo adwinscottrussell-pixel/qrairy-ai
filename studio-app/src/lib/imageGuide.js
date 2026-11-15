@@ -8,6 +8,9 @@
 //           carousel 240-280px wide cards, aspect-[4/5]                           -> 4:5
 //           mosaic   first picture full width aspect-[2/1], then square cells     -> 2:1, then 1:1
 //   linksList rows / compact  a 48 px square picture beside each link (E6.2)    -> 1:1 (400 px: sharp on any screen)
+//   linksGrid large    two-column cards aspect-[3/4], up to ~250 px wide (E6.3)   -> 3:4 (900 x 1200)
+//             compact  two-column cards aspect-[16/10]                           -> 16:10 (960 x 600)
+//             (an odd last card on a QRAIVY page spans both columns and crops the centre; same picture)
 // Sizes are 2x the largest shown width, within what the server keeps (longest side 3000 px stored, 1600 px shown).
 
 export const UPLOAD_TYPES = Object.freeze(["image/jpeg", "image/png", "image/webp"]);
@@ -29,6 +32,10 @@ const SPEC = {
     rows: [{ w: 400, h: 400, ratio: "1:1", crop: "thumb" }],
     compact: [{ w: 400, h: 400, ratio: "1:1", crop: "thumb" }],
   },
+  linksGrid: {
+    large: [{ w: 900, h: 1200, ratio: "3:4", crop: "linkCard" }],
+    compact: [{ w: 960, h: 600, ratio: "16:10", crop: "linkCard" }],
+  },
 };
 
 // imageSpecs(type, variant) -> [{ w, h, ratio, crop, which? }] (empty for anything without a guide)
@@ -44,6 +51,7 @@ const SUBJECT = {
   hero: { en: "a main photo that shows what the business offers, with calm space for text in the lower third", de: "ein Hauptfoto, das zeigt, was das Unternehmen anbietet, mit ruhiger Fläche für Text im unteren Drittel" },
   gallery: { en: "an atmosphere or detail photo", de: "ein Stimmungs- oder Detailfoto" },
   linksList: { en: "a simple square picture for a link, one clear subject on a calm background", de: "ein einfaches quadratisches Bild für einen Link, ein klares Motiv auf ruhigem Hintergrund" },
+  linksGrid: { en: "a picture for a link card, the subject centred and the lower third calm for the card title", de: "ein Bild für eine Linkkarte, Motiv mittig und unteres Drittel ruhig für den Kartentitel" },
 };
 // aiPrompt(type, spec, { name, lang }) -> a prompt the owner can copy into an image AI
 export function aiPrompt(type, spec, { name, lang }) {

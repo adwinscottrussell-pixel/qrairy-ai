@@ -113,7 +113,7 @@ export const BLOCK_MAP = {
     group: "core",
     icon: LayoutGrid,
     name: bi("Links grid", "Link-Raster"),
-    desc: bi("Two large image-backed link cards.", "Zwei große Bild-Linkkarten."),
+    desc: bi("Image link cards in two columns", "Bild-Linkkarten in zwei Spalten"),
     variants: [
       { key: "large", label: bi("Image cards", "Bildkarten") },
       { key: "compact", label: bi("Compact", "Kompakt") },

@@ -8,5 +8,6 @@
 // Pure: no imports, so every module can use it without import cycles.
 
 export const PLACEHOLDER_TYPE = "qraivyPlaceholder";
-export const NATIVE_BLOCK_TYPES = Object.freeze(["hero", "gallery", "hours", "contact", "linksList"]);
+// E6.3: linksGrid (image link cards in two columns)
+export const NATIVE_BLOCK_TYPES = Object.freeze(["hero", "gallery", "hours", "contact", "linksList", "linksGrid"]);
 export const SAVE_BLOCK_TYPES = Object.freeze([...NATIVE_BLOCK_TYPES, PLACEHOLDER_TYPE]);

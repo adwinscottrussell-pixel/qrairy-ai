@@ -196,6 +196,30 @@ test('converted pages stay separate: a v1 draft still needs the confirmed conver
   assert.equal(V2.validateDesignV2(Object.assign({}, row.draft, { convertedFrom: undefined })).ok, false);
 });
 
+// E6.3: the Links grid on a native page: created, saved with both layouts' content and reopened exactly
+test('E6.3 Links grid: a native page saves a Links grid and reopens it exactly (both layouts)', async () => {
+  const c = await create('tok_carl', body(nativeDoc('blank', 'Grid Test'), { name: 'Grid Test' }));
+  assert.equal(c.status, 201, JSON.stringify(c.body));
+  const slug = c.body.page.slug;
+  let rev = c.body.revision;
+  const hero = nativeDoc('blank', 'Grid Test').blocks[0];
+  for (const variant of ['large', 'compact']) {
+    const grid = { id: 'n-linksGrid-1', type: 'linksGrid', variant, visible: true, content: { title: { en: 'Highlights', de: 'Highlights' }, links: [
+      { title: { en: 'Website', de: 'Website' }, subtitle: '', image: '', url: 'https://example.com/' },
+      { title: 'Anrufen', subtitle: 'Mo-Fr', image: '', url: 'tel:+49731123456' },
+      { title: { en: 'Third', de: 'Dritte' }, subtitle: '', image: '', url: '' },
+    ] } };
+    const saved = await call('PUT', '/studio/pages/' + slug + '/design', 'tok_carl', { design: { schemaVersion: 2, editor: 'emergent', blocks: [hero, grid], settings: { language: 'de' } }, baseRevision: rev });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    rev = saved.body.revision;
+    const again = await call('GET', '/studio/pages/' + slug + '/design?schema=2', 'tok_carl');
+    assert.equal(again.status, 200);
+    assert.deepEqual(again.body.design.blocks.map((b) => [b.type, b.variant]), [['hero', hero.variant], ['linksGrid', variant]]);
+    assert.deepEqual(again.body.design.blocks[1].content, grid.content);
+    assert.ok(!('preservedV1' in again.body.design), 'still a native page');
+  }
+});
+
 (async () => {
   srv = await S.start();
   let passed = 0, failed = 0;

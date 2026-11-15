@@ -71,7 +71,7 @@ test("the document holds only the five block fields; order is not saved; nothing
 test("unsupported (demo) blocks are found before saving", () => {
   const blocks = [{ id: "a", type: "hero" }, { id: "b", type: "wallet" }, { id: "c", type: "newsletter" }, { id: "d", type: "qraivyPlaceholder" }];
   expect(unsupportedBlocks(blocks).map((b) => b.id)).toEqual(["b", "c"]);
-  expect(SAVE_BLOCK_TYPES).toEqual(["hero", "gallery", "hours", "contact", "linksList", "qraivyPlaceholder"]);
+  expect(SAVE_BLOCK_TYPES).toEqual(["hero", "gallery", "hours", "contact", "linksList", "linksGrid", "qraivyPlaceholder"]);
 });
 
 test("reopening: only v2 documents; unknown block types are not shown", () => {

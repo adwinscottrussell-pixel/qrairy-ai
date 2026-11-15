@@ -14,7 +14,7 @@ test("three templates: Blank, Local business, Creator", () => {
   expect(templates().map((t) => t.kind)).toEqual(["business", "business", "creator"]);
 });
 
-test.each(["blank", "local-business", "creator"])("%s: a native v2 document (no original, no placeholders), only the five QRAIVY block types", (id) => {
+test.each(["blank", "local-business", "creator"])("%s: a native v2 document (no original, no placeholders), only native QRAIVY block types", (id) => {
   const r = buildNativeDocument(id, { name: "Café Sonne", language: "de", cloudName: "dwqc6n7rn" });
   expect(r).not.toBeNull();
   const d = r.design;
@@ -68,7 +68,7 @@ test("name and language are required and cleaned; unknown templates refused", ()
   expect(cleanName("  Café​  Sonne\n")).toBe("Café Sonne");
 });
 
-test("new blocks on a native page: neutral content for the five types only; never Emergent's demo defaults", () => {
+test("new blocks on a native page: neutral content for the native types only; never Emergent's demo defaults", () => {
   for (const type of NATIVE_BLOCK_TYPES) {
     const b = newNativeBlock(type, { name: "Café" });
     expect(b.type).toBe(type);
@@ -76,7 +76,7 @@ test("new blocks on a native page: neutral content for the five types only; neve
     expect(JSON.stringify(b.content)).not.toEqual(JSON.stringify(BLOCK_MAP[type].makeDefault()));
   }
   expect(newNativeBlock("hero", { name: "Café" }).content.name).toBe("Café");
-  for (const demo of ["wallet", "loyalty", "deals", "booking", "concierge", "newsletter", "music", "events", "videos", "shorts", "linksGrid", "qraivyPlaceholder"]) expect(newNativeBlock(demo)).toBeNull();
+  for (const demo of ["wallet", "loyalty", "deals", "booking", "concierge", "newsletter", "music", "events", "videos", "shorts", "qraivyPlaceholder"]) expect(newNativeBlock(demo)).toBeNull();
 });
 
 // ── example content (E4B review) ──

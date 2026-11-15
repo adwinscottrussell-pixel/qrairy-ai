@@ -54,7 +54,7 @@ test('validator: a QRAIVY document passes; preservedV1 is returned exactly as gi
   const h = V2.validateDesignV2(v2For([...blocks(), { id: 'h1', type: 'hours', variant: 'classic', content: { rows: [{ day: 'Mo', time: 'Geschlossen', days: '1, 2,3' }, { day: 'Di', time: '', days: '' }] } }]));
   assert.equal(h.ok, true, JSON.stringify(h.errors));
   assert.deepEqual(h.design.blocks[2].content.rows.map((r) => r.days), [[1, 2, 3], []], 'weekday text stored as numbers');
-  assert.deepEqual(V2.BLOCK_TYPES, ['hero', 'gallery', 'hours', 'contact', 'linksList', 'qraivyPlaceholder']);
+  assert.deepEqual(V2.BLOCK_TYPES, ['hero', 'gallery', 'hours', 'contact', 'linksList', 'linksGrid', 'qraivyPlaceholder']);
 });
 
 test('validator: refuses Emergent demo blocks, unknown fields, demo images, unsafe links, social icons, bad placeholders, a bad original', () => {
@@ -246,7 +246,7 @@ test('E6.2 consistency: the server list is read from the enforced rules; the Stu
   assert.deepEqual(Object.keys(tpl.blockDefaults).sort(), native.slice().sort());
 });
 test('E6.2 consistency: strictness kept: demo block types are still refused, the placeholder still needs an original', () => {
-  for (const type of ['linksGrid', 'videos', 'shorts', 'events', 'music', 'newsletter', 'wallet', 'loyalty', 'deals', 'booking', 'concierge']) {
+  for (const type of ['videos', 'shorts', 'events', 'music', 'newsletter', 'wallet', 'loyalty', 'deals', 'booking', 'concierge']) {
     assert.ok(!V2.BLOCK_TYPES.includes(type), type + ' not allowed yet');
     const r = V2.validateDesignV2(doc([{ id: 'x1', type, variant: 'classic', content: {} }]));
     assert.equal(r.ok, false);
@@ -261,6 +261,47 @@ test('E6.2 consistency: strictness kept: demo block types are still refused, the
   assert.equal(r.ok, false);
 });
 
+// ── E6.3: the Links grid (image link cards in two columns) ──
+const grid = (content, variant = 'large') => ({ id: 'g1', type: 'linksGrid', variant, visible: true, content });
+const OWN_PIC = 'https://res.cloudinary.com/dwqc6n7rn/image/upload/v1731000000/qraivy-studio/u1/lp1/card.jpg';
+test('E6.3 Links grid: both layouts pass natively; images, https / tel / mailto links and empty cards are kept exactly', () => {
+  for (const variant of ['large', 'compact']) {
+    const content = { title: { en: 'Highlights', de: 'Highlights' }, links: [
+      { title: { en: 'Menu', de: 'Speisekarte' }, subtitle: '', image: OWN_PIC, url: 'https://example.com/menu' },
+      { title: 'Call', subtitle: 'Mo-Fr', image: '', url: 'tel:+49731123456' },
+      { title: 'Mail', subtitle: '', image: '', url: 'mailto:hallo@example.de' },
+      { title: { en: 'First link', de: 'Erster Link' }, subtitle: '', image: '', url: '' },
+    ] };
+    const r = V2.validateDesignV2(doc([grid(content, variant)]), { requireNative: true, cloudName: 'dwqc6n7rn' });
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+    assert.deepEqual(r.design.blocks[0].content, content);
+    assert.equal(r.design.blocks[0].variant, variant);
+  }
+});
+test('E6.3 Links grid: strict like the Links list (links, images, layouts, fields, 12 cards at most)', () => {
+  const card = (x) => Object.assign({ title: 'x', subtitle: '', image: '', url: '' }, x);
+  const cases = [
+    ['javascript: link', { links: [card({ url: 'javascript:alert(1)' })] }, 'invalid_link', 'large'],
+    ['http link', { links: [card({ url: 'http://example.com' })] }, 'invalid_link', 'large'],
+    ['www without https', { links: [card({ url: 'www.example.com' })] }, 'invalid_link', 'large'],
+    ['credentials in link', { links: [card({ url: 'https://u:p@example.com' })] }, 'invalid_link', 'large'],
+    ['Unsplash demo image', { links: [card({ image: 'https://images.unsplash.com/photo-1?w=800' })] }, 'invalid_image', 'large'],
+    ['image of another cloud', { links: [card({ image: OWN_PIC.replace('dwqc6n7rn', 'othercloud') })] }, 'invalid_image', 'large'],
+    ['unknown card field', { links: [card({ html: '<b>' })] }, 'unknown_field', 'large'],
+    ['unknown block field', { title: 'x', evil: 1 }, 'unknown_field', 'large'],
+    ['Links list layout on a grid', { links: [] }, 'not_allowed', 'rows'],
+    ['unknown layout', { links: [] }, 'not_allowed', 'giant'],
+    ['13 cards', { links: Array.from({ length: 13 }, () => card({})) }, 'too_many', 'large'],
+    ['title too long', { links: [card({ title: 'x'.repeat(61) })] }, 'too_long', 'large'],
+  ];
+  for (const [name, content, code, variant] of cases) {
+    const r = V2.validateDesignV2(doc([grid(content, variant)]), { cloudName: 'dwqc6n7rn' });
+    assert.equal(r.ok, false, name);
+    assert.ok(r.errors.some((e) => e.code === code), name + ': ' + JSON.stringify(r.errors));
+  }
+  // the Links list and the Links grid follow one rule (same field names, same link and image checks)
+  assert.deepEqual(V2.describeBlocks().linksGrid.fields, V2.describeBlocks().linksList.fields);
+});
 test('no new draft is ever created by Save Draft; the draft limit and creation log are untouched', async () => {
   assert.deepEqual(S.draftWrites, [], 'no landingPage.create / studioDraftCreation write');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'lpV3', 'studioPagesController.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

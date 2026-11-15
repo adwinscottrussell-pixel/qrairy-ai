@@ -17,8 +17,15 @@ test("no guide for blocks without images; an unknown layout falls back to the fi
   expect(imageSpecs("hero", "nope")[0].ratio).toBe("3:4");
 });
 
+test("E6.3 Links grid: the size follows the layout (Image cards 3:4, Compact 16:10)", () => {
+  expect(imageSpecs("linksGrid", "large")).toEqual([{ w: 900, h: 1200, ratio: "3:4", crop: "linkCard" }]);
+  expect(imageSpecs("linksGrid", "compact")).toEqual([{ w: 960, h: 600, ratio: "16:10", crop: "linkCard" }]);
+  expect(dimensionsText(imageSpecs("linksGrid", "compact")[0])).toBe("960 × 600 px (16:10)");
+  expect(aiPrompt("linksGrid", imageSpecs("linksGrid", "large")[0], { name: "Café", lang: "de" })).toMatch(/Linkkarte.*900 × 1200 Pixel/);
+});
+
 test("every recommended size fits what the server shows (<= 1600 px longest side)", () => {
-  for (const [type, variants] of [["hero", ["spotlight", "poster", "split"]], ["gallery", ["grid", "carousel", "mosaic"]]]) {
+  for (const [type, variants] of [["hero", ["spotlight", "poster", "split"]], ["gallery", ["grid", "carousel", "mosaic"]], ["linksList", ["rows", "compact"]], ["linksGrid", ["large", "compact"]]]) {
     for (const v of variants) for (const s of imageSpecs(type, v)) expect(Math.max(s.w, s.h)).toBeLessThanOrEqual(1600);
   }
 });
