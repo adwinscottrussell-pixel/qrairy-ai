@@ -35,7 +35,9 @@
 //   dealsOffers, loyalty                      -> placeholder (live QRAIVY data)
 //   design: theme, SEO, header logo / navigation, footer -> not shown (reported)
 
-export const PLACEHOLDER_TYPE = "qraivyPlaceholder";
+import { PLACEHOLDER_TYPE } from "./blockTypes";
+
+export { PLACEHOLDER_TYPE }; // E6.2: defined once in lib/blockTypes.js
 export const SUPPORTED_SCHEMA_VERSION = 1;
 
 const SECTION_LABELS = {

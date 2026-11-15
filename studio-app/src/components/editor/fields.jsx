@@ -6,6 +6,7 @@ import { usePage } from "../../context/PageContext";
 import { cn, tx } from "../../lib/utils";
 import { useUploader } from "../../lib/uploadContext";
 import { QraivyImageField, QraivyGalleryField } from "./QraivyImageFields";
+import { safeLink } from "../../lib/links";
 
 const inputCls =
   "w-full rounded-xl bg-qr-bg/60 border border-line px-3 py-2.5 text-[13px] outline-none focus:border-qr-sun transition-colors placeholder:text-qr-dim/60";
@@ -290,8 +291,10 @@ function Toggle({ checked, onChange }) {
   );
 }
 
-function ListEditor({ items = [], onChange, itemFields }) {
-  const { editLang: itemLang } = usePage();
+// E6.2: `block` is the block the list belongs to, so an image inside a list item (e.g. a Links list picture) uses the
+// same upload and Image Guide as the block's own images on a QRAIVY page
+function ListEditor({ items = [], onChange, itemFields, block }) {
+  const { editLang: itemLang, t } = usePage();
   const arr = Array.isArray(items) ? items : [];
   const set = (next) => onChange(next);
   const update = (i, key, val) => set(arr.map((it, j) => (j === i ? { ...it, [key]: val } : it)));
@@ -331,7 +334,7 @@ function ListEditor({ items = [], onChange, itemFields }) {
           </div>
           {itemFields.map((f) => (
             <Field key={f.key} label={tx(f.label, itemLang)}>
-              <FieldControl field={f} value={item[f.key]} onChange={(v) => update(i, f.key, v)} />
+              <FieldControl field={f} value={item[f.key]} onChange={(v) => update(i, f.key, v)} block={block} />
             </Field>
           ))}
         </div>
@@ -341,22 +344,22 @@ function ListEditor({ items = [], onChange, itemFields }) {
         data-testid="list-add-item"
         className="rounded-xl border border-dashed border-line py-2.5 text-[12px] text-qr-dim flex items-center justify-center gap-2 transition-colors hover:border-qr-sun hover:text-qr-sun"
       >
-        <Plus className="w-4 h-4" /> Add item
+        <Plus className="w-4 h-4" /> {t("common.addItem")}
       </button>
     </div>
   );
 }
 
 export function FieldControl({ field, value, onChange, block }) {
-  const { editLang } = usePage();
+  const { editLang, source, t } = usePage();
   switch (field.type) {
     case "text":
       return <TextField value={value} onChange={onChange} />;
     case "textarea":
       return <TextField value={value} onChange={onChange} multiline />;
     case "plain":
-    case "url":
-      return (
+    case "url": {
+      const input = (
         <input
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value)}
@@ -365,6 +368,16 @@ export function FieldControl({ field, value, onChange, block }) {
           data-testid="field-plain-input"
         />
       );
+      // E6.2: a QRAIVY page only keeps links the server accepts (lib/links.js); say so while typing, before Save Draft.
+      // The input stays the first child in both cases, so it is never remounted (focus stays while typing).
+      const bad = field.type === "url" && source && source.mode === "qraivy" && typeof value === "string" && value !== "" && !safeLink(value);
+      return (
+        <>
+          {input}
+          {bad ? <span className="text-[11px] leading-snug text-qr-rose" data-testid="field-url-invalid">{t("qraivy.link.invalid")}</span> : null}
+        </>
+      );
+    }
     case "date":
       return (
         <input
@@ -390,7 +403,7 @@ export function FieldControl({ field, value, onChange, block }) {
     case "toggle":
       return <Toggle checked={!!value} onChange={onChange} />;
     case "list":
-      return <ListEditor items={value} onChange={onChange} itemFields={field.itemFields || []} />;
+      return <ListEditor items={value} onChange={onChange} itemFields={field.itemFields || []} block={block} />;
     default:
       return null;
   }

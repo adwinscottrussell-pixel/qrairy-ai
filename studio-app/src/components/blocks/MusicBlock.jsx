@@ -1,9 +1,8 @@
 import { ExternalLink } from "lucide-react";
-import { usePage } from "../../context/PageContext";
-import { useTx, BlockHead, openDemo } from "./shared";
+import { useTx, BlockHead, useOpenLink } from "./shared";
 
 function Platforms({ track, compact = false }) {
-  const { lang } = usePage();
+  const openLink = useOpenLink();
   const links = [
     { key: "spotify", label: "SPOTIFY", url: track.spotify },
     { key: "apple", label: "APPLE", url: track.apple },
@@ -15,7 +14,7 @@ function Platforms({ track, compact = false }) {
       {links.map((l) => (
         <button
           key={l.key}
-          onClick={() => openDemo(l.url, lang)}
+          onClick={() => openLink(l.url)}
           data-testid={`music-link-${l.key}`}
           className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-1 font-mono text-[9px] tracking-[0.14em] text-qr-dim transition-colors duration-300 hover:border-qr-sun hover:text-qr-sun"
         >

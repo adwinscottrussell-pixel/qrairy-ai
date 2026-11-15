@@ -265,5 +265,14 @@ function validateDesignV2(input, opts) {
   };
 }
 
-const BLOCK_TYPES = ['hero', 'gallery', 'hours', 'contact', 'linksList', 'qraivyPlaceholder'];
-module.exports = { SCHEMA_VERSION, LIMITS, BLOCK_TYPES, validateDesignV2 };
+// E6.2: read from blockSpecs itself (the rules that are actually enforced), never a second hand-kept list. The React
+// Studio's list (studio-app/src/lib/blockTypes.js) must equal it: tests/studioDesignV2.test.js and the Studio's
+// lib/blockTypes.test.js fail when they differ.
+const SPEC_SHAPE = blockSpecs(new Ctx({}), { sections: {} });
+const BLOCK_TYPES = Object.freeze(Object.keys(SPEC_SHAPE));
+// describeBlocks() -> { type: { variants, fields } } — the allowed layouts and content field names per block type
+// (read-only; for consistency tests, never used to validate)
+function describeBlocks() {
+  return BLOCK_TYPES.reduce((o, t) => ((o[t] = { variants: SPEC_SHAPE[t].variants.slice(), fields: Object.keys(SPEC_SHAPE[t].content) }), o), {});
+}
+module.exports = { SCHEMA_VERSION, LIMITS, BLOCK_TYPES, validateDesignV2, describeBlocks };

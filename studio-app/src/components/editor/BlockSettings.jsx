@@ -5,7 +5,7 @@ import { BLOCK_MAP } from "../../data/blocksRegistry";
 import { cn, tx } from "../../lib/utils";
 import { PLACEHOLDER_TYPE } from "../../lib/qraivyAdapter";
 
-const QRAIVY_HIDDEN_FIELDS = { hero: ["ctaLabel", "ctaTarget"] };
+export const QRAIVY_HIDDEN_FIELDS = { hero: ["ctaLabel", "ctaTarget"] };
 import { Field, FieldControl } from "./fields";
 
 export default function BlockSettings({ block, onBack }) {

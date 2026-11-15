@@ -218,6 +218,49 @@ test('a legacy page (no draft yet): the first v2 save keeps the in-memory import
   assert.ok(V3.validateDesign(cafeDesign().draft.preservedV1, {}).ok);
 });
 
+// ── E6.2: the React Studio and the server name the same block types (no drift) ──
+const STUDIO_SRC = require('path').join(__dirname, '..', '..', 'studio-app', 'src');
+const studioFile = (rel) => require('fs').readFileSync(require('path').join(STUDIO_SRC, rel), 'utf8');
+const arrayIn = (src, name) => {
+  const m = new RegExp('export const ' + name + ' = Object\\.freeze\\(\\[([^\\]]*)\\]\\)').exec(src);
+  assert.ok(m, name + ' is a literal frozen list in lib/blockTypes.js');
+  return m[1].split(',').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean);
+};
+test('E6.2 consistency: the server list is read from the enforced rules; the Studio offers and saves exactly those types', () => {
+  // the server's list is the set of block types it actually validates (no second, hand-kept list)
+  assert.deepEqual(Object.keys(V2.describeBlocks()), V2.BLOCK_TYPES);
+  assert.ok(Object.isFrozen(V2.BLOCK_TYPES));
+  const types = studioFile('lib/blockTypes.js');
+  const native = arrayIn(types, 'NATIVE_BLOCK_TYPES');
+  const placeholder = /export const PLACEHOLDER_TYPE = "([A-Za-z]+)";/.exec(types)[1];
+  assert.deepEqual([...native, placeholder], V2.BLOCK_TYPES, 'Studio NATIVE_BLOCK_TYPES + placeholder === server BLOCK_TYPES');
+  assert.match(types, /export const SAVE_BLOCK_TYPES = Object\.freeze\(\[\.\.\.NATIVE_BLOCK_TYPES, PLACEHOLDER_TYPE\]\);/, 'SAVE_BLOCK_TYPES derived, not hand-kept');
+  // the three modules that once kept their own copies now only re-export the shared list
+  for (const [rel, name] of [['lib/nativePage.js', 'NATIVE_BLOCK_TYPES'], ['lib/emergentDoc.js', 'SAVE_BLOCK_TYPES'], ['lib/qraivyAdapter.js', 'PLACEHOLDER_TYPE']]) {
+    const src = studioFile(rel);
+    assert.ok(new RegExp('import \\{[^}]*\\b' + name + '\\b[^}]*\\} from "\\./blockTypes"').test(src), rel + ' imports ' + name + ' from lib/blockTypes.js');
+    assert.ok(!new RegExp('export const ' + name + '\\b').test(src), rel + ' keeps no own copy of ' + name);
+  }
+  // every block a native page can add has neutral starting content in the templates file
+  const tpl = JSON.parse(studioFile('data/qraivyTemplates.json'));
+  assert.deepEqual(Object.keys(tpl.blockDefaults).sort(), native.slice().sort());
+});
+test('E6.2 consistency: strictness kept: demo block types are still refused, the placeholder still needs an original', () => {
+  for (const type of ['linksGrid', 'videos', 'shorts', 'events', 'music', 'newsletter', 'wallet', 'loyalty', 'deals', 'booking', 'concierge']) {
+    assert.ok(!V2.BLOCK_TYPES.includes(type), type + ' not allowed yet');
+    const r = V2.validateDesignV2(doc([{ id: 'x1', type, variant: 'classic', content: {} }]));
+    assert.equal(r.ok, false);
+    assert.equal(r.errors[0].code, 'block_type_not_allowed');
+  }
+  const p = V2.validateDesignV2(doc([blocks()[1]]));
+  assert.equal(p.ok, false);
+  assert.ok(p.errors.some((e) => e.code === 'placeholder_needs_original'));
+  // describeBlocks is a copy: changing it changes nothing that is enforced
+  const d = V2.describeBlocks(); d.hero.variants.push('giant'); d.hero.fields.push('evil');
+  const r = V2.validateDesignV2(doc([Object.assign(blocks()[0], { variant: 'giant' })]));
+  assert.equal(r.ok, false);
+});
+
 test('no new draft is ever created by Save Draft; the draft limit and creation log are untouched', async () => {
   assert.deepEqual(S.draftWrites, [], 'no landingPage.create / studioDraftCreation write');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'lpV3', 'studioPagesController.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

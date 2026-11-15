@@ -6,9 +6,11 @@
 //
 // Pure: no network, no storage.
 
+import { SAVE_BLOCK_TYPES } from "./blockTypes";
+
 export const SCHEMA_VERSION_2 = 2;
-// the block types a QRAIVY page may save (same list as the server's validator)
-export const SAVE_BLOCK_TYPES = Object.freeze(["hero", "gallery", "hours", "contact", "linksList", "qraivyPlaceholder"]);
+// the block types a QRAIVY page may save: E6.2 derived from lib/blockTypes.js (checked against the server's validator)
+export { SAVE_BLOCK_TYPES };
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);

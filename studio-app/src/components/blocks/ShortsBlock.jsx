@@ -1,24 +1,17 @@
 import { motion } from "framer-motion";
-import { usePage } from "../../context/PageContext";
 import { EASE } from "../../lib/utils";
-import { useTx, BlockHead, PlayBadge, openDemo } from "./shared";
+import { useTx, BlockHead, PlayBadge, useLinkProps } from "./shared";
 
 export default function ShortsBlock({ block, index }) {
   const t = useTx();
-  const { lang } = usePage();
   const c = block.content;
+  const linkProps = useLinkProps();
   const videos = c.videos || [];
 
   const card = (v, i, cls) => (
     <a
       key={i}
-      href={v.url || "#"}
-      onClick={(e) => {
-        e.preventDefault();
-        openDemo(v.url, lang);
-      }}
-      target="_blank"
-      rel="noreferrer"
+      {...linkProps(v.url)}
       data-testid={`shorts-card-${i}`}
       className={`group relative block shrink-0 overflow-hidden rounded-2xl border border-line bg-qr-surface ${cls}`}
     >

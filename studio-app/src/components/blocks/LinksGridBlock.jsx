@@ -1,11 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
-import { usePage } from "../../context/PageContext";
-import { useTx, BlockHead, openDemo } from "./shared";
+import { useTx, BlockHead, useLinkProps } from "./shared";
 
 export default function LinksGridBlock({ block, index }) {
   const t = useTx();
-  const { lang } = usePage();
   const c = block.content;
+  const linkProps = useLinkProps();
 
   return (
     <section className="py-8 sm:py-10 px-4 sm:px-6">
@@ -14,13 +13,7 @@ export default function LinksGridBlock({ block, index }) {
         {(c.links || []).map((l, i) => (
           <a
             key={i}
-            href={l.url || "#"}
-            onClick={(e) => {
-              e.preventDefault();
-              openDemo(l.url, lang);
-            }}
-            target="_blank"
-            rel="noreferrer"
+            {...linkProps(l.url)}
             data-testid={`grid-link-${i}`}
             className={`group relative block overflow-hidden rounded-2xl border border-line bg-qr-surface ${
               block.variant === "compact" ? "aspect-[16/10]" : "aspect-[3/4]"

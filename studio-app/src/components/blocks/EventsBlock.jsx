@@ -1,7 +1,7 @@
 import { MapPin } from "lucide-react";
 import { usePage } from "../../context/PageContext";
 import { tx, parseDate } from "../../lib/utils";
-import { useTx, BlockHead, openDemo } from "./shared";
+import { useTx, BlockHead, useOpenLink } from "./shared";
 
 function DateBadge({ date }) {
   const { lang } = usePage();
@@ -23,6 +23,7 @@ export default function EventsBlock({ block, index }) {
   const t = useTx();
   const { lang } = usePage();
   const c = block.content;
+  const openLink = useOpenLink();
 
   const ticket = (ev, small = false) =>
     ev.soldOut ? (
@@ -34,7 +35,7 @@ export default function EventsBlock({ block, index }) {
       </span>
     ) : (
       <button
-        onClick={() => openDemo(ev.url, lang)}
+        onClick={() => openLink(ev.url)}
         data-testid="event-ticket-button"
         className="inline-flex items-center rounded-full bg-qr-sun text-black font-semibold text-[11.5px] px-3.5 py-1.5 transition-transform duration-300 hover:scale-105 active:scale-95"
       >

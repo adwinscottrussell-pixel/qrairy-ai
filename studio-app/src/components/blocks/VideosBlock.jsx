@@ -1,5 +1,4 @@
-import { usePage } from "../../context/PageContext";
-import { useTx, BlockHead, PlayBadge, openDemo } from "./shared";
+import { useTx, BlockHead, PlayBadge, useLinkProps } from "./shared";
 
 function Thumb({ src, alt, className = "" }) {
   return (
@@ -14,8 +13,8 @@ function Thumb({ src, alt, className = "" }) {
 
 export default function VideosBlock({ block, index }) {
   const t = useTx();
-  const { lang } = usePage();
   const c = block.content;
+  const linkProps = useLinkProps();
 
   return (
     <section className="py-8 sm:py-10 px-4 sm:px-6">
@@ -25,13 +24,7 @@ export default function VideosBlock({ block, index }) {
           {(c.videos || []).map((v, i) => (
             <a
               key={i}
-              href={v.url || "#"}
-              onClick={(e) => {
-                e.preventDefault();
-                openDemo(v.url, lang);
-              }}
-              target="_blank"
-              rel="noreferrer"
+              {...linkProps(v.url)}
               data-testid={`video-row-${i}`}
               className="group flex items-center gap-3.5 rounded-2xl border border-line bg-qr-surface p-2.5 transition-colors duration-300 hover:border-qr-sun/50"
             >
@@ -45,13 +38,7 @@ export default function VideosBlock({ block, index }) {
           {(c.videos || []).map((v, i) => (
             <a
               key={i}
-              href={v.url || "#"}
-              onClick={(e) => {
-                e.preventDefault();
-                openDemo(v.url, lang);
-              }}
-              target="_blank"
-              rel="noreferrer"
+              {...linkProps(v.url)}
               data-testid={`video-card-${i}`}
               className="group block"
             >

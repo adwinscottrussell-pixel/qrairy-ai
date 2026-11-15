@@ -5,8 +5,9 @@
 // it only uses the five QRAIVY block types and the approved starter photos in data/qraivyTemplates.json.
 import TEMPLATES from "../data/qraivyTemplates.json";
 import { SCHEMA_VERSION_2 } from "./emergentDoc";
+import { NATIVE_BLOCK_TYPES } from "./blockTypes";
 
-export const NATIVE_BLOCK_TYPES = Object.freeze(["hero", "gallery", "hours", "contact", "linksList"]);
+export { NATIVE_BLOCK_TYPES }; // E6.2: defined once in lib/blockTypes.js
 export const TEMPLATE_IDS = Object.freeze(TEMPLATES.templates.map((t) => t.id));
 export const NAME_MAX = 80;
 

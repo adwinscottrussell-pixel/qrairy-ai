@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { tx } from "../../lib/utils";
 import { t as i18nT, STR } from "../../lib/i18n";
 import { usePage } from "../../context/PageContext";
+import { safeLink, qraivyLinkProps } from "../../lib/links";
 
 export const useTx = () => {
   const { lang } = usePage();
@@ -27,6 +28,46 @@ export function openDemo(url, lang) {
     }
   } catch {}
   toast.info(i18nT("common.demoAction", lang));
+}
+
+// E6.2: where a block's links go. The NOVA demo keeps its behaviour exactly (openDemo: platform links open, everything
+// else shows the prototype notice); a QRAIVY page opens the real link (lib/links.js, the server's rule) in a new tab,
+// and a link that is missing or not valid does nothing but say so.
+function useLinkMode() {
+  const { lang, source } = usePage();
+  const qraivy = !!source && source.mode === "qraivy";
+  const missing = () => toast.info(i18nT("qraivy.link.missing", lang));
+  return { lang, qraivy, missing };
+}
+// for <a> elements: useLinkProps()(url) -> { href, target, rel, onClick? }
+export function useLinkProps() {
+  const { lang, qraivy, missing } = useLinkMode();
+  return (url) =>
+    qraivy
+      ? qraivyLinkProps(url, missing)
+      : {
+          href: url || "#",
+          onClick: (e) => {
+            e.preventDefault();
+            openDemo(url, lang);
+          },
+          target: "_blank",
+          rel: "noreferrer",
+        };
+}
+// for <button> elements: useOpenLink()(url)
+export function useOpenLink() {
+  const { lang, qraivy, missing } = useLinkMode();
+  return (url) => {
+    if (!qraivy) return openDemo(url, lang);
+    const href = safeLink(url);
+    if (!href) return missing();
+    const a = document.createElement("a");
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.click();
+  };
 }
 
 export function BlockHead({ index, code, title, action = null }) {
