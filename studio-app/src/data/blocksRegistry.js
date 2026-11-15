@@ -127,7 +127,8 @@ export const BLOCK_MAP = {
     }),
     fields: [
       { key: "title", type: "text", label: bi("Title", "Titel") },
-      { key: "links", type: "list", label: bi("Links", "Links"), itemFields: [
+      // E6.3.1: on QRAIVY pages the cards can be duplicated, up to the server's limit of 12 (backend coreV2.js LINKS)
+      { key: "links", type: "list", label: bi("Links", "Links"), max: 12, duplicate: true, itemFields: [
         { key: "title", type: "text", label: bi("Title", "Titel") },
         { key: "subtitle", type: "text", label: bi("Subtitle", "Untertitel") },
         { key: "image", type: "image", label: bi("Image", "Bild") },

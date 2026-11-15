@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AlignLeft, AlignCenter, AlignRight, ChevronUp, ChevronDown, Trash2, Plus, Image as ImageIcon, Check } from "lucide-react";
+import { useRef, useState } from "react";
+import { AlignLeft, AlignCenter, AlignRight, ChevronUp, ChevronDown, Trash2, Plus, Copy, Image as ImageIcon, Check } from "lucide-react";
 import { LIBRARY } from "../../data/imageLibrary";
 import { FONT_OPTIONS } from "../../data/blocksRegistry";
 import { usePage } from "../../context/PageContext";
@@ -293,34 +293,71 @@ function Toggle({ checked, onChange }) {
 
 // E6.2: `block` is the block the list belongs to, so an image inside a list item (e.g. a Links list picture) uses the
 // same upload and Image Guide as the block's own images on a QRAIVY page
-function ListEditor({ items = [], onChange, itemFields, block }) {
-  const { editLang: itemLang, t } = usePage();
+// E6.3.1: editor-only card ids. They live in the open editor only (never in the page document or the API payload),
+// follow each card through move, duplicate and remove (so local state such as an upload stays with its card) and
+// are created again whenever the editor is opened.
+const CARD_SESSION = Math.random().toString(36).slice(2, 8); // new on every page load
+let cardSeq = 0;
+const newCardId = () => `card-${CARD_SESSION}-${++cardSeq}`;
+const copyItem = (item) => JSON.parse(JSON.stringify(item)); // plain JSON content: an independent deep copy
+
+function ListEditor({ items = [], onChange, itemFields, block, max, duplicate = false }) {
+  const { editLang: itemLang, t, source } = usePage();
   const arr = Array.isArray(items) ? items : [];
-  const set = (next) => onChange(next);
-  const update = (i, key, val) => set(arr.map((it, j) => (j === i ? { ...it, [key]: val } : it)));
+  // QRAIVY pages only (the NOVA demo keeps its list editor exactly as before)
+  const qraivy = !!(source && source.mode === "qraivy");
+  const canDuplicate = qraivy && duplicate;
+  const limit = qraivy && max ? max : Infinity;
+  const full = arr.length >= limit;
+  const ids = useRef([]);
+  // the list was replaced from outside (opened, reloaded): new ids for any card the editor has not seen
+  if (ids.current.length !== arr.length) ids.current = arr.map((_, i) => ids.current[i] || newCardId());
+  const set = (next, nextIds) => {
+    ids.current = nextIds;
+    onChange(next);
+  };
+  const update = (i, key, val) => onChange(arr.map((it, j) => (j === i ? { ...it, [key]: val } : it)));
   const move = (i, dir) => {
     const j = i + dir;
     if (j < 0 || j >= arr.length) return;
-    const copy = [...arr];
+    const copy = [...arr], cid = [...ids.current];
     [copy[i], copy[j]] = [copy[j], copy[i]];
-    set(copy);
+    [cid[i], cid[j]] = [cid[j], cid[i]];
+    set(copy, cid);
   };
   const add = () => {
+    if (full) return;
     const blank = {};
     itemFields.forEach((f) => {
       blank[f.key] = f.type === "text" || f.type === "textarea" ? { en: "", de: "" } : f.type === "toggle" ? false : "";
     });
-    set([...arr, blank]);
+    set([...arr, blank], [...ids.current, newCardId()]);
   };
-  const remove = (i) => set(arr.filter((_, j) => j !== i));
+  const dup = (i) => {
+    if (full) return;
+    set([...arr.slice(0, i + 1), copyItem(arr[i]), ...arr.slice(i + 1)], [...ids.current.slice(0, i + 1), newCardId(), ...ids.current.slice(i + 1)]);
+  };
+  const remove = (i) => set(arr.filter((_, j) => j !== i), ids.current.filter((_, j) => j !== i));
 
   return (
     <div className="flex flex-col gap-2.5">
       {arr.map((item, i) => (
-        <div key={i} className="rounded-xl border border-line bg-qr-bg/40 p-3 flex flex-col gap-3" data-testid={`list-item-${i}`}>
+        <div key={ids.current[i]} className="rounded-xl border border-line bg-qr-bg/40 p-3 flex flex-col gap-3" data-testid={`list-item-${i}`} {...(canDuplicate ? { "data-card-id": ids.current[i] } : {})}>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] text-qr-sun">{String(i + 1).padStart(2, "0")}</span>
             <div className="ml-auto flex gap-1">
+              {canDuplicate ? (
+                <button
+                  onClick={() => dup(i)}
+                  disabled={full}
+                  title={full ? t("list.limit").replace("{n}", limit) : t("list.duplicate")}
+                  aria-label={t("list.duplicate")}
+                  data-testid={`list-duplicate-${i}`}
+                  className="w-7 h-7 rounded-lg border border-line flex items-center justify-center text-qr-dim hover:text-qr-sun hover:border-qr-sun transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
               <button onClick={() => move(i, -1)} data-testid={`list-move-up-${i}`} className="w-7 h-7 rounded-lg border border-line flex items-center justify-center text-qr-dim hover:text-qr-sun hover:border-qr-sun transition-colors">
                 <ChevronUp className="w-3.5 h-3.5" />
               </button>
@@ -341,11 +378,13 @@ function ListEditor({ items = [], onChange, itemFields, block }) {
       ))}
       <button
         onClick={add}
+        disabled={full}
         data-testid="list-add-item"
-        className="rounded-xl border border-dashed border-line py-2.5 text-[12px] text-qr-dim flex items-center justify-center gap-2 transition-colors hover:border-qr-sun hover:text-qr-sun"
+        className="rounded-xl border border-dashed border-line py-2.5 text-[12px] text-qr-dim flex items-center justify-center gap-2 transition-colors hover:border-qr-sun hover:text-qr-sun disabled:opacity-40 disabled:pointer-events-none"
       >
         <Plus className="w-4 h-4" /> {t("common.addItem")}
       </button>
+      {full ? <span className="text-[11px] leading-snug text-qr-dim" data-testid="list-limit">{t("list.limit").replace("{n}", limit)}</span> : null}
     </div>
   );
 }
@@ -403,7 +442,7 @@ export function FieldControl({ field, value, onChange, block }) {
     case "toggle":
       return <Toggle checked={!!value} onChange={onChange} />;
     case "list":
-      return <ListEditor items={value} onChange={onChange} itemFields={field.itemFields || []} block={block} />;
+      return <ListEditor items={value} onChange={onChange} itemFields={field.itemFields || []} block={block} max={field.max} duplicate={!!field.duplicate} />;
     default:
       return null;
   }

@@ -4,8 +4,11 @@ import { usePage } from "../../context/PageContext";
 import { BLOCK_MAP } from "../../data/blocksRegistry";
 import { cn, tx } from "../../lib/utils";
 import { PLACEHOLDER_TYPE } from "../../lib/qraivyAdapter";
+import { imageSpecs, dimensionsText } from "../../lib/imageGuide";
 
 export const QRAIVY_HIDDEN_FIELDS = { hero: ["ctaLabel", "ctaTarget"] };
+// E6.3.1: block types whose recommended picture size is shown right under the layout buttons (QRAIVY pages only)
+export const SIZE_UNDER_LAYOUT = ["linksGrid"];
 import { Field, FieldControl } from "./fields";
 
 export default function BlockSettings({ block, onBack }) {
@@ -15,6 +18,7 @@ export default function BlockSettings({ block, onBack }) {
   const meta = BLOCK_MAP[block.type];
   const [confirmDelete, setConfirmDelete] = useState(false);
   const Icon = meta?.icon;
+  const sizeSpec = source && source.mode === "qraivy" && SIZE_UNDER_LAYOUT.includes(block.type) ? imageSpecs(block.type, block.variant)[0] : null;
 
   const doDelete = () => {
     if (!confirmDelete) {
@@ -73,6 +77,11 @@ export default function BlockSettings({ block, onBack }) {
               </button>
             ))}
           </div>
+          {sizeSpec ? (
+            <span className="text-[11.5px] font-medium leading-snug text-[color:var(--qr-ok)]" data-testid="layout-image-size">
+              {t("guide.size")}: {dimensionsText(sizeSpec)}
+            </span>
+          ) : null}
         </Field>
       ) : null}
 

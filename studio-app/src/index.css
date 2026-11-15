@@ -13,6 +13,7 @@
   --qr-sun: #FF6A00;
   --qr-rose: #FF4D3D;
   --qr-gold: #FFB347;
+  --qr-ok: #34D399; /* E6.3.1: readable green for recommendations (light theme below) */
   --qr-bg-ch: 18 12 8;
   --qr-surface-ch: 28 19 12;
   --qr-surface2-ch: 39 26 17;
@@ -54,6 +55,7 @@ html[data-theme='light'] {
   --qr-sun: #E05A00;
   --qr-rose: #C2330E;
   --qr-gold: #C98A00;
+  --qr-ok: #047857;
   --qr-bg-ch: 247 239 227;
   --qr-surface-ch: 255 251 244;
   --qr-surface2-ch: 240 227 208;
