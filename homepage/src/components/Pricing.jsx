@@ -1,6 +1,7 @@
 import { Check, Sparkles } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { Head, Reveal, Section, Shell, cx } from "./kit";
+import { LINKS } from "../links";
 
 export default function Pricing() {
   const { t } = useLang();
@@ -54,7 +55,7 @@ export default function Pricing() {
                   ))}
                 </ul>
                 <a
-                  href="#final"
+                  href={i === 0 ? LINKS.signup : "#final"}
                   data-testid={`pricing-cta-${i}`}
                   className={cx(
                     "mt-8 rounded-full py-3 text-center text-sm font-bold transition-all duration-300 hover:-translate-y-0.5",

@@ -7,6 +7,7 @@ import {
 import { useLang } from "../lang/LanguageContext";
 import { Phone, cx } from "./kit";
 import { MEDIA } from "../media";
+import { LINKS } from "../links";
 
 function MaskLine({ children, delay = 0 }) {
   return (
@@ -182,7 +183,7 @@ export default function Hero() {
             className="mt-8 flex flex-wrap items-center gap-4"
           >
             <a
-              href="#final"
+              href={LINKS.signup}
               data-testid="hero-cta-primary"
               className="group inline-flex items-center gap-2 rounded-full bg-orange px-7 py-3.5 text-[15px] font-semibold text-white shadow-glow transition-all duration-300 hover:-translate-y-0.5 hover:bg-orange-soft"
             >

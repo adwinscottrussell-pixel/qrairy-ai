@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { Reveal, Shell } from "./kit";
+import { LINKS } from "../links";
 
 export default function FinalCTA() {
   const { t } = useLang();
@@ -57,7 +58,7 @@ export default function FinalCTA() {
         <Reveal delay={0.45}>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <a
-              href="#top"
+              href={LINKS.signup}
               data-testid="final-cta-primary"
               className="group inline-flex items-center gap-2.5 rounded-full bg-orange px-9 py-4 text-base font-semibold text-white shadow-glow transition-all duration-300 hover:-translate-y-1 hover:bg-orange-soft"
             >

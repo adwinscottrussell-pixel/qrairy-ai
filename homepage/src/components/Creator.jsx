@@ -3,6 +3,7 @@ import { CalendarDays, Check, Disc3, Instagram, Mail, Music2, Play, ShoppingBag,
 import { useLang } from "../lang/LanguageContext";
 import { Btn, DemoTag, Head, Phone, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
+import { LINKS } from "../links";
 
 function CreatorPhone({ t }) {
   const p = t.creator.profile;
@@ -120,7 +121,7 @@ export default function Creator() {
               </div>
             </Reveal>
             <Reveal delay={0.28} className="mt-6">
-              <Btn href="#final" variant="ghost" dark={false} testid="creator-cta">{t.nav.start}</Btn>
+              <Btn href={LINKS.signup} variant="ghost" dark={false} testid="creator-cta">{t.nav.start}</Btn>
             </Reveal>
           </div>
         </div>

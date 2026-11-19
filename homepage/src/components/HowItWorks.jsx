@@ -1,6 +1,7 @@
 import { LayoutTemplate, PanelsTopLeft, TrendingUp, Users } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { Btn, Head, Reveal, Section, Shell } from "./kit";
+import { LINKS } from "../links";
 
 const ICONS = [LayoutTemplate, PanelsTopLeft, Users, TrendingUp];
 
@@ -32,7 +33,7 @@ export default function HowItWorks() {
           })}
         </div>
         <Reveal delay={0.3} className="mt-14 flex justify-center">
-          <Btn href="#final" testid="how-cta">{t.how.cta}</Btn>
+          <Btn href={LINKS.signup} testid="how-cta">{t.how.cta}</Btn>
         </Reveal>
       </Shell>
     </Section>

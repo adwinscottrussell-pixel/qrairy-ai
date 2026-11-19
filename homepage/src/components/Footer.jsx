@@ -2,6 +2,7 @@ import { Instagram, Linkedin, Music2, Youtube } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { Logo } from "./kit";
 import { LangToggle } from "./Navbar";
+import { FOOTER_TARGETS } from "../links";
 
 export default function Footer() {
   const { t } = useLang();
@@ -41,7 +42,7 @@ export default function Footer() {
                   {col.l.map((l, li) => (
                     <li key={li}>
                       <a
-                        href="#top"
+                        href={(FOOTER_TARGETS[ci] && FOOTER_TARGETS[ci][li]) || "#top"}
                         data-testid={`footer-link-${ci}-${li}`}
                         className="text-sm font-medium text-white/60 transition-colors hover:text-orange"
                       >

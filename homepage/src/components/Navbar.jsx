@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLang } from "../lang/LanguageContext";
 import { Logo, cx } from "./kit";
+import { LINKS } from "../links";
 
 const SECTIONS = [
   { key: "product", id: "ecosystem" },
@@ -92,14 +93,14 @@ export default function Navbar() {
               <LangToggle />
             </div>
             <a
-              href="#pricing"
+              href={LINKS.login}
               data-testid="nav-login"
               className="hidden rounded-full px-4 py-2 text-sm font-semibold text-white/80 transition-colors hover:text-orange md:inline-flex"
             >
               {t.nav.login}
             </a>
             <a
-              href="#final"
+              href={LINKS.signup}
               data-testid="nav-cta"
               className="hidden rounded-full bg-orange px-5 py-2.5 text-sm font-bold text-white shadow-glow transition-all duration-300 hover:-translate-y-0.5 hover:bg-orange-soft sm:inline-flex"
             >
@@ -147,7 +148,7 @@ export default function Navbar() {
             <div className="mt-8 flex items-center justify-between gap-4">
               <LangToggle />
               <a
-                href="#final"
+                href={LINKS.signup}
                 onClick={() => setOpen(false)}
                 data-testid="mobile-cta"
                 className="flex-1 rounded-full bg-orange px-6 py-3.5 text-center text-base font-semibold text-white shadow-glow"
@@ -155,7 +156,7 @@ export default function Navbar() {
                 {t.nav.start}
               </a>
             </div>
-            <a href="#pricing" onClick={() => setOpen(false)} data-testid="mobile-login" className="mt-4 text-center text-sm font-semibold text-white/60">
+            <a href={LINKS.login} onClick={() => setOpen(false)} data-testid="mobile-login" className="mt-4 text-center text-sm font-semibold text-white/60">
               {t.nav.login}
             </a>
           </motion.div>
