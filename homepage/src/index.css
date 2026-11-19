@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --background: 0 0% 100%;
+    --foreground: 228 39% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 39% 6%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 39% 6%;
+    --primary: 24 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 228 39% 6%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 222 8% 43%;
+    --accent: 24 100% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 14% 90%;
+    --input: 220 14% 90%;
+    --ring: 24 100% 50%;
+    --radius: 0.75rem;
+    --qraivy-orange: #FF6B00;
+    --qraivy-ink: #070B14;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--qraivy-ink);
+    color: #fff;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+::selection {
+    background: #FF6B00;
+    color: #fff;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: #070B14;
+}
+::-webkit-scrollbar-thumb {
+    background: #2a3346;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #FF6B00;
+}
+
+/* film grain overlay */
+.grain {
+    position: relative;
+    isolation: isolate;
+}
+.grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E");
+}
+
+/* outlined display text */
+.text-outline {
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.22);
+    color: transparent;
+}
+.text-outline-dark {
+    -webkit-text-stroke: 1px rgba(10, 14, 23, 0.25);
+    color: transparent;
+}
+
+/* shimmering gradient text */
+.shine-text {
+    background: linear-gradient(110deg, #FF6B00 20%, #FFC49B 40%, #FF6B00 60%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 4s linear infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* hero headline font test options (removed after Plus Jakarta Sans approval) */
+
+/* rotating business-page showcase */
+@keyframes showcase-scroll {
+    from { transform: translateY(0); }
+    to { transform: translateY(-50%); }
+}
+.showcase-track {
+    animation: showcase-scroll 58s linear infinite;
+    will-change: transform;
+}
+.showcase-col-reverse .showcase-track {
+    animation-direction: reverse;
+}
+.showcase-col:hover .showcase-track,
+.showcase-col:focus-within .showcase-track {
+    animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+    .showcase-track {
+        animation: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .animate-marquee,
+    .animate-floaty,
+    .shine-text {
+        animation: none !important;
+    }
+}

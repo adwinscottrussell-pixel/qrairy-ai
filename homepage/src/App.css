@@ -1,0 +1,4 @@
+/* QRAIVY homepage — all styles live in index.css + Tailwind utilities */
+.App {
+    min-height: 100vh;
+}

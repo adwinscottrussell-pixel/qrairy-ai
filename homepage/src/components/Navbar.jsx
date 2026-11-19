@@ -1,0 +1,166 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useLang } from "../lang/LanguageContext";
+import { Logo, cx } from "./kit";
+
+const SECTIONS = [
+  { key: "product", id: "ecosystem" },
+  { key: "solutions", id: "industries" },
+  { key: "how", id: "how" },
+  { key: "pricing", id: "pricing" },
+  { key: "stadt", id: "stadtpocket" },
+];
+
+export function LangToggle({ dark = true }) {
+  const { lang, setLang } = useLang();
+  return (
+    <div
+      className={cx(
+        "flex items-center rounded-full border p-0.5 text-[11px] font-semibold",
+        dark ? "border-white/15 bg-white/5" : "border-navy/15 bg-white"
+      )}
+      data-testid="lang-toggle"
+      role="group"
+      aria-label="Language"
+    >
+      {["en", "de"].map((l) => (
+        <button
+          key={l}
+          data-testid={`lang-${l}`}
+          onClick={() => setLang(l)}
+          className={cx(
+            "rounded-full px-2.5 py-1 uppercase transition-all duration-300",
+            lang === l
+              ? "bg-orange text-white"
+              : dark
+              ? "text-white/60 hover:text-white"
+              : "text-navy/50 hover:text-navy"
+          )}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function Navbar() {
+  const { t } = useLang();
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 24);
+    fn();
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const navLinks = SECTIONS.map((s) => ({ label: t.nav[s.key], id: s.id }));
+
+  return (
+    <>
+      <header
+        className={cx(
+          "fixed inset-x-0 top-0 z-50 transition-all duration-500",
+          scrolled ? "border-b border-white/10 bg-navy/80 py-3 backdrop-blur-xl" : "bg-transparent py-5"
+        )}
+      >
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+          <Logo />
+          <nav className="hidden items-center gap-7 lg:flex" data-testid="nav-links">
+            {navLinks.map((l) => (
+              <a
+                key={l.id}
+                href={`#${l.id}`}
+                data-testid={`nav-link-${l.id}`}
+                className="text-sm font-semibold text-white/70 transition-colors duration-200 hover:text-orange"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:block">
+              <LangToggle />
+            </div>
+            <a
+              href="#pricing"
+              data-testid="nav-login"
+              className="hidden rounded-full px-4 py-2 text-sm font-semibold text-white/80 transition-colors hover:text-orange md:inline-flex"
+            >
+              {t.nav.login}
+            </a>
+            <a
+              href="#final"
+              data-testid="nav-cta"
+              className="hidden rounded-full bg-orange px-5 py-2.5 text-sm font-bold text-white shadow-glow transition-all duration-300 hover:-translate-y-0.5 hover:bg-orange-soft sm:inline-flex"
+            >
+              {t.nav.start}
+            </a>
+            <button
+              data-testid="nav-toggle"
+              aria-label={open ? t.nav.close : t.nav.menu}
+              onClick={() => setOpen(!open)}
+              className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-white/15 lg:hidden"
+            >
+              <span className={cx("h-0.5 w-4 bg-white transition-transform duration-300", open && "translate-y-1 rotate-45")} />
+              <span className={cx("h-0.5 w-4 bg-white transition-transform duration-300", open && "-translate-y-1 -rotate-45")} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-40 flex flex-col bg-navy/95 px-6 pb-8 pt-28 backdrop-blur-2xl lg:hidden"
+            data-testid="mobile-menu"
+          >
+            <nav className="flex flex-col gap-2">
+              {navLinks.map((l, i) => (
+                <motion.a
+                  key={l.id}
+                  href={`#${l.id}`}
+                  data-testid={`mobile-link-${l.id}`}
+                  onClick={() => setOpen(false)}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.06 * i }}
+                  className="border-b border-white/10 py-4 font-display text-3xl font-bold tracking-tight text-white transition-colors hover:text-orange"
+                >
+                  {l.label}
+                </motion.a>
+              ))}
+            </nav>
+            <div className="mt-8 flex items-center justify-between gap-4">
+              <LangToggle />
+              <a
+                href="#final"
+                onClick={() => setOpen(false)}
+                data-testid="mobile-cta"
+                className="flex-1 rounded-full bg-orange px-6 py-3.5 text-center text-base font-semibold text-white shadow-glow"
+              >
+                {t.nav.start}
+              </a>
+            </div>
+            <a href="#pricing" onClick={() => setOpen(false)} data-testid="mobile-login" className="mt-4 text-center text-sm font-semibold text-white/60">
+              {t.nav.login}
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
