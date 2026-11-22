@@ -17,7 +17,7 @@ export const LINKS = Object.freeze({
 export const FOOTER_TARGETS = Object.freeze([
   ["#showcase", "#studio", "#wallet", "#loyalty", "#push", "#analytics"], // Product
   ["#industries", "#industries", "#industries", "#industries", "#creator", "#multi"], // Solutions
-  ["#stadtpocket", "#pricing", "#how", LINKS.support], // Company
+  ["#retention", "#pricing", "#how", LINKS.support], // Company
 ]);
 
 export default LINKS;

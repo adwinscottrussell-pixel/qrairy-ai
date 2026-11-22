@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgePercent, CalendarClock, Gift, Layers, Megaphone, Smartphone, Store, Ticket } from "lucide-react";
+import { BadgePercent, CalendarClock, Gift, Layers, Megaphone, Smartphone, Ticket } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { DemoTag, Head, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 
 const TYPE_TITLES = { 0: "Weekend −20%", 1: "Coupon −5 €", 2: "2 for 1", 3: "Early bird −15%" };
-const CHANNEL_ICONS = [Smartphone, Ticket, Store, Megaphone];
+// HP3.6B: the StadtPocket channel was removed (separate project); order matches t.deals.channels.
+const CHANNEL_ICONS = [Smartphone, Ticket, Megaphone];
 
 export default function Deals() {
   const { t } = useLang();
   const [type, setType] = useState(0);
-  const [channels, setChannels] = useState([0, 1, 2, 3]);
+  const [channels, setChannels] = useState([0, 1, 2]);
 
   const toggleChannel = (i) =>
     setChannels((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]));

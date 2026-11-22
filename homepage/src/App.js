@@ -16,7 +16,7 @@ import Subscribers from "@/components/Subscribers";
 import Concierge from "@/components/Concierge";
 import Creator from "@/components/Creator";
 import Industries from "@/components/Industries";
-import StadtPocket from "@/components/StadtPocket";
+import Retention from "@/components/Retention";
 import MultiLocation from "@/components/MultiLocation";
 import Analytics from "@/components/Analytics";
 import HowItWorks from "@/components/HowItWorks";
@@ -64,7 +64,7 @@ function Site() {
         <Concierge />
         <Creator />
         <Industries />
-        <StadtPocket />
+        <Retention />
         <MultiLocation />
         <Analytics />
         <HowItWorks />

@@ -9,7 +9,7 @@ const SECTIONS = [
   { key: "solutions", id: "industries" },
   { key: "how", id: "how" },
   { key: "pricing", id: "pricing" },
-  { key: "stadt", id: "stadtpocket" },
+  { key: "retention", id: "retention" },
 ];
 
 export function LangToggle({ dark = true }) {
@@ -105,13 +105,13 @@ export default function Navbar() {
       >
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
           <Logo />
-          <nav className="hidden items-center gap-7 lg:flex" data-testid="nav-links">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-7" data-testid="nav-links">
             {navLinks.map((l) => (
               <a
                 key={l.id}
                 href={`#${l.id}`}
                 data-testid={`nav-link-${l.id}`}
-                className="text-sm font-semibold text-white/70 transition-colors duration-200 hover:text-orange"
+                className="whitespace-nowrap text-sm font-semibold text-white/70 transition-colors duration-200 hover:text-orange"
               >
                 {l.label}
               </a>
