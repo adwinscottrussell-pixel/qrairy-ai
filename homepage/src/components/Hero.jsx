@@ -150,7 +150,7 @@ export default function Hero() {
 
       <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-14 px-5 sm:px-8 lg:min-h-screen lg:grid-cols-2 lg:gap-6 lg:px-12">
         {/* copy */}
-        <div className="pt-6 lg:pt-24">
+        <div className="min-w-0 pt-6 lg:pt-24">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-orange/25 bg-orange/10 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-orange-soft">
               <span className="h-1.5 w-1.5 rounded-full bg-orange" />
@@ -158,7 +158,7 @@ export default function Hero() {
             </span>
           </motion.div>
 
-          <h1 className="mt-6 font-display text-5xl font-bold leading-[1.06] tracking-[-0.01em] sm:text-6xl lg:text-[4.25rem] xl:text-[4.65rem]">
+          <h1 className="mt-6 font-display text-[length:clamp(2.25rem,12vw,3rem)] font-bold leading-[1.06] tracking-[-0.01em] sm:text-6xl lg:text-[4.25rem] xl:text-[4.65rem]">
             {line(t.hero.h1a, 0.15)}
             {line(
               <span className="text-outline">{t.hero.h1b}</span>,

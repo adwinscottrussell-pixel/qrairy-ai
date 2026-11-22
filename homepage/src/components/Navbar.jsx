@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLang } from "../lang/LanguageContext";
 import { Logo, cx } from "./kit";
@@ -13,7 +13,7 @@ const SECTIONS = [
 ];
 
 export function LangToggle({ dark = true }) {
-  const { lang, setLang } = useLang();
+  const { lang, setLang, t } = useLang();
   return (
     <div
       className={cx(
@@ -22,12 +22,13 @@ export function LangToggle({ dark = true }) {
       )}
       data-testid="lang-toggle"
       role="group"
-      aria-label="Language"
+      aria-label={t.footer.langLabel}
     >
       {["en", "de"].map((l) => (
         <button
           key={l}
           data-testid={`lang-${l}`}
+          aria-pressed={lang === l}
           onClick={() => setLang(l)}
           className={cx(
             "rounded-full px-2.5 py-1 uppercase transition-all duration-300",
@@ -49,6 +50,9 @@ export default function Navbar() {
   const { t } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef(null);
+  const menuRef = useRef(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 24);
@@ -62,6 +66,31 @@ export default function Navbar() {
     return () => {
       document.body.style.overflow = "";
     };
+  }, [open]);
+
+  // HP3.2B: menu accessibility. Escape closes the menu; focus moves to the first menu link on open
+  // and back to the menu button on close.
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      const raf = requestAnimationFrame(() => {
+        const first = menuRef.current && menuRef.current.querySelector("a");
+        if (first) first.focus({ preventScroll: true });
+      });
+      const onKey = (e) => {
+        if (e.key === "Escape") setOpen(false);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener("keydown", onKey);
+      };
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      if (toggleRef.current) toggleRef.current.focus({ preventScroll: true });
+    }
+    return undefined;
   }, [open]);
 
   const navLinks = SECTIONS.map((s) => ({ label: t.nav[s.key], id: s.id }));
@@ -107,8 +136,11 @@ export default function Navbar() {
               {t.nav.start}
             </a>
             <button
+              ref={toggleRef}
               data-testid="nav-toggle"
               aria-label={open ? t.nav.close : t.nav.menu}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
               onClick={() => setOpen(!open)}
               className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-white/15 lg:hidden"
             >
@@ -122,6 +154,10 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
+            id="mobile-menu"
+            role="dialog"
+            aria-label={t.nav.menu}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

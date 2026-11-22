@@ -55,7 +55,7 @@ export default function Pricing() {
                   ))}
                 </ul>
                 <a
-                  href={i === 0 ? LINKS.signup : "#final"}
+                  href={i === 0 ? LINKS.signup : LINKS.support}
                   data-testid={`pricing-cta-${i}`}
                   className={cx(
                     "mt-8 rounded-full py-3 text-center text-sm font-bold transition-all duration-300 hover:-translate-y-0.5",

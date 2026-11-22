@@ -1,6 +1,6 @@
 import { CalendarDays, Compass, MapPin, Percent, Store, Users } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { Btn, DemoTag, Head, Phone, Reveal, Section, Shell } from "./kit";
+import { DemoTag, Head, Phone, Reveal, Section, Shell } from "./kit";
 import { MEDIA } from "../media";
 
 function StadtPhone({ t }) {
@@ -99,7 +99,13 @@ export default function StadtPocket() {
               </p>
             </Reveal>
             <Reveal delay={0.26} className="mt-7 flex flex-wrap items-center gap-4">
-              <Btn href="#final" testid="stadtpocket-cta">{t.stadt.cta}</Btn>
+              {/* HP3.2B: StadtPocket is not available yet, so this is a status label, not a link. */}
+              <span
+                data-testid="stadtpocket-status"
+                className="inline-flex items-center rounded-full border border-orange-deep/25 bg-orange-pale px-4 py-2 text-xs font-semibold uppercase tracking-[0.06em] text-orange-deep"
+              >
+                {t.stadt.cta}
+              </span>
               <span className="text-xs font-medium text-navy/45">{t.stadt.note}</span>
             </Reveal>
           </div>

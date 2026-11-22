@@ -1,4 +1,3 @@
-import { Instagram, Linkedin, Music2, Youtube } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
 import { Logo } from "./kit";
 import { LangToggle } from "./Navbar";
@@ -6,7 +5,6 @@ import { FOOTER_TARGETS } from "../links";
 
 export default function Footer() {
   const { t } = useLang();
-  const socials = [Instagram, Music2, Youtube, Linkedin];
   return (
     <footer className="border-t border-white/8 bg-ink pb-10 pt-16 text-white">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
@@ -20,19 +18,7 @@ export default function Footer() {
                 <LangToggle />
               </div>
             </div>
-            <div className="mt-6 flex gap-3">
-              {socials.map((S, i) => (
-                <a
-                  key={i}
-                  href="#top"
-                  data-testid={`footer-social-${i}`}
-                  aria-label="Social placeholder"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 text-white/50 transition-all duration-300 hover:-translate-y-0.5 hover:border-orange hover:text-orange"
-                >
-                  <S size={16} />
-                </a>
-              ))}
-            </div>
+            {/* HP3.2B: social icons are hidden until real profile URLs exist (they linked to #top). */}
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {t.footer.cols.map((col, ci) => (
@@ -47,7 +33,7 @@ export default function Footer() {
                         className="text-sm font-medium text-white/60 transition-colors hover:text-orange"
                       >
                         {l}
-                        {ci === 3 && <span className="ml-1.5 align-middle text-[8px] uppercase tracking-wide text-white/30">{t.footer.placeholder}</span>}
+                        {ci === 3 && <span className="mt-0.5 block text-[8px] uppercase tracking-wide text-white/30">{t.footer.placeholder}</span>}
                       </a>
                     </li>
                   ))}
