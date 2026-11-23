@@ -2,9 +2,10 @@ export default {
   demoTag: "Interactive demo",
   demo: "Demo",
   showcase: {
-    eyebrow: "Made with QRAIVY",
+    eyebrow: "Example pages",
     title: "One Platform. Every Business.",
     sub: "Discover what your QRAIVY page could look like.",
+    fictional: "Fictional examples",
     hoverHint: "Hover to pause · click a page to open it",
     swipeHint: "Swipe · tap a page to open it",
     prev: "Previous page",
@@ -208,7 +209,7 @@ export default {
     status: ["Draft", "Scheduled", "Published"],
     codeLabel: "Code",
     expires: "Expires",
-    examplesTitle: "Real-world examples",
+    examplesTitle: "Example deals",
     examples: [
       { t: "Business lunch −20%", s: "Trattoria da Luca · Mon–Fri 11:30–14:30", img: "restaurantWarm" },
       { t: "Weekend special: 2nd croissant free", s: "Kornblume Bakery · Sat–Sun", img: "bakery" },

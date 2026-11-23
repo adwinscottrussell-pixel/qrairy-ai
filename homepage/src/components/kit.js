@@ -2,6 +2,24 @@ import { motion, useReducedMotion } from "framer-motion";
 
 export const cx = (...c) => c.filter(Boolean).join(" ");
 
+/* ---------- Photo (local responsive WebP from ../media) ---------- */
+// img: { src, srcSet } from MEDIA. sizes: rendered CSS width of the slot. priority: above-the-fold image.
+export function Photo({ img, sizes, alt = "", className = "", priority = false }) {
+  if (!img) return null;
+  return (
+    <img
+      src={img.src}
+      srcSet={img.srcSet}
+      sizes={sizes}
+      alt={alt}
+      className={className}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
+    />
+  );
+}
+
 /* ---------- Logo ---------- */
 export function Mark({ size = 30 }) {
   return (

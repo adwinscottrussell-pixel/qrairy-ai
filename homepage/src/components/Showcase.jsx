@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { DemoTag, Head, Phone, Section, Shell, cx } from "./kit";
+import { DemoTag, Head, Phone, Photo, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 
 function ShowcaseCard({ item }) {
   return (
     <div className="overflow-hidden rounded-[2rem] bg-white text-navy shadow-premium">
       <div className="relative h-36">
-        <img src={MEDIA[item.img]} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+        <Photo img={MEDIA[item.img]} sizes="290px" alt={item.name} className="h-full w-full object-cover" />
         <div
           className="absolute inset-0"
           style={{
@@ -159,6 +159,7 @@ export default function Showcase() {
         <Head dark eyebrow={t.showcase.eyebrow} title={t.showcase.title} sub={t.showcase.sub} align="center" />
         <p className="mt-6 hidden text-center font-medium text-mist lg:block">{t.showcase.hoverHint}</p>
         <p className="mt-6 text-center text-sm font-medium text-mist lg:hidden">{t.showcase.swipeHint}</p>
+        <p className="mt-2 text-center text-xs font-semibold uppercase tracking-[0.08em] text-mist/70" data-testid="showcase-fictional-note">{t.showcase.fictional}</p>
       </Shell>
 
       {/* desktop: slow vertical scrolling columns, pause on hover */}

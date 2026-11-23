@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BedDouble, Briefcase, Check, Croissant, Clapperboard, Network, Scissors, Store, UtensilsCrossed } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { DemoTag, Head, Reveal, Section, Shell, cx } from "./kit";
+import { DemoTag, Head, Photo, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 
 const KEYS = ["restaurant", "bakery", "salon", "retail", "creator", "pro", "hotel", "multi"];
@@ -68,7 +68,7 @@ export default function Industries() {
               data-testid="industries-panel"
             >
               <div className="relative h-52 sm:h-64">
-                <img src={IMGS[sel]} alt={item.t} className="h-full w-full object-cover" />
+                <Photo img={IMGS[sel]} sizes="(min-width: 1024px) 720px, 100vw" alt={item.t} className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-cardd via-cardd/30 to-transparent" />
                 <div className="absolute bottom-5 left-7 right-7 flex flex-wrap items-end justify-between gap-3">
                   <h3 className="font-display text-3xl font-bold tracking-tight text-white">{item.t}</h3>

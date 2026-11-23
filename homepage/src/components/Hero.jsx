@@ -5,7 +5,7 @@ import {
   Ellipsis, Heart, Star, UtensilsCrossed, Wallet,
 } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { Phone, cx } from "./kit";
+import { Phone, Photo, cx } from "./kit";
 import { MEDIA } from "../media";
 import { LINKS } from "../links";
 
@@ -36,7 +36,7 @@ function HeroPhone() {
   return (
     <div className="flex h-full flex-col bg-white text-navy">
       <div className="relative h-32 shrink-0">
-        <img src={MEDIA.restaurant} alt="" className="h-full w-full object-cover" />
+        <Photo img={MEDIA.restaurant} sizes="300px" priority className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-white via-white/75 to-transparent" />
       </div>
       <div className="relative z-10 -mt-9 px-4">
@@ -78,9 +78,9 @@ function HeroPhone() {
         <div className="mt-2.5">
           <div className="text-[10px] font-bold text-navy/45">{p.galleryTitle}</div>
           <div className="mt-1 grid flex-1 grid-cols-3 gap-1.5">
-            <img src={MEDIA.restaurantWarm} alt="" className="h-14 w-full rounded-xl object-cover" />
-            <img src={MEDIA.latteArt} alt="" className="h-14 w-full rounded-xl object-cover" />
-            <img src={MEDIA.bakery} alt="" className="h-14 w-full rounded-xl object-cover" />
+            <Photo img={MEDIA.restaurantWarm} sizes="96px" className="h-14 w-full rounded-xl object-cover" />
+            <Photo img={MEDIA.latteArt} sizes="96px" className="h-14 w-full rounded-xl object-cover" />
+            <Photo img={MEDIA.bakery} sizes="96px" className="h-14 w-full rounded-xl object-cover" />
           </div>
         </div>
         <div className="mt-3 pb-6">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BadgePercent, CalendarClock, Gift, Layers, Megaphone, Smartphone, Ticket } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { DemoTag, Head, Reveal, Section, Shell, cx } from "./kit";
+import { DemoTag, Head, Photo, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 
 const TYPE_TITLES = { 0: "Weekend −20%", 1: "Coupon −5 €", 2: "2 for 1", 3: "Early bird −15%" };
@@ -85,7 +85,7 @@ export default function Deals() {
                   data-testid="deals-preview-card"
                 >
                   <div className="relative h-28">
-                    <img src={MEDIA.coffeeHand} alt="" className="h-full w-full object-cover" />
+                    <Photo img={MEDIA.coffeeHand} sizes="(min-width: 1024px) 520px, 100vw" className="h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full bg-orange px-3 py-1 text-[11px] font-bold text-white shadow-glow">
                       {t.deals.status[2]}
@@ -132,7 +132,7 @@ export default function Deals() {
               {t.deals.examples.map((e, i) => (
                 <Reveal key={i} delay={i * 0.07}>
                   <div className="group flex items-center gap-4 rounded-3xl border border-navy/8 bg-white p-4 shadow-premium transition-all duration-300 hover:-translate-y-1 hover:border-orange/40" data-testid={`deals-example-${i}`}>
-                    <img src={MEDIA[e.img]} alt="" className="h-20 w-24 shrink-0 rounded-2xl object-cover" />
+                    <Photo img={MEDIA[e.img]} sizes="96px" className="h-20 w-24 shrink-0 rounded-2xl object-cover" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="rounded-full bg-orange-pale px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-deep">

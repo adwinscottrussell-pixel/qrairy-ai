@@ -5,7 +5,7 @@ import {
   Link2, Palette, Package, Rocket, Smartphone, Type as TypeIcon,
 } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { DemoTag, Head, Phone, Reveal, Section, Shell, cx } from "./kit";
+import { DemoTag, Head, Phone, Photo, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 
 const TPL_MEDIA = {
@@ -39,7 +39,7 @@ function StudioPhone({ tpl, blocks, t }) {
     rows.push(
       <div key="g" className="grid grid-cols-3 gap-1.5">
         {[tpl.id, "x", "y"].map((k, i) => (
-          <img key={i} src={[TPL_MEDIA[tpl.id], MEDIA.latteArt, MEDIA.restaurantWarm][i]} alt="" className="h-12 w-full rounded-lg object-cover" />
+          <Photo key={i} img={[TPL_MEDIA[tpl.id], MEDIA.latteArt, MEDIA.restaurantWarm][i]} sizes="96px" className="h-12 w-full rounded-lg object-cover" />
         ))}
       </div>
     );
@@ -66,10 +66,10 @@ function StudioPhone({ tpl, blocks, t }) {
   return (
     <div className="flex h-full flex-col bg-white text-navy">
       <div className="relative h-24 shrink-0">
-        <img src={TPL_MEDIA[tpl.id]} alt="" className="h-full w-full object-cover" />
+        <Photo img={TPL_MEDIA[tpl.id]} sizes="300px" className="h-full w-full object-cover" />
         <div className="absolute inset-0" style={{ background: `linear-gradient(to top, white 4%, transparent 70%), linear-gradient(to top, ${acc}66, transparent)` }} />
       </div>
-      <div className="-mt-6 flex-1 px-4 pb-6">
+      <div className="relative -mt-6 flex-1 px-4 pb-6">
         <div className="flex items-center gap-2.5">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl font-display text-sm font-bold text-white shadow-chip" style={{ background: acc }}>
             {tpl.name.slice(0, 2).toUpperCase()}
@@ -171,7 +171,7 @@ export default function Studio() {
                       i === tplIdx ? "scale-105 border-orange shadow-glow" : "border-white/10 opacity-60 hover:opacity-100"
                     )}
                   >
-                    <img src={TPL_MEDIA[tp.id]} alt={tp.name} className="h-full w-full object-cover" />
+                    <Photo img={TPL_MEDIA[tp.id]} sizes="80px" alt={tp.name} className="h-full w-full object-cover" />
                     <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[8px] font-bold uppercase tracking-wide text-white">
                       {tp.cat}
                     </span>

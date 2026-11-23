@@ -2,9 +2,10 @@ export default {
   demoTag: "Interaktive Demo",
   demo: "Demo",
   showcase: {
-    eyebrow: "Mit QRAIVY erstellt",
+    eyebrow: "Beispielseiten",
     title: "Eine Plattform. Jedes Geschäft.",
     sub: "Entdecken Sie, wie Ihre QRAIVY-Seite aussehen könnte.",
+    fictional: "Fiktive Beispiele",
     hoverHint: "Zum Pausieren zeigen · Seite antippen zum Öffnen",
     swipeHint: "Wischen · Seite antippen zum Öffnen",
     prev: "Vorherige Seite",
@@ -208,7 +209,7 @@ export default {
     status: ["Entwurf", "Geplant", "Veröffentlicht"],
     codeLabel: "Code",
     expires: "Läuft ab",
-    examplesTitle: "Beispiele aus der Praxis",
+    examplesTitle: "Beispiel-Deals",
     examples: [
       { t: "Mittagstisch −20 %", s: "Trattoria da Luca · Mo–Fr 11:30–14:30", img: "restaurantWarm" },
       { t: "Wochenendspecial: 2. Croissant gratis", s: "Kornblume Bakery · Sa–So", img: "bakery" },

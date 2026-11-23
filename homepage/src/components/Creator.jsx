@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { CalendarDays, Check, Disc3, Instagram, Mail, Music2, Play, ShoppingBag, Ticket, Youtube } from "lucide-react";
 import { useLang } from "../lang/LanguageContext";
-import { Btn, DemoTag, Head, Phone, Reveal, Section, Shell, cx } from "./kit";
+import { Btn, DemoTag, Head, Phone, Photo, Reveal, Section, Shell, cx } from "./kit";
 import { MEDIA } from "../media";
 import { LINKS } from "../links";
 
@@ -10,12 +10,14 @@ function CreatorPhone({ t }) {
   return (
     <div className="flex h-full flex-col bg-[#0B0E17] text-white">
       <div className="relative h-28 shrink-0">
-        <img src={MEDIA.creatorPortrait} alt="" className="h-full w-full object-cover" />
+        <Photo img={MEDIA.creatorPortrait} sizes="300px" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E17] via-transparent to-transparent" />
       </div>
-      <div className="-mt-10 flex-1 px-4 pb-6">
+      <div className="relative -mt-10 flex-1 px-4 pb-6">
         <div className="flex items-end gap-3">
-          <img src={MEDIA.portraitSmile} alt="" className="h-14 w-14 rounded-2xl border-2 border-orange object-cover" />
+          <div aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-orange bg-orange font-display text-lg font-extrabold tracking-wide text-white">
+            {p.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+          </div>
           <div className="pb-1">
             <div className="font-display text-base font-semibold leading-tight">{p.name}</div>
             <div className="text-[10px] font-semibold text-mist">{p.tag}</div>
@@ -25,9 +27,9 @@ function CreatorPhone({ t }) {
 
         {/* videos */}
         <div className="mt-3 grid grid-cols-2 gap-1.5">
-          {[MEDIA.creatorCam, MEDIA.cityStreet].map((src, i) => (
+          {[MEDIA.creatorCam, MEDIA.cityStreet].map((img, i) => (
             <div key={i} className="relative h-16 overflow-hidden rounded-xl">
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <Photo img={img} sizes="140px" className="h-full w-full object-cover" />
               <span className="absolute inset-0 flex items-center justify-center bg-black/30">
                 <Play size={16} fill="currentColor" className="text-white" />
               </span>
