@@ -4,6 +4,7 @@
 <script>/* Plan Preview safety guard: this page still calls the production API, so it never runs on plan-preview.qraivy.com. */if(location.hostname==='plan-preview.qraivy.com'){location.replace('/dashboard.html?planPreviewBlocked=1');document.write('<plaintext style="display:none">');}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, follow" />
   <title>QRAIVY.AI — Pricing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -256,15 +257,14 @@
   </nav>
 
   <div class="hero">
-    <div class="hero-tag">Simple, transparent pricing</div>
+    <div class="hero-tag">Plans</div>
     <h1>The right plan for<br><em>every business</em></h1>
-    <p>Start free. Upgrade when you need AI landing pages, dynamic QR codes, or Apple Wallet passes.</p>
+    <p>Start free. Paid plans are coming soon.</p>
   </div>
 
-  <div class="billing-toggle">
-    <span>Monthly</span>
-    <div class="toggle-pill" id="billing-toggle"></div>
-    <span>Annual <span class="save-badge">SAVE 20%</span></span>
+  <!-- L1: new paid subscriptions are paused (owner decision). Existing subscription management stays available. -->
+  <div id="coming-soon-notice" role="note" style="max-width:760px;margin:0 auto 28px;padding:14px 20px;border:1px solid rgba(255,90,31,0.35);background:rgba(255,90,31,0.08);border-radius:12px;text-align:center;font-size:.9rem;line-height:1.6">
+    <strong>New paid subscriptions are coming soon.</strong> The paid plans below cannot be purchased at the moment. Free sign-up remains available.
   </div>
 
   <div class="pricing-wrap">
@@ -273,7 +273,7 @@
       <!-- FREE -->
       <div class="plan-card">
         <div class="plan-name free">Free</div>
-        <div class="plan-price">€<span class="price-val" data-monthly="0" data-annual="0">0</span></div>
+        <div class="plan-price">€0</div>
         <div class="plan-period">forever free</div>
         <div class="plan-desc">The perfect starting point. No credit card required.</div>
         <div class="plan-divider"></div>
@@ -291,8 +291,8 @@
       <!-- STARTER -->
       <div class="plan-card">
         <div class="plan-name starter">Starter</div>
-        <div class="plan-price">€<span class="price-val" data-monthly="9" data-annual="7">9</span></div>
-        <div class="plan-period per-period">per month</div>
+        <div class="plan-price">—</div>
+        <div class="plan-period">Coming soon</div>
         <div class="plan-desc">For businesses ready to engage customers with AI-powered QR pages.</div>
         <div class="plan-divider"></div>
         <div class="plan-features">
@@ -303,15 +303,15 @@
           <div class="feature"><span class="feature-icon cross">✕</span>Apple Wallet passes</div>
           <div class="feature"><span class="feature-icon cross">✕</span>API access</div>
         </div>
-        <button class="btn-plan btn-starter" id="btn-starter" data-plan="starter">Upgrade to Starter →</button>
+        <button class="btn-plan btn-starter" id="btn-starter" disabled>Coming Soon</button>
       </div>
 
       <!-- PRO -->
       <div class="plan-card featured">
         <div class="popular-badge">Most Popular</div>
         <div class="plan-name pro">Pro</div>
-        <div class="plan-price">€<span class="price-val" data-monthly="29" data-annual="23">29</span></div>
-        <div class="plan-period per-period">per month</div>
+        <div class="plan-price">—</div>
+        <div class="plan-period">Coming soon</div>
         <div class="plan-desc">Unlimited AI pages and dynamic QR codes that update without reprinting.</div>
         <div class="plan-divider"></div>
         <div class="plan-features">
@@ -322,15 +322,15 @@
           <div class="feature"><span class="feature-icon cross">✕</span>Apple Wallet passes</div>
           <div class="feature"><span class="feature-icon cross">✕</span>API access</div>
         </div>
-        <button class="btn-plan btn-pro" id="btn-pro" data-plan="pro">Upgrade to Pro →</button>
+        <button class="btn-plan btn-pro" id="btn-pro" disabled>Coming Soon</button>
       </div>
 
       <!-- BUSINESS -->
       <div class="plan-card featured-business">
         <div class="popular-badge business">Full Platform</div>
         <div class="plan-name business">Business</div>
-        <div class="plan-price">€<span class="price-val" data-monthly="49" data-annual="39">49</span></div>
-        <div class="plan-period per-period">per month</div>
+        <div class="plan-price">—</div>
+        <div class="plan-period">Coming soon</div>
         <div class="plan-desc">Apple & Google Wallet passes. The complete digital identity platform.</div>
         <div class="plan-divider"></div>
         <div class="plan-features">
@@ -341,7 +341,7 @@
           <div class="feature active"><span class="feature-icon check-business">✓</span>APNs push to Wallet</div>
           <div class="feature active"><span class="feature-icon check-business">✓</span>Priority support</div>
         </div>
-        <button class="btn-plan btn-business" id="btn-business" data-plan="business">Upgrade to Business →</button>
+        <button class="btn-plan btn-business" id="btn-business" disabled>Coming Soon</button>
       </div>
 
     </div>
@@ -365,11 +365,11 @@
     </div>
     <div class="faq-item">
       <div class="faq-q">Is there a GoHighLevel integration? <span class="faq-icon">+</span></div>
-      <div class="faq-a">Yes — API access for GoHighLevel and other platforms is available as an add-on. Contact us at api@qraivy.com for API plan pricing starting at €49/month.</div>
+      <div class="faq-a">Yes — API access for GoHighLevel and other platforms is available as an add-on. Contact us at api@qraivy.com for details.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">What payment methods are accepted? <span class="faq-icon">+</span></div>
-      <div class="faq-a">All major credit and debit cards via Stripe. SEPA bank transfer available on annual plans. All prices include VAT where applicable.</div>
+      <div class="faq-a">New paid subscriptions are coming soon. Payment options will be published when paid plans become available.</div>
     </div>
   </div>
 
@@ -379,18 +379,6 @@
     const API_BASE = 'https://api.qraivy.com';
     let isAnnual = false;
     let currentPlan = 'free';
-
-    // ── Billing toggle ────────────────────────────────────────
-    document.getElementById('billing-toggle').addEventListener('click', function() {
-      isAnnual = !isAnnual;
-      this.classList.toggle('annual', isAnnual);
-      document.querySelectorAll('.price-val').forEach(el => {
-        el.textContent = isAnnual ? el.dataset.annual : el.dataset.monthly;
-      });
-      document.querySelectorAll('.per-period').forEach(el => {
-        el.textContent = isAnnual ? 'per month, billed annually' : 'per month';
-      });
-    });
 
     // ── FAQ accordion ─────────────────────────────────────────
     document.querySelectorAll('.faq-item').forEach(item => {
@@ -408,7 +396,10 @@
     }
 
     // ── Upgrade button handler ────────────────────────────────
+    // L1: new paid subscriptions are paused. No page control calls this any more; the guard keeps it inert.
+    const NEW_SUBSCRIPTIONS_PAUSED = true;
     async function handleUpgrade(plan, btn) {
+      if (NEW_SUBSCRIPTIONS_PAUSED) { showToast('New paid subscriptions are coming soon.'); return; }
       if (!window.Clerk?.user) {
         showToast('Please sign in to upgrade.');
         setTimeout(() => window.location.href = 'login.html', 1500);
@@ -483,11 +474,10 @@
           btn.onclick = handleManageSubscription;
           btn.disabled = false;
         } else {
-          // Higher plan — upgrade
-          const labels = { starter: 'Upgrade to Starter →', pro: 'Upgrade to Pro →', business: 'Upgrade to Business →' };
-          btn.textContent = labels[p] || `Upgrade to ${p}`;
-          btn.onclick = () => handleUpgrade(p, btn);
-          btn.disabled = false;
+          // Higher plan — new paid subscriptions are paused (L1)
+          btn.textContent = 'Coming Soon';
+          btn.onclick = null;
+          btn.disabled = true;
         }
       });
     }
@@ -505,11 +495,7 @@
       }
 
       if (!window.Clerk.user) {
-        // Not logged in — show default upgrade buttons
-        ['starter', 'pro', 'business'].forEach(plan => {
-          const btn = document.getElementById(`btn-${plan}`);
-          if (btn) btn.onclick = () => handleUpgrade(plan, btn);
-        });
+        // Not logged in — paid plans stay "Coming Soon" (L1); free sign-up remains
         document.getElementById('btn-free').textContent = 'Get started free';
         document.getElementById('btn-free').onclick = () => window.location.href = 'login.html';
         return;

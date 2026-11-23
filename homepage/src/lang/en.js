@@ -408,8 +408,8 @@ export default {
     freeNote: { t: "Free drafts — Coming Soon", d: "With the new page builder you will be able to design and save unpublished drafts for free. A 14-day trial is planned to start when you publish. Neither is available yet." },
     badge: "Pricing to be confirmed",
     plans: [
-      { t: "Starter", d: "Not yet bookable · For first smart pages", f: ["1 smart landing page", "Industry templates", "Core blocks", "Free drafts (Coming Soon)"], cta: "Get Started", hi: false },
-      { t: "Business", d: "Not yet bookable · For growing local businesses", f: ["Everything in Starter", "Wallet passes & loyalty", "Deals & web push", "Subscribers & insights"], cta: "Contact us", hi: true },
+      { t: "Starter", d: "Coming Soon · For first smart pages", f: ["1 smart landing page", "Industry templates", "Core blocks", "Free drafts (Coming Soon)"], cta: "Contact us", hi: false },
+      { t: "Business", d: "Coming Soon · For growing local businesses", f: ["Everything in Starter", "Wallet passes & loyalty", "Deals & web push", "Subscribers & insights"], cta: "Contact us", hi: true },
       { t: "Growth", d: "Coming Soon · For creators & busy teams", f: ["Everything in Business", "AI Concierge (Coming Soon)", "Advanced analytics (Coming Soon)", "Priority support"], cta: "Contact us", hi: false },
       { t: "Enterprise", d: "Coming Soon · Multi-location & franchises", f: ["Everything in Growth", "Multi-location management", "Roles & permissions", "Tailored onboarding"], cta: "Talk to us", hi: false },
     ],

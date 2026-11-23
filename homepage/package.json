@@ -29,7 +29,7 @@
   },
   "scripts": {
     "start": "craco start",
-    "build": "craco build",
+    "build": "craco build && node scripts/build-entry-pages.js",
     "test": "craco test"
   },
   "browserslist": {
