@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import officialLogo from "../assets/brand/qraivy-official-logo-outlined.svg";
 
 export const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -21,32 +22,12 @@ export function Photo({ img, sizes, alt = "", className = "", priority = false }
 }
 
 /* ---------- Logo ---------- */
-export function Mark({ size = 30 }) {
+// Official QRAIVY logo (docs/QRAIVY_DESIGN_SYSTEM.md, "Official QRAIVY Logo"): the canonical outlined SVG,
+// shown as-is at its native 115.984 x 30 on the dark navbar and footer. Not redrawn, recolored or animated.
+export function Logo({ className = "" }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#0A0E17" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" />
-      <rect x="12" y="12" width="16" height="16" rx="5" fill="#FFFFFF" />
-      <rect x="36" y="12" width="16" height="16" rx="5" fill="#FFFFFF" />
-      <rect x="12" y="36" width="16" height="16" rx="5" fill="#FFFFFF" />
-      <rect x="36" y="36" width="16" height="16" rx="5" fill="#FF6B00" />
-    </svg>
-  );
-}
-
-export function Logo({ dark = true, className = "" }) {
-  return (
-    <a href="#top" className={cx("flex items-center gap-2.5 group", className)} data-testid="qraivy-logo" aria-label="QRAIVY home">
-      <span className="transition-transform duration-300 group-hover:rotate-6">
-        <Mark />
-      </span>
-      <span
-        className={cx(
-          "font-display font-extrabold tracking-tight text-xl leading-none",
-          dark ? "text-white" : "text-navy"
-        )}
-      >
-        QR<span className="text-orange">AI</span>VY
-      </span>
+    <a href="#top" className={cx("flex items-center", className)} data-testid="qraivy-logo" aria-label="QRAIVY home">
+      <img src={officialLogo} width="115.984" height="30" alt="" className="block h-[30px] w-auto shrink-0" draggable="false" />
     </a>
   );
 }

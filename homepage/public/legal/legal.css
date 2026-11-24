@@ -108,6 +108,14 @@ a:hover {
   flex-shrink: 0;
 }
 
+/* Official QRAIVY logo (canonical outlined SVG), native size */
+.brand-logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  height: 30px;
+}
+
 .brand .ai {
   color: var(--orange);
 }
