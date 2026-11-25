@@ -152,7 +152,7 @@ export default function Showcase() {
   const cols = [items.filter((_, i) => i % 3 === 0), items.filter((_, i) => i % 3 === 1), items.filter((_, i) => i % 3 === 2)];
 
   return (
-    <Section id="showcase" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="showcase" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute left-1/2 top-[-10%] h-[460px] w-[760px] -translate-x-1/2 rounded-full bg-orange/10 blur-[140px]" />
 
       <Shell>
@@ -196,7 +196,7 @@ export default function Showcase() {
       </div>
 
       {/* mobile: swipeable carousel */}
-      <div className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 no-scrollbar sm:px-8 lg:hidden">
+      <div className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 no-scrollbar sm:px-8 lg:hidden">
         {items.map((item, i) => (
           <button
             key={item.id}

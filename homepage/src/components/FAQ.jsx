@@ -8,14 +8,14 @@ export default function FAQ() {
   const { t } = useLang();
   const [open, setOpen] = useState(0);
   return (
-    <Section id="faq" className="py-24 lg:py-32">
+    <Section id="faq" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]">
           <div>
             <Head eyebrow="FAQ" title={t.faq.title} />
             <Reveal delay={0.2}>
               <div className="mt-8 hidden rounded-[2rem] bg-navy p-7 text-white lg:block">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-orange-soft">QRAIVY · Ulm</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-orange-soft">QRAIVY · Ulm</span>
                 <p className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight">hello@qraivy.app</p>
                 <p className="mt-2 text-xs text-mist">{t.footer.placeholder}</p>
               </div>

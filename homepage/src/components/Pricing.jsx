@@ -6,7 +6,7 @@ import { LINKS } from "../links";
 export default function Pricing() {
   const { t } = useLang();
   return (
-    <Section id="pricing" className="py-24 lg:py-32">
+    <Section id="pricing" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.pricing.eyebrow} title={t.pricing.title} sub={t.pricing.sub} align="center" />
 
@@ -40,7 +40,7 @@ export default function Pricing() {
                 </div>
                 <p className={cx("mt-1 text-xs font-semibold", p.hi ? "text-mist" : "text-navy/50")}>{p.d}</p>
                 <div className="mt-5">
-                  <span className={cx("inline-flex rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em]", p.hi ? "border-orange/40 bg-orange/10 text-orange-soft" : "border-orange-deep/25 bg-orange-pale text-orange-deep")}>
+                  <span className={cx("inline-flex rounded-full border px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] sm:text-[10px]", p.hi ? "border-orange/40 bg-orange/10 text-orange-soft" : "border-orange-deep/25 bg-orange-pale text-orange-deep")}>
                     {t.pricing.badge}
                   </span>
                 </div>

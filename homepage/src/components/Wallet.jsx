@@ -93,7 +93,7 @@ export default function Wallet() {
   const pass = t.wallet.passes[passIdx];
 
   return (
-    <Section id="wallet" className="py-24 lg:py-32">
+    <Section id="wallet" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.wallet.eyebrow} title={t.wallet.title} accent={t.wallet.accent} sub={t.wallet.sub} />
 
@@ -121,7 +121,7 @@ export default function Wallet() {
                     data-testid={`wallet-platform-${p}`}
                     onClick={() => setPlatform(p)}
                     className={cx(
-                      "rounded-full px-4 py-2 text-xs font-bold transition-all duration-300",
+                      "min-h-11 rounded-full px-4 py-2 text-xs font-bold transition-all duration-300 sm:min-h-0",
                       platform === p ? "bg-orange text-white" : "text-white/60 hover:text-white"
                     )}
                   >
@@ -145,7 +145,7 @@ export default function Wallet() {
                   data-testid={`wallet-pass-${p.id}`}
                   onClick={() => setPassIdx(i)}
                   className={cx(
-                    "shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-all duration-300",
+                    "min-h-11 shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-all duration-300 sm:min-h-0",
                     i === passIdx ? "border-orange bg-orange/15 text-orange" : "border-white/12 text-white/60 hover:border-white/30 hover:text-white"
                   )}
                 >

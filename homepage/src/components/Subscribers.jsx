@@ -11,7 +11,7 @@ const ST = [
 export default function Subscribers() {
   const { t } = useLang();
   return (
-    <Section id="subscribers" className="py-24 lg:py-32">
+    <Section id="subscribers" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.subs.eyebrow} title={t.subs.title} accent={t.subs.accent} sub={t.subs.sub} />
 

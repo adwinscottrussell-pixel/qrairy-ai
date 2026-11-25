@@ -125,7 +125,7 @@ export default {
       { id: "salon", name: "Atelier Haarwerk", cat: "Beauty & Salon", cta: "Termin buchen" },
       { id: "retail", name: "Stoff & Stil", cat: "Handel & Boutique", cta: "Drop entdecken" },
       { id: "creator", name: "LENA NOVA", cat: "Creator & Influencer", cta: "Liste abonnieren" },
-      { id: "pro", name: "Steiner Legal", cat: "Dienstleistungen", cta: "Gespräch vereinbaren" },
+      { id: "pro", name: "Steiner Legal", cat: "Dienst\u00ADleistungen", cta: "Gespräch vereinbaren" },
     ],
     features: [
       "Mobile-first Smart Pages",

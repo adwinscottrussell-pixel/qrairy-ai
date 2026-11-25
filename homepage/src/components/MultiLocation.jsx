@@ -11,7 +11,7 @@ const BARS = [
 export default function MultiLocation() {
   const { t } = useLang();
   return (
-    <Section id="multi" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="multi" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head dark eyebrow={t.multi.eyebrow} title={t.multi.title} accent={t.multi.accent} sub={t.multi.sub} />
 

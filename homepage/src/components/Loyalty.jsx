@@ -20,7 +20,7 @@ export default function Loyalty() {
   const exampleIcons = [Coffee, Croissant, Scissors];
 
   return (
-    <Section id="loyalty" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="loyalty" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute left-[-10%] top-[30%] h-[420px] w-[420px] rounded-full bg-orange/10 blur-[130px]" />
       <Shell>
         <Head dark eyebrow={t.loyalty.eyebrow} title={t.loyalty.title} sub={t.loyalty.sub} />
@@ -141,7 +141,7 @@ export default function Loyalty() {
               </div>
             </div>
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.loyalty.examplesTitle}</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-mist">{t.loyalty.examplesTitle}</span>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 {t.loyalty.examples.map((e, i) => {
                   const Icon = exampleIcons[i];

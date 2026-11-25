@@ -73,7 +73,7 @@ export default function PushDemo() {
   };
 
   return (
-    <Section id="push" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="push" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute right-[-8%] top-[20%] h-[460px] w-[460px] rounded-full bg-orange/10 blur-[140px]" />
       <Shell>
         <Head dark eyebrow={t.push.eyebrow} title={t.push.title} accent={t.push.accent} sub={t.push.sub} />
@@ -99,7 +99,7 @@ export default function PushDemo() {
 
           {/* examples + notes */}
           <div className="order-2 min-w-0">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.push.queue}</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-mist">{t.push.queue}</span>
             <div className="mt-4 space-y-3" data-testid="push-examples">
               {t.push.examples.map((e, i) => {
                 const Icon = EX_ICONS[i];

@@ -31,7 +31,7 @@ export function LangToggle({ dark = true }) {
           aria-pressed={lang === l}
           onClick={() => setLang(l)}
           className={cx(
-            "rounded-full px-2.5 py-1 uppercase transition-all duration-300",
+            "min-h-11 min-w-11 rounded-full px-2.5 py-1 uppercase transition-all duration-300 sm:min-h-0 sm:min-w-0",
             lang === l
               ? "bg-orange text-white"
               : dark
@@ -100,10 +100,10 @@ export default function Navbar() {
       <header
         className={cx(
           "fixed inset-x-0 top-0 z-50 transition-all duration-500",
-          scrolled ? "border-b border-white/10 bg-navy/80 py-3 backdrop-blur-xl" : "bg-transparent py-5"
+          scrolled ? "border-b border-white/10 bg-navy py-3 backdrop-blur-xl lg:bg-navy/80" : "bg-transparent py-5"
         )}
       >
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 sm:px-8 lg:px-12">
           <Logo />
           <nav className="hidden items-center gap-5 lg:flex xl:gap-7" data-testid="nav-links">
             {navLinks.map((l) => (
@@ -142,7 +142,7 @@ export default function Navbar() {
               aria-expanded={open}
               aria-controls="mobile-menu"
               onClick={() => setOpen(!open)}
-              className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 rounded-full border border-white/15 lg:hidden"
+              className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-full border border-white/15 lg:hidden"
             >
               <span className={cx("h-0.5 w-4 bg-white transition-transform duration-300", open && "translate-y-1 rotate-45")} />
               <span className={cx("h-0.5 w-4 bg-white transition-transform duration-300", open && "-translate-y-1 -rotate-45")} />
@@ -192,7 +192,7 @@ export default function Navbar() {
                 {t.nav.start}
               </a>
             </div>
-            <a href={LINKS.login} onClick={() => setOpen(false)} data-testid="mobile-login" className="mt-4 text-center text-sm font-semibold text-white/60">
+            <a href={LINKS.login} onClick={() => setOpen(false)} data-testid="mobile-login" className="mt-1 py-3 text-center text-sm font-semibold text-white/60">
               {t.nav.login}
             </a>
           </motion.div>

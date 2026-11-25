@@ -26,7 +26,7 @@ export function Photo({ img, sizes, alt = "", className = "", priority = false }
 // shown as-is at its native 115.984 x 30 on the dark navbar and footer. Not redrawn, recolored or animated.
 export function Logo({ className = "" }) {
   return (
-    <a href="#top" className={cx("flex items-center", className)} data-testid="qraivy-logo" aria-label="QRAIVY home">
+    <a href="#top" className={cx("-my-[7px] flex min-h-11 items-center sm:my-0 sm:min-h-0", className)} data-testid="qraivy-logo" aria-label="QRAIVY home">
       <img src={officialLogo} width="115.984" height="30" alt="" className="block h-[30px] w-auto shrink-0" draggable="false" />
     </a>
   );
@@ -59,7 +59,7 @@ export function Section({ id, dark = false, className = "", children }) {
 }
 
 export function Shell({ className = "", children }) {
-  return <div className={cx("relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12", className)}>{children}</div>;
+  return <div className={cx("relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12", className)}>{children}</div>;
 }
 
 export function Eyebrow({ children, dark = false }) {
@@ -122,7 +122,7 @@ export function DemoTag({ dark = true, children }) {
   return (
     <span
       className={cx(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.08em]",
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium uppercase tracking-[0.08em] sm:text-[10px]",
         dark ? "border-orange/30 bg-orange/10 text-orange-soft" : "border-orange-deep/30 bg-orange-pale text-orange-deep"
       )}
     >

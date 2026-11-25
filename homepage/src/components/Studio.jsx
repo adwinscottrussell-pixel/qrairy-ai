@@ -106,7 +106,7 @@ export default function Studio() {
   ];
 
   return (
-    <Section id="studio" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="studio" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute right-[-15%] top-[10%] h-[500px] w-[500px] rounded-full bg-orange/10 blur-[140px]" />
       <Shell>
         <Head dark eyebrow={t.studio.eyebrow} title={t.studio.title} accent={t.studio.accent} sub={t.studio.sub} />
@@ -133,7 +133,7 @@ export default function Studio() {
             <Reveal delay={0.15} className="mt-10">
               <div className="rounded-3xl border border-white/10 bg-cardd/70 p-6 backdrop-blur">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.studio.toggleLabel}</span>
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-mist">{t.studio.toggleLabel}</span>
                   <DemoTag>{t.demoTag}</DemoTag>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -143,7 +143,7 @@ export default function Studio() {
                       data-testid={`studio-block-${k}`}
                       onClick={() => setBlocks((b) => ({ ...b, [k]: !b[k] }))}
                       className={cx(
-                        "flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300",
+                        "flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300 sm:min-h-0",
                         blocks[k]
                           ? "border-orange bg-orange/15 text-orange"
                           : "border-white/10 text-mist hover:border-white/25 hover:text-white"
@@ -159,7 +159,7 @@ export default function Studio() {
 
             {/* template switcher */}
             <Reveal delay={0.2} className="mt-8">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.studio.templatesLabel}</span>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-mist">{t.studio.templatesLabel}</span>
               <div className="-mx-1.5 mt-2.5 flex snap-x snap-mandatory scroll-px-1.5 gap-3 overflow-x-auto overscroll-x-contain px-1.5 pb-2 pt-1.5 no-scrollbar" data-testid="studio-template-list">
                 {t.studio.templates.map((tp, i) => (
                   <button
@@ -172,7 +172,7 @@ export default function Studio() {
                     )}
                   >
                     <Photo img={TPL_MEDIA[tp.id]} sizes="80px" alt={tp.name} className="h-full w-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[8px] font-bold uppercase tracking-wide text-white">
+                    <span className="absolute inset-x-0 bottom-0 break-words bg-black/60 py-0.5 text-center text-[8px] font-bold uppercase tracking-wide text-white">
                       {tp.cat}
                     </span>
                   </button>

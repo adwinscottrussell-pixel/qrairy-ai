@@ -98,7 +98,7 @@ export default function Analytics() {
   const { t } = useLang();
   const [tab, setTab] = useState(0);
   return (
-    <Section id="analytics" className="py-24 lg:py-32">
+    <Section id="analytics" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.analytics.eyebrow} title={t.analytics.title} accent={t.analytics.accent} sub={t.analytics.sub} />
 
@@ -110,7 +110,7 @@ export default function Analytics() {
                 onClick={() => setTab(i)}
                 data-testid={`analytics-tab-${i}`}
                 className={cx(
-                  "shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-bold transition-all duration-300",
+                  "min-h-11 shrink-0 rounded-full border px-5 py-2.5 text-[13px] font-bold transition-all duration-300 sm:min-h-0",
                   tab === i ? "border-navy bg-navy text-white shadow-premium" : "border-navy/12 text-navy/55 hover:border-navy/40 hover:text-navy"
                 )}
               >

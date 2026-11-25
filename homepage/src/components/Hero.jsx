@@ -148,7 +148,7 @@ export default function Hero() {
         />
       </motion.div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-14 px-5 sm:px-8 lg:min-h-screen lg:grid-cols-2 lg:gap-6 lg:px-12">
+      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-14 px-4 sm:px-8 lg:min-h-screen lg:grid-cols-2 lg:gap-6 lg:px-12">
         {/* copy */}
         <div className="min-w-0 pt-6 lg:pt-24">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>

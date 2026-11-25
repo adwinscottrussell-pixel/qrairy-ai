@@ -7,7 +7,7 @@ const ICONS = [Smartphone, MousePointerClick, Wallet, Gift, Repeat];
 export default function Ecosystem() {
   const { t } = useLang();
   return (
-    <Section id="ecosystem" className="py-24 lg:py-32">
+    <Section id="ecosystem" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.eco.eyebrow} title={t.eco.title} accent={t.eco.accent} sub={t.eco.sub} />
         <div className="relative mt-16">

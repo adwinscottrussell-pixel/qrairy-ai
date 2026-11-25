@@ -79,7 +79,7 @@ function CreatorPhone({ t }) {
 export default function Creator() {
   const { t } = useLang();
   return (
-    <Section id="creator" className="overflow-hidden py-24 lg:py-32">
+    <Section id="creator" className="overflow-hidden py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.creator.eyebrow} title={t.creator.title} accent={t.creator.accent} sub={t.creator.sub} />
         <div className="mt-14 grid items-center gap-14 lg:grid-cols-2">

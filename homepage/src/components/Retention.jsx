@@ -69,7 +69,7 @@ export default function Retention() {
   const r = t.retention;
   const icons = [QrCode, Wallet, Stamp, BadgePercent, BarChart3];
   return (
-    <Section id="retention" className="overflow-hidden py-24 lg:py-32">
+    <Section id="retention" className="overflow-hidden py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={r.eyebrow} title={r.title} accent={r.accent} sub={r.sub} />
 
@@ -86,7 +86,7 @@ export default function Retention() {
                           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-pale text-orange-deep">
                             <Icon size={16} />
                           </span>
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-navy/40">0{i + 1}</span>
+                          <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-navy/40">0{i + 1}</span>
                         </div>
                         <div className="mt-3 text-sm font-bold">{s.t}</div>
                         <p className="mt-1 text-xs leading-relaxed text-navy/55">{s.d}</p>

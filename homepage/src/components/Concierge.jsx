@@ -34,7 +34,7 @@ export default function Concierge() {
   };
 
   return (
-    <Section id="concierge" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="concierge" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute left-[-8%] bottom-[10%] h-[440px] w-[440px] rounded-full bg-orange/10 blur-[130px]" />
       <Shell>
         <Head dark eyebrow={t.concierge.eyebrow} title={t.concierge.title} sub={t.concierge.sub} />
@@ -115,7 +115,7 @@ export default function Concierge() {
                       disabled={used.includes(i) || typing}
                       data-testid={`concierge-question-${i}`}
                       className={cx(
-                        "rounded-full border px-4 py-2 text-xs font-bold transition-all duration-300",
+                        "min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-all duration-300 sm:min-h-0",
                         used.includes(i)
                           ? "border-white/8 text-white/30"
                           : "border-orange/40 text-orange hover:bg-orange hover:text-white disabled:opacity-40"
@@ -136,7 +136,7 @@ export default function Concierge() {
           {/* use cases */}
           <div>
             <Reveal delay={0.1}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-orange/30 bg-orange/10 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-orange-soft">
+              <span className="inline-flex items-center gap-2 rounded-full border border-orange/30 bg-orange/10 px-4 py-1.5 text-[12px] font-semibold uppercase sm:text-[10px] tracking-[0.08em] text-orange-soft">
                 <Sparkles size={12} /> {t.concierge.badge}
               </span>
             </Reveal>

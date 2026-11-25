@@ -7,7 +7,7 @@ const ICONS = [ShieldCheck, BellRing, KeyRound, Database, Trash2, ScrollText];
 export default function Trust() {
   const { t } = useLang();
   return (
-    <Section dark className="grain py-24 lg:py-28">
+    <Section dark className="grain py-12 sm:py-24 lg:py-28">
       <Shell>
         <Head dark eyebrow={t.trust.eyebrow} title={t.trust.title} sub={t.trust.sub} />
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -18,7 +18,7 @@ export default function Deals() {
     setChannels((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]));
 
   return (
-    <Section id="deals" className="py-24 lg:py-32">
+    <Section id="deals" className="py-12 sm:py-24 lg:py-32">
       <Shell>
         <Head eyebrow={t.deals.eyebrow} title={t.deals.title} accent={t.deals.accent} sub={t.deals.sub} />
 
@@ -32,7 +32,7 @@ export default function Deals() {
               </div>
 
               <div className="mt-6">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-navy/45">{t.deals.typeLabel}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-navy/45">{t.deals.typeLabel}</span>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {t.deals.types.map((ty, i) => (
                     <button
@@ -40,7 +40,7 @@ export default function Deals() {
                       data-testid={`deals-type-${i}`}
                       onClick={() => setType(i)}
                       className={cx(
-                        "rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300",
+                        "min-h-11 rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300 sm:min-h-0",
                         type === i ? "border-orange bg-orange text-white shadow-glow" : "border-navy/12 text-navy/60 hover:border-orange/50 hover:text-orange-deep"
                       )}
                     >
@@ -51,7 +51,7 @@ export default function Deals() {
               </div>
 
               <div className="mt-6">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-navy/45">{t.deals.channelLabel}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-navy/45">{t.deals.channelLabel}</span>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {t.deals.channels.map((ch, i) => {
                     const Icon = CHANNEL_ICONS[i];
@@ -62,7 +62,7 @@ export default function Deals() {
                         data-testid={`deals-channel-${i}`}
                         onClick={() => toggleChannel(i)}
                         className={cx(
-                          "flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300",
+                          "flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-all duration-300 sm:min-h-0",
                           on ? "border-navy bg-navy text-white" : "border-navy/12 text-navy/50 hover:border-navy/40"
                         )}
                       >
@@ -75,7 +75,7 @@ export default function Deals() {
 
               {/* live preview */}
               <div className="mt-8">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-navy/45">{t.deals.previewLabel}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] sm:text-[10px] text-navy/45">{t.deals.previewLabel}</span>
                 <motion.div
                   key={type}
                   initial={{ opacity: 0, y: 14 }}

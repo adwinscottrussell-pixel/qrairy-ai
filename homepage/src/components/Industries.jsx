@@ -24,7 +24,7 @@ export default function Industries() {
   const item = t.industries.items[sel];
 
   return (
-    <Section id="industries" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="industries" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute right-[-10%] bottom-[0%] h-[420px] w-[420px] rounded-full bg-orange/10 blur-[130px]" />
       <Shell>
         <Head dark eyebrow={t.industries.eyebrow} title={t.industries.title} accent={t.industries.accent} sub={t.industries.sub} />

@@ -8,7 +8,7 @@ const ICONS = [LayoutTemplate, PanelsTopLeft, Users, TrendingUp];
 export default function HowItWorks() {
   const { t } = useLang();
   return (
-    <Section id="how" dark className="grain overflow-hidden py-24 lg:py-32">
+    <Section id="how" dark className="grain overflow-hidden py-12 sm:py-24 lg:py-32">
       <div className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-orange/8 blur-[130px]" />
       <Shell>
         <Head dark eyebrow={t.how.eyebrow} title={t.how.title} sub={t.how.sub} align="center" className="mx-auto" />
