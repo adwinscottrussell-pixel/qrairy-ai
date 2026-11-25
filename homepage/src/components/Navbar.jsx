@@ -52,6 +52,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
   const menuRef = useRef(null);
+  const headerRef = useRef(null);
   const wasOpen = useRef(false);
 
   useEffect(() => {
@@ -70,6 +71,8 @@ export default function Navbar() {
 
   // HP3.2B: menu accessibility. Escape closes the menu; focus moves to the first menu link on open
   // and back to the menu button on close.
+  // HP-MOBILE-04: while the menu is open, Tab and Shift+Tab stay within the visible header controls and
+  // the menu (the page behind the full-screen overlay is not reachable by keyboard).
   useEffect(() => {
     if (open) {
       wasOpen.current = true;
@@ -78,7 +81,25 @@ export default function Navbar() {
         if (first) first.focus({ preventScroll: true });
       });
       const onKey = (e) => {
-        if (e.key === "Escape") setOpen(false);
+        if (e.key === "Escape") {
+          setOpen(false);
+          return;
+        }
+        if (e.key !== "Tab" || !menuRef.current || !headerRef.current) return;
+        const visible = (el) => el.getClientRects().length > 0;
+        const items = [...headerRef.current.querySelectorAll("a[href], button"), ...menuRef.current.querySelectorAll("a[href], button")].filter(visible);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        const inside = items.includes(active);
+        if (e.shiftKey && (active === first || !inside)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !inside)) {
+          e.preventDefault();
+          first.focus();
+        }
       };
       window.addEventListener("keydown", onKey);
       return () => {
@@ -98,6 +119,7 @@ export default function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         className={cx(
           "fixed inset-x-0 top-0 z-50 transition-all duration-500",
           scrolled ? "border-b border-white/10 bg-navy py-3 backdrop-blur-xl lg:bg-navy/80" : "bg-transparent py-5"
@@ -157,6 +179,7 @@ export default function Navbar() {
             ref={menuRef}
             id="mobile-menu"
             role="dialog"
+            aria-modal="true"
             aria-label={t.nav.menu}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
