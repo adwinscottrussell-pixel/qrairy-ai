@@ -80,3 +80,33 @@ for (const lang of Object.keys(PAGES)) {
   fs.writeFileSync(target, render(src, lang));
   console.log(`entry page: /${lang === "de" ? "" : "en/"} -> build/${PAGES[lang].file.replace(/\\/g, "/")} (lang=${lang})`);
 }
+
+// LOGIN-03a: login / registration entry pages. Same app: src/index.js renders the login design for these paths.
+// Not for search engines: noindex, no canonical, no social tags.
+const AUTH_PAGES = [
+  { lang: "de", path: "login", title: "Anmelden — QRAIVY", description: "Melden Sie sich bei QRAIVY an." },
+  { lang: "de", path: "register", title: "Konto erstellen — QRAIVY", description: "Erstellen Sie Ihr QRAIVY-Konto." },
+  { lang: "en", path: "login", title: "Sign in — QRAIVY", description: "Sign in to QRAIVY." },
+  { lang: "en", path: "register", title: "Create your account — QRAIVY", description: "Create your QRAIVY account." },
+];
+
+function renderAuth(html, p) {
+  let out = html
+    .replace(/<html lang="[^"]*"/, `<html lang="${p.lang}"`)
+    .replace(/<title>[\s\S]*?<\/title>/g, "")
+    .replace(/<meta name="description"[^>]*>/g, "")
+    .replace(/<meta name="robots"[^>]*>/g, "")
+    .replace(/<link rel="(canonical|alternate)"[^>]*>/g, "")
+    .replace(/<meta (property="og:|name="twitter:)[^>]*>/g, "");
+  out = out.replace(/<meta name="viewport"[^>]*>/, (m) => m + `<title>${esc(p.title)}</title><meta name="description" content="${esc(p.description)}"/><meta name="robots" content="noindex, nofollow"/>`);
+  if (!out.includes(`<html lang="${p.lang}"`) || !out.includes("noindex, nofollow")) throw new Error(`auth entry page ${p.lang}/${p.path} not rendered`);
+  return out;
+}
+
+for (const p of AUTH_PAGES) {
+  const rel = path.join(p.lang === "de" ? "" : "en", p.path, "index.html");
+  const target = path.join(BUILD, rel);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, renderAuth(src, p));
+  console.log(`entry page: /${p.lang === "de" ? "" : "en/"}${p.path}/ -> build/${rel.replace(/\\/g, "/")} (lang=${p.lang}, noindex)`);
+}

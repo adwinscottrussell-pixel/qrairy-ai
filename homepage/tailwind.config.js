@@ -30,11 +30,34 @@ module.exports = {
                     pale: '#FFE7D6',
                     deep: '#E56000'
                 },
-                mist: '#A7AEBD'
+                mist: '#A7AEBD',
+                // LOGIN-03a: login design reference (qraivy-login-design-reference @ aec5d34)
+                qraivy: {
+                    orange: '#FF5A1F',
+                    ember: '#E04812',
+                    deep: '#0B0B0D',
+                    card: '#151518',
+                    input: '#121215',
+                    edge: '#2A2A30'
+                }
             },
             fontFamily: {
                 display: ['"Plus Jakarta Sans"', 'sans-serif'],
-                body: ['"Inter"', 'sans-serif']
+                body: ['"Inter"', 'sans-serif'],
+                // LOGIN-03a: login design reference fonts (self-hosted in src/login/login-fonts.css)
+                jakarta: ['"Plus Jakarta Sans"', 'sans-serif'],
+                dmsans: ['"DM Sans"', 'sans-serif'],
+                manrope: ['Manrope', 'sans-serif'],
+                cormorant: ['"Cormorant Garamond"', 'serif'],
+                dmserif: ['"DM Serif Display"', 'serif'],
+                bricolage: ['"Bricolage Grotesque"', 'sans-serif'],
+                fraunces: ['Fraunces', 'serif'],
+                playfair: ['"Playfair Display"', 'serif'],
+                marcellus: ['Marcellus', 'serif'],
+                italiana: ['Italiana', 'serif'],
+                bebas: ['"Bebas Neue"', 'sans-serif'],
+                unbounded: ['Unbounded', 'sans-serif'],
+                cinzel: ['Cinzel', 'serif']
             },
             boxShadow: {
                 premium: '0 24px 48px -16px rgba(7,11,20,0.18)',
