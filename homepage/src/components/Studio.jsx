@@ -110,8 +110,8 @@ export default function Studio() {
       <div className="pointer-events-none absolute right-[-15%] top-[10%] h-[500px] w-[500px] rounded-full bg-orange/10 blur-[140px]" />
       <Shell>
         <Head dark eyebrow={t.studio.eyebrow} title={t.studio.title} accent={t.studio.accent} sub={t.studio.sub} />
-        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[1.1fr_auto] lg:gap-20">
-          <div>
+        <div className="mt-14 grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.1fr_auto] lg:gap-20">
+          <div className="min-w-0">
             {/* steps */}
             <div className="relative space-y-7 before:absolute before:bottom-8 before:left-[19px] before:top-8 before:w-px before:bg-gradient-to-b before:from-orange/60 before:via-orange/25 before:to-transparent">
               {t.studio.steps.map((s, i) => (
@@ -132,7 +132,7 @@ export default function Studio() {
             {/* block toggles */}
             <Reveal delay={0.15} className="mt-10">
               <div className="rounded-3xl border border-white/10 bg-cardd/70 p-6 backdrop-blur">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.studio.toggleLabel}</span>
                   <DemoTag>{t.demoTag}</DemoTag>
                 </div>
@@ -160,14 +160,14 @@ export default function Studio() {
             {/* template switcher */}
             <Reveal delay={0.2} className="mt-8">
               <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.studio.templatesLabel}</span>
-              <div className="mt-4 flex gap-3 overflow-x-auto pb-2 no-scrollbar" data-testid="studio-template-list">
+              <div className="-mx-1.5 mt-2.5 flex snap-x snap-mandatory scroll-px-1.5 gap-3 overflow-x-auto overscroll-x-contain px-1.5 pb-2 pt-1.5 no-scrollbar" data-testid="studio-template-list">
                 {t.studio.templates.map((tp, i) => (
                   <button
                     key={tp.id}
                     data-testid={`studio-template-${tp.id}`}
                     onClick={() => setTplIdx(i)}
                     className={cx(
-                      "group relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 transition-all duration-300",
+                      "group relative h-20 w-20 shrink-0 snap-start overflow-hidden rounded-2xl border-2 transition-all duration-300",
                       i === tplIdx ? "scale-105 border-orange shadow-glow" : "border-white/10 opacity-60 hover:opacity-100"
                     )}
                   >

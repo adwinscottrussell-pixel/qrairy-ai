@@ -39,11 +39,11 @@ export default function Concierge() {
       <Shell>
         <Head dark eyebrow={t.concierge.eyebrow} title={t.concierge.title} sub={t.concierge.sub} />
 
-        <div className="mt-14 grid items-start gap-10 lg:grid-cols-[1.2fr_1fr]">
+        <div className="mt-14 grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.2fr_1fr]">
           {/* chat */}
           <Reveal>
             <div className="overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-b from-cardd2 to-cardd">
-              <div className="flex items-center justify-between border-b border-white/8 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-6 py-4 lg:flex-nowrap lg:gap-0">
                 <div className="flex items-center gap-3">
                   <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-orange text-white">
                     <Bot size={19} />

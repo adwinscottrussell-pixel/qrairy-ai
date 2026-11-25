@@ -78,9 +78,9 @@ export default function Subscribers() {
                 <h3 className="font-display text-xl font-semibold tracking-tight">{t.subs.insightsTitle}</h3>
                 <div className="mt-6 space-y-4" data-testid="subscriber-insights">
                   {t.subs.insights.map((s, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
-                      <span className="text-sm font-semibold text-mist">{s.t}</span>
-                      <span className="font-display text-lg font-semibold text-orange">{s.v}</span>
+                    <div key={i} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4">
+                      <span className="min-w-0 flex-1 break-words text-sm font-semibold text-mist">{s.t}</span>
+                      <span className="max-w-[40%] text-right font-display text-lg font-semibold text-orange sm:max-w-none">{s.v}</span>
                     </div>
                   ))}
                 </div>

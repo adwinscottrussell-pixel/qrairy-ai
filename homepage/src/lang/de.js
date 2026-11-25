@@ -172,7 +172,7 @@ export default {
   },
   loyalty: {
     eyebrow: "Treue & Prämien",
-    title: "Geben Sie Kunden einen Grund wiederzukommen.",
+    title: "Geben Sie Kunden einen Grund wieder\u00ADzukommen.",
     sub: "Digitale Stempelkarten machen aus Gelegenheitsbesuchern Stammgäste. Probieren Sie es aus — jeder Tipp auf die Schaltfläche fügt in dieser Demo einen Stempel hinzu.",
     demoTitle: "Kaffeewerk Ulm — Kaffee-Treuekarte",
     simulate: "Besuch simulieren",
@@ -255,7 +255,7 @@ export default {
     ],
     insightsTitle: "Engagement-Einblicke",
     insights: [
-      { t: "Abonnentenwachstum", v: "+18 diesen Monat" },
+      { t: "Abonnenten\u00ADwachstum", v: "+18 diesen Monat" },
       { t: "Angebots-Einlösungen", v: "41" },
       { t: "Treue-Aktivität", v: "63 % aktiv" },
     ],
@@ -310,9 +310,9 @@ export default {
       salon: { t: "Beauty & Salons", d: "Leistungen, Termine, eine Galerie Ihrer Arbeit und Prämien, die Stühle füllen.", f: ["Leistungen & Preise", "Buchungslinks", "Galerie", "Treueprämien", "Kontakt & Anfahrt"] },
       retail: { t: "Handel & Boutiquen", d: "Drops, Aktionen und ein Mitgliedspass, der Kundschaft ins Geschäft zurückbringt.", f: ["Produktpräsentation", "Aktionen", "Mitgliedspass", "Events", "Store-Finder"] },
       creator: { t: "Creators & Influencer", d: "Videos, Social Links, Produkte, Musik, Events und Mitgliedschaften in einem Link.", f: ["Video-Feeds", "Social Links", "Merch & Produkte", "Musik & Events", "Mitgliedschaften"] },
-      pro: { t: "Dienstleistungen", d: "Ein glaubwürdiges Zuhause für Ihre Praxis: Leistungen, Vertrauen, Kontakt und einfache Terminvereinbarung.", f: ["Leistungsübersicht", "Buchungslinks", "Team & Vertrauen", "Kontaktdaten", "FAQ"] },
+      pro: { t: "Dienst\u00ADleistungen", d: "Ein glaubwürdiges Zuhause für Ihre Praxis: Leistungen, Vertrauen, Kontakt und einfache Terminvereinbarung.", f: ["Leistungsübersicht", "Buchungslinks", "Team & Vertrauen", "Kontaktdaten", "FAQ"] },
       hotel: { t: "Hotels & Tourismus", d: "Gästeservice, lokale Tipps und Concierge-Antworten vor und während des Aufenthalts.", f: ["Zimmer- & Serviceinfos", "Lokale Tipps", "KI-Concierge (demnächst)", "Events", "Buchungslinks"] },
-      multi: { t: "Mehrfachstandorte", d: "Eine Marke, jede Filiale: lokale Seiten, zentrale Steuerung und vergleichbare Einblicke.", f: ["Standortprofile", "Lokale Aktionen", "Zentrale Übersicht", "Standort-Analytics", "Rollen & Rechte"] },
+      multi: { t: "Mehrfach\u00ADstandorte", d: "Eine Marke, jede Filiale: lokale Seiten, zentrale Steuerung und vergleichbare Einblicke.", f: ["Standortprofile", "Lokale Aktionen", "Zentrale Übersicht", "Standort-Analytics", "Rollen & Rechte"] },
     },
   },
   retention: {

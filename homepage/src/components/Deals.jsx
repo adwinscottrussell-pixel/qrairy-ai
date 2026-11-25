@@ -26,7 +26,7 @@ export default function Deals() {
           {/* builder demo */}
           <Reveal>
             <div className="rounded-[2rem] border border-navy/8 bg-white p-8 shadow-premium">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="font-display text-xl font-semibold tracking-tight">{t.deals.builderTitle}</h3>
                 <DemoTag dark={false}>{t.demoTag}</DemoTag>
               </div>

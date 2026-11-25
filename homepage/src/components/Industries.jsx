@@ -41,7 +41,7 @@ export default function Industries() {
                   onClick={() => setSel(k)}
                   data-testid={`industry-${k}`}
                   className={cx(
-                    "flex items-center gap-3 rounded-2xl border p-4 text-left transition-all duration-300",
+                    "flex min-w-0 flex-col items-start gap-2.5 rounded-2xl border p-4 text-left transition-all duration-300 min-[440px]:flex-row min-[440px]:items-center min-[440px]:gap-3",
                     sel === k
                       ? "border-orange bg-orange/12 shadow-glow"
                       : "border-white/8 bg-cardd/50 hover:border-white/25"
@@ -50,7 +50,7 @@ export default function Industries() {
                   <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors", sel === k ? "bg-orange text-white" : "bg-white/6 text-mist")}>
                     <Icon size={17} />
                   </span>
-                  <span className={cx("text-[13px] font-bold leading-tight", sel === k ? "text-white" : "text-white/70")}>{it.t}</span>
+                  <span className={cx("min-w-0 break-words text-[13px] font-bold leading-tight", sel === k ? "text-white" : "text-white/70")}>{it.t}</span>
                 </button>
               );
             })}

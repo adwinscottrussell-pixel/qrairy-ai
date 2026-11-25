@@ -122,7 +122,7 @@ export function DemoTag({ dark = true, children }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.08em]",
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium uppercase tracking-[0.08em]",
         dark ? "border-orange/30 bg-orange/10 text-orange-soft" : "border-orange-deep/30 bg-orange-pale text-orange-deep"
       )}
     >

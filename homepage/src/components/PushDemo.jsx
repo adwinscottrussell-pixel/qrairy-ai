@@ -78,7 +78,7 @@ export default function PushDemo() {
       <Shell>
         <Head dark eyebrow={t.push.eyebrow} title={t.push.title} accent={t.push.accent} sub={t.push.sub} />
 
-        <div className="mt-14 grid items-center gap-12 lg:grid-cols-2">
+        <div className="mt-14 grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
           {/* phone */}
           <Reveal className="order-1">
             <PushPhone queue={queue} t={t} />
@@ -98,7 +98,7 @@ export default function PushDemo() {
           </Reveal>
 
           {/* examples + notes */}
-          <div className="order-2">
+          <div className="order-2 min-w-0">
             <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-mist">{t.push.queue}</span>
             <div className="mt-4 space-y-3" data-testid="push-examples">
               {t.push.examples.map((e, i) => {
