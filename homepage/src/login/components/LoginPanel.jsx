@@ -20,7 +20,7 @@ const btnPrimary =
 const btnSecondary =
     "flex h-[52px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#2A2A30] bg-[#151518] text-[15px] font-semibold text-white transition-colors duration-300 hover:bg-[#1C1C21] disabled:opacity-70";
 
-function AuthError({ title, text, retry }) {
+export function AuthError({ title, text, retry }) {
     const { t } = useLogin();
     return (
         <div data-testid="auth-error" role="alert" className="flex flex-col gap-3.5 rounded-xl border border-[#2A2A30] bg-[#151518] p-5">
@@ -86,7 +86,7 @@ function SignedInPanel() {
 }
 
 function AuthArea() {
-    const { t, mode, config } = useLogin();
+    const { t, mode, config, links } = useLogin();
     const [slow, setSlow] = useState(false);
     useEffect(() => {
         const id = setTimeout(() => setSlow(true), LOAD_TIMEOUT_MS);
@@ -113,7 +113,9 @@ function AuthArea() {
                     {mode === "register" && config.inviteOnly && !hasInvitation(window.location.search) ? (
                         <InviteOnlyNotice />
                     ) : mode === "register" ? (
-                        <SignUp routing="hash" forceRedirectUrl={here} signInUrl={here.replace(/\/register\/?/, "/login/")} />
+                        // LOGIN-04a: a completed registration continues to "Choose your page name" (same origin, same
+                        // language). Sign-in is unchanged: returning owners are never sent into new-page onboarding.
+                        <SignUp routing="hash" forceRedirectUrl={window.location.origin + links.onboarding} signInUrl={here.replace(/\/register\/?/, "/login/")} />
                     ) : (
                         <SignIn routing="hash" forceRedirectUrl={here} signUpUrl={here.replace(/\/login\/?/, "/register/")} withSignUp={false} />
                     )}

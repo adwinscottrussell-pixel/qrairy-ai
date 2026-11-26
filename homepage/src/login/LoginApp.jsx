@@ -6,6 +6,7 @@ import { enUS } from "@clerk/localizations/en-US";
 import "./login-fonts.css";
 import "./login.css";
 import LoginPage from "./LoginPage";
+import OnboardingPage from "./OnboardingPage";
 import { LoginProvider } from "./LoginContext";
 import { appearance } from "./clerkAppearance";
 import { clerkConfigFor } from "./clerkConfig";
@@ -45,7 +46,7 @@ export default function LoginApp({ lang, mode }) {
   const page = (
     <LoginProvider lang={lang} mode={mode} config={config}>
       <div className="login-root min-h-screen bg-[#0B0B0D] font-jakarta">
-        <LoginPage />
+        {mode === "onboarding" ? <OnboardingPage /> : <LoginPage />}
       </div>
     </LoginProvider>
   );

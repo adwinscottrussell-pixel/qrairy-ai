@@ -22,7 +22,7 @@ const TARGET = path.resolve(ROOT, "..", "frontend", "public");
 const MANIFEST = path.join(ROOT, "integration-manifest.json");
 const DRY = process.argv.includes("--dry-run");
 
-const ENTRIES = ["index.html", "en", "static", "legal", "impressum", "datenschutz", "agb", "login", "register", "favicon.svg"];
+const ENTRIES = ["index.html", "en", "static", "legal", "impressum", "datenschutz", "agb", "login", "register", "onboarding", "favicon.svg"];
 const REPLACEABLE = new Set(["index.html"]); // legacy files the first integration may overwrite
 
 function walk(dir, base = dir) {

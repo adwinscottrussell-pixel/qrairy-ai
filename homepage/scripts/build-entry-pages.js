@@ -88,6 +88,9 @@ const AUTH_PAGES = [
   { lang: "de", path: "register", title: "Konto erstellen — QRAIVY", description: "Erstellen Sie Ihr QRAIVY-Konto." },
   { lang: "en", path: "login", title: "Sign in — QRAIVY", description: "Sign in to QRAIVY." },
   { lang: "en", path: "register", title: "Create your account — QRAIVY", description: "Create your QRAIVY account." },
+  // LOGIN-04a: "Choose your page name" (signed-in accounts only)
+  { lang: "de", path: "onboarding", title: "Seitennamen wählen — QRAIVY", description: "Wählen Sie den Namen Ihrer QRAIVY-Seite." },
+  { lang: "en", path: "onboarding", title: "Choose your page name — QRAIVY", description: "Choose the name of your QRAIVY page." },
 ];
 
 function renderAuth(html, p) {
