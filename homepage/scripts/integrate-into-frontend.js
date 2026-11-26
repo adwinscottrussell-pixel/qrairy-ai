@@ -4,8 +4,8 @@
  *
  * Usage (after `npm run build`):  node scripts/integrate-into-frontend.js [--dry-run]
  *
- * - Copies index.html (German, "/"), en/ (English, "/en/"), static/ (hashed JS/CSS/media), legal/ and the
- *   six legal page folders, and favicon.svg. asset-manifest.json (build artifact) is not copied.
+ * - Copies index.html (German, "/"), en/ (English, "/en/"; includes /en/login/ and /en/register/), static/
+ *   (hashed JS/CSS/media), legal/ and the six legal page folders, login/ and register/ (LOGIN-03b), and favicon.svg. asset-manifest.json (build artifact) is not copied.
  * - Ownership: every copied file is listed in homepage/integration-manifest.json. On the next run the files
  *   listed there are removed first, so old hashed assets do not pile up. Files the homepage does not own are
  *   never deleted.
@@ -22,7 +22,7 @@ const TARGET = path.resolve(ROOT, "..", "frontend", "public");
 const MANIFEST = path.join(ROOT, "integration-manifest.json");
 const DRY = process.argv.includes("--dry-run");
 
-const ENTRIES = ["index.html", "en", "static", "legal", "impressum", "datenschutz", "agb", "favicon.svg"];
+const ENTRIES = ["index.html", "en", "static", "legal", "impressum", "datenschutz", "agb", "login", "register", "favicon.svg"];
 const REPLACEABLE = new Set(["index.html"]); // legacy files the first integration may overwrite
 
 function walk(dir, base = dir) {
