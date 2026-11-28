@@ -22,8 +22,11 @@ const manifest = JSON.parse(fs.readFileSync(path.join(HOMEPAGE, 'integration-man
 
 const studioIndex = path.join(studioBuild, 'index.html');
 if (!fs.existsSync(studioIndex)) throw new Error('no Studio build at ' + studioBuild);
-if (!/\/studio-app\/static\/js\/main\.[0-9a-f]+\.js/.test(fs.readFileSync(studioIndex, 'utf8'))) {
-  throw new Error('the Studio build was not made with PUBLIC_URL=/studio-app (its index.html does not load /studio-app/static/js/main.*.js)');
+// exactly src="/studio-app/static/js/main.<hash>.js" (a shell that rewrote /studio-app into a local path, e.g. Git
+// Bash path conversion, produces file:/// or C:/ addresses: refused); no reference may point outside the site
+const studioHtml = fs.readFileSync(studioIndex, 'utf8');
+if (!/src="\/studio-app\/static\/js\/main\.[0-9a-f]+\.js"/.test(studioHtml) || /(src|href)="(file:|[A-Za-z]:[\\/])/.test(studioHtml)) {
+  throw new Error('the Studio build was not made with PUBLIC_URL=/studio-app (index.html must load src="/studio-app/static/js/main.*.js"; set MSYS_NO_PATHCONV=1 in Git Bash)');
 }
 if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error('out dir must be empty: ' + out);
 fs.mkdirSync(out, { recursive: true });
