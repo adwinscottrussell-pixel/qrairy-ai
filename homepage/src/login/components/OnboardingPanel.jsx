@@ -99,7 +99,7 @@ function PageNameForm() {
     const statusColor = status === "ok" ? "text-zinc-400" : status === "empty" ? "text-zinc-600" : "text-red-400";
 
     const proceed = (shownName) => {
-        const url = onboardingUrlFor(window.location.hostname);
+        const url = onboardingUrlFor(window.location.hostname, lang);
         if (url) window.location.assign(url);
         else setDone({ name: shownName });
     };

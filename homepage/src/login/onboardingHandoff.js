@@ -14,6 +14,8 @@
 // that shape. Name rules = onboarding-model.js cleanName + required + at most 80 characters (the draft API's
 // NAME_MAX).
 
+import { isJourneyHost } from "./journey";
+
 export const STORE_PREFIX = "qraivy.onboarding.v1:";
 export const STORE_VERSION = 2;
 export const DESIGN_STEP = 2; // onboarding-shell.js STEPS.indexOf("design")
@@ -122,9 +124,12 @@ export function keptProgress(json, raw) {
   };
 }
 
-// Where "Continue" leads after the hand-off is written: the onboarding's template step on hosts that serve it
-// on this origin (same tab storage, same Clerk session). None yet: LOGIN-04b adds the unified staging host.
-const ONBOARDING_URLS = {};
-export function onboardingUrlFor(hostname) {
-  return ONBOARDING_URLS[String(hostname || "").toLowerCase()] || null;
+// Where "Continue" leads after the hand-off is written, on hosts that serve the next step on this origin (same tab
+// storage, same Clerk session). J-1: on the unified journey staging host, Studio V3's existing "New page" panel,
+// which reads the name from this hand-off record and the language from the address. A temporary, flagged
+// connection: J-2 (the approved Emergent steps 3-5 at /studio/new) replaces only this target. Every other host:
+// none (the screen shows its saved state, as before).
+export function onboardingUrlFor(hostname, language) {
+  if (!isJourneyHost(hostname)) return null;
+  return "/studio?new=1&lang=" + (language === "en" ? "en" : "de");
 }

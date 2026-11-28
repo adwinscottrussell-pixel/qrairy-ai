@@ -5,6 +5,7 @@ import { ClerkFailed, ClerkLoaded, ClerkLoading, Show, SignIn, SignUp, useClerk,
 import officialLogo from "@/assets/brand/qraivy-official-logo-outlined.svg";
 import { useLogin } from "../LoginContext";
 import { continueTarget, hasInvitation, selfUrl } from "../clerkConfig";
+import { isJourneyHost } from "../journey";
 
 // LOGIN-03b: the approved panel (qraivy-login-design-reference @ aec5d34) with real authentication.
 // Header, headline, subheading, switch link and footer are the approved markup. The demo form (email, Google,
@@ -55,13 +56,15 @@ function InviteOnlyNotice() {
 }
 
 function SignedInPanel() {
-    const { t, mode, test } = useLogin();
+    const { t, mode, test, links } = useLogin();
     const { user } = useUser();
     const clerk = useClerk();
     const [busy, setBusy] = useState(false);
     const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
     const email = user?.primaryEmailAddress?.emailAddress || "";
-    const target = continueTarget(window.location.search, window.location.origin, mode);
+    // J-1: on the journey staging host the next step exists on this origin, so "Continue" is offered there too
+    const journey = isJourneyHost(window.location.hostname);
+    const target = continueTarget(window.location.search, window.location.origin, mode, journey, links.onboarding);
     const signOut = async () => {
         setBusy(true);
         await clerk.signOut({ redirectUrl: selfUrl(window.location) });
@@ -73,7 +76,7 @@ function SignedInPanel() {
                 <p data-testid="signed-in-user" className="mt-1 truncate text-[15px] font-semibold text-white">{name || email}</p>
                 {name && email ? <p className="truncate text-[13px] text-zinc-500">{email}</p> : null}
             </div>
-            {test ? (
+            {test && !journey ? (
                 <p data-testid="test-host-note" className="text-[13px] leading-relaxed text-zinc-500">{t.testHostNote}</p>
             ) : (
                 <a data-testid="continue-link" href={target} className={btnPrimary}>{t.continue}</a>
@@ -117,7 +120,8 @@ function AuthArea() {
                         // language). Sign-in is unchanged: returning owners are never sent into new-page onboarding.
                         <SignUp routing="hash" forceRedirectUrl={window.location.origin + links.onboarding} signInUrl={here.replace(/\/register\/?/, "/login/")} />
                     ) : (
-                        <SignIn routing="hash" forceRedirectUrl={here} signUpUrl={here.replace(/\/login\/?/, "/register/")} withSignUp={false} />
+                        // J-1: on the journey staging host a sign-in continues straight to Studio V3 (or a safe ?redirect=)
+                        <SignIn routing="hash" forceRedirectUrl={isJourneyHost(window.location.hostname) ? continueTarget(window.location.search, window.location.origin, "login", true) : here} signUpUrl={here.replace(/\/login\/?/, "/register/")} withSignUp={false} />
                     )}
                 </Show>
                 <Show when="signed-in">

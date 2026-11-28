@@ -6,7 +6,9 @@
 //
 // LOGIN-03b scope: only local test hosts are enabled, with the Clerk DEVELOPMENT instance brief-swine-4133.
 // Production hosts are deliberately NOT enabled yet: www.qraivy.com keeps using login.html (production Clerk)
-// until switching is approved. The future unified staging host is added here when it exists (LOGIN-02 Part E).
+// until switching is approved. J-1: the unified journey staging host (journey.js) uses the same development instance.
+import { JOURNEY_HOST } from "./journey";
+
 export const DEV_INSTANCE_KEY = "pk_test_YnJpZWYtc3dpbmUtNDEzMy5jbGVyay5hY2NvdW50cy5kZXYk"; // brief-swine-4133.clerk.accounts.dev
 
 const PRODUCTION_HOSTS = ["www.qraivy.com", "qraivy.com"];
@@ -16,6 +18,7 @@ export const INVITE_ONLY = true;
 const HOST_KEYS = {
   localhost: DEV_INSTANCE_KEY,
   "127.0.0.1": DEV_INSTANCE_KEY,
+  [JOURNEY_HOST]: DEV_INSTANCE_KEY,
 };
 
 // -> { ok: true, key, test } | { ok: false, reason: 'host_not_enabled' | 'key_environment_mismatch' }
@@ -40,9 +43,18 @@ export function safeRedirect(raw) {
 
 // Where the visitor continues after signing in (absolute, on this site), from ?redirect=.
 // After a new registration the destination is onboarding (LOGIN-04 connects the "Choose your page name" step).
-export function continueTarget(search, origin, mode) {
+// J-1 (journey = true, only on the unified journey staging host): a registration continues to "Choose your page
+// name" in the page's language (onboardingPath), a sign-in to Studio V3 (/studio), or to ?redirect= when that is a
+// safe same-site path (same rule as above). There is no legacy dashboard on that host. Other hosts: unchanged.
+export function continueTarget(search, origin, mode, journey = false, onboardingPath = "/onboarding/") {
   const params = new URLSearchParams(search || "");
-  const path = mode === "register" ? "dashboard.html?launch=onboarding" : safeRedirect(params.get("redirect"));
+  let path;
+  if (journey) {
+    const r = safeRedirect(params.get("redirect"));
+    path = mode === "register" ? String(onboardingPath).replace(/^\/+/, "") : r === "dashboard.html" ? "studio" : r;
+  } else {
+    path = mode === "register" ? "dashboard.html?launch=onboarding" : safeRedirect(params.get("redirect"));
+  }
   return origin.replace(/\/+$/, "") + "/" + path;
 }
 
