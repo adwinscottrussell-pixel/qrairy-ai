@@ -132,7 +132,8 @@ test('B. an allowed folder cannot be used to climb to another page or to a forwa
   for (const p of ['/login.html.bak', '/smart-qr-detail.html-old', '/favicon-does-not-exist.png', '/robots.txt.old', '/js/does-not-exist.js']) assert.deepEqual(route(CONFIG, VOICE_HOST, p), { kind: 'notfound' }, p);
   // everything actually served on the Voice staging host, in full
   const served = ALL_FILES.filter((f) => route(CONFIG, VOICE_HOST, f).kind === 'file');
-  assert.deepEqual(served.filter((f) => !f.startsWith('/js/')).sort(), ['/dashboard-shell.css', '/favicon-16x16.png', '/favicon-32x32.png', '/favicon.ico', '/favicon.png', '/login.html', '/robots.txt', '/smart-editor.js', '/smart-qr-detail.html', '/staging-blocked.html']);
+  // Wave 1a (tests/helpers/wave1aFiles.js) adds the homepage's /favicon.svg: served through the existing "favicon" allowance
+  assert.deepEqual(served.filter((f) => !f.startsWith('/js/')).sort(), ['/dashboard-shell.css', '/favicon-16x16.png', '/favicon-32x32.png', '/favicon.ico', '/favicon.png', '/favicon.svg', '/login.html', '/robots.txt', '/smart-editor.js', '/smart-qr-detail.html', '/staging-blocked.html']);
   assert.ok(served.filter((f) => f.startsWith('/js/')).every((f) => f.endsWith('.js')), 'from js/ only scripts');
 });
 

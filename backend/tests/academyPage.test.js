@@ -185,7 +185,9 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
     assert.equal(undo(lf(fs.readFileSync(path.join(ROOT, f), 'utf8'))), lf(execFileSync('git', ['show', '12df76d:' + f], { cwd: ROOT, encoding: 'utf8' })), f + ': only the S1 lines changed');
   }
   allowed.push('backend/tests/stampSettingsRead.test.js', ...Object.keys(S1_UNDO));
-  for (const f of changed) assert.ok(allowed.includes(f) || PHASE0_FILES.includes(f), 'unexpected change: ' + f);
+  // Production rollout Wave 1a (homepage only, tests/helpers/wave1aFiles.js) came after Phase 0.
+  const { isWave1aFile } = require('./helpers/wave1aFiles');
+  for (const f of changed) assert.ok(allowed.includes(f) || PHASE0_FILES.includes(f) || isWave1aFile(f), 'unexpected change: ' + f);
   // each Admin page gained exactly the one sidebar line (smart-qr-detail.html: after undoing
   // exactly the Phase 0 edit, tests/helpers/phase0Revert.js)
   const { revertSqd0 } = require('./helpers/phase0Revert');
