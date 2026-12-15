@@ -5,19 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QRAIRY.AI — Sign In</title>
   <meta name="robots" content="noindex, nofollow" />
-  <script>
-    // LOGIN-03b: on local test hosts only, this page forwards to the new login (/login/ or /en/login/),
-    // keeping ?redirect= (the new page applies the same same-site rule). Every other host, including
-    // www.qraivy.com, is unchanged and keeps the production sign-in below.
-    (function () {
-      var h = window.location.hostname;
-      if (h !== 'localhost' && h !== '127.0.0.1') return;
-      var en = false;
-      try { en = window.localStorage.getItem('qraivy-lang') === 'en'; } catch (e) {}
-      var r = new URLSearchParams(window.location.search).get('redirect');
-      window.location.replace((en ? '/en/login/' : '/login/') + (r ? '?redirect=' + encodeURIComponent(r) : ''));
-    })();
-  </script>
   <script src="js/staging-config.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
