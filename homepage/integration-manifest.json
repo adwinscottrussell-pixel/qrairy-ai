@@ -1,6 +1,6 @@
 {
   "note": "Files in frontend/public owned by the homepage build (written by scripts/integrate-into-frontend.js). Wave 1a production scope (HP-LANG-01): login / register, the page-name screen and the unfinished legal pages are removed from the served site and from this list.",
-  "mainJs": "main.a86e0abc.js",
+  "mainJs": "main.aef26fbd.js",
   "files": [
     "en/index.html",
     "favicon.svg",
@@ -14,9 +14,9 @@
     "static/js/545.95fa5b8e.chunk.js",
     "static/js/545.95fa5b8e.chunk.js.LICENSE.txt",
     "static/js/545.95fa5b8e.chunk.js.map",
-    "static/js/main.a86e0abc.js",
-    "static/js/main.a86e0abc.js.LICENSE.txt",
-    "static/js/main.a86e0abc.js.map",
+    "static/js/main.aef26fbd.js",
+    "static/js/main.aef26fbd.js.LICENSE.txt",
+    "static/js/main.aef26fbd.js.map",
     "static/media/bakery-1440.a0e41810bcafc5b47a9a.webp",
     "static/media/bakery-480.a5597d3629dd2504228b.webp",
     "static/media/bakery-960.5085e9e5c8d697171bad.webp",
