@@ -12,8 +12,42 @@ const SECTIONS = [
   { key: "retention", id: "retention" },
 ];
 
-export function LangToggle({ dark = true }) {
+// HP-LANG-01: one order everywhere (desktop header, mobile header, mobile menu, footer): DE | EN.
+const LANGS = ["de", "en"];
+
+export function LangToggle({ dark = true, header = false }) {
   const { lang, setLang, t } = useLang();
+  if (header) {
+    // HP-LANG-01: the mobile header switcher (below 640 px), before the hamburger. 88 x 44 px overall: two 44 x 44 px
+    // touch targets; the 1 px border is drawn inside the control (ring-inset), so it takes no space. Active language: QRAIVY orange pill.
+    return (
+      <div
+        className="flex h-11 items-center rounded-full bg-white/5 ring-1 ring-inset ring-white/15"
+        data-testid="lang-toggle-header"
+        role="group"
+        aria-label={t.footer.langLabel}
+      >
+        {LANGS.map((l) => (
+          <button
+            key={l}
+            data-testid={`header-lang-${l}`}
+            aria-pressed={lang === l}
+            onClick={() => setLang(l)}
+            className="group flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none"
+          >
+            <span
+              className={cx(
+                "flex h-[34px] w-[38px] items-center justify-center rounded-full text-[12px] font-semibold uppercase tracking-[0.04em] transition-colors duration-300 group-focus-visible:ring-2 group-focus-visible:ring-white/70",
+                lang === l ? "bg-orange text-white" : "text-white/60 group-hover:text-white"
+              )}
+            >
+              {l}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div
       className={cx(
@@ -24,7 +58,7 @@ export function LangToggle({ dark = true }) {
       role="group"
       aria-label={t.footer.langLabel}
     >
-      {["en", "de"].map((l) => (
+      {LANGS.map((l) => (
         <button
           key={l}
           data-testid={`lang-${l}`}
@@ -142,6 +176,10 @@ export default function Navbar() {
           <div className="flex items-center gap-3">
             <div className="hidden sm:block">
               <LangToggle />
+            </div>
+            {/* HP-LANG-01: below 640 px the header shows its own compact switcher (the one above is hidden there) */}
+            <div className="sm:hidden">
+              <LangToggle header />
             </div>
             <a
               href={LINKS.login}
