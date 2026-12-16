@@ -243,7 +243,10 @@ export default function Navbar() {
               ))}
             </nav>
             <div className="mt-8 flex items-center justify-between gap-4">
-              <LangToggle />
+              {/* HP-LANG-01a: below 640 px the header switcher stays visible above the open menu, so no second one here */}
+              <div className="hidden sm:block">
+                <LangToggle />
+              </div>
               <a
                 href={LINKS.signup}
                 onClick={() => setOpen(false)}
