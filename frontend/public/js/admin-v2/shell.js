@@ -60,7 +60,8 @@
       'nav.print': 'KI-Druckdesigner', 'nav.academy': 'Academy', 'nav.main': 'Hauptbereiche', 'nav.setup': 'QRAIVY-Einrichtung',
       'nav.offersSub': 'Angebote & Aktionen', 'nav.pushSub': 'Neuigkeiten an Ihre Kunden', 'nav.loyaltySub': 'Stempelkarte & Belohnungen',
       'nav.campaignsSub': 'KI-unterstützte Kampagnen', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'QR-Codes erstellen & herunterladen',
-      'nav.printSub': 'Flyer & Aufsteller', 'nav.academySub': 'Anleitungen & Hilfe', 'nav.setupSub': '{done} von {total} Schritten abgeschlossen'
+      'nav.printSub': 'Flyer & Aufsteller', 'nav.academySub': 'Anleitungen & Hilfe', 'nav.setupSub': '{done} von {total} Schritten abgeschlossen',
+      'acc.banner': 'Abnahme-Vorschau · nur lesend'
     },
     en: {
       'nav.label': 'QRAIVY navigation', 'nav.home': 'Home', 'nav.pages': 'Pages', 'nav.marketing': 'Marketing',
@@ -72,7 +73,8 @@
       'nav.print': 'AI Print Designer', 'nav.academy': 'Academy', 'nav.main': 'Main areas', 'nav.setup': 'QRAIVY setup',
       'nav.offersSub': 'Offers & promotions', 'nav.pushSub': 'Updates to your customers', 'nav.loyaltySub': 'Stamp card & rewards',
       'nav.campaignsSub': 'AI-assisted campaigns', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'Create & download QR codes',
-      'nav.printSub': 'Flyers & table signs', 'nav.academySub': 'Guides & help', 'nav.setupSub': '{done} of {total} steps complete'
+      'nav.printSub': 'Flyers & table signs', 'nav.academySub': 'Guides & help', 'nav.setupSub': '{done} of {total} steps complete',
+      'acc.banner': 'Acceptance preview · read only'
     }
   };
   function t(k, vars) {
@@ -107,7 +109,10 @@
   };
   function pushUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
   function pageUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
-  function publicUrl(slug) { return 'https://www.qraivy.com/lp/welcome/' + encodeURIComponent(slug); }
+  // View / Ansehen (AV2-2.1 decision 3): the existing in-app preview (the page's phone preview in
+  // smart-qr-detail, rendered with ?preview=1, which is excluded from visit counting), never the
+  // public page, so viewing from Admin V2 creates no public page-view analytics.
+  function previewUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
 
   var PRIMARY = [
     { key: 'home', icon: 'home', href: R.home },
@@ -191,6 +196,14 @@
       '<div class="gn-right"><a class="gn-icon gn-help" href="' + R.academy + '" aria-label="' + t('nav.help') + '" title="' + t('nav.help') + '">' + ic('help', 'lg') + '</a>' +
         '<button type="button" class="gn-acct" id="gn-acct" aria-label="' + t('nav.account') + '" aria-haspopup="menu" aria-expanded="false" aria-controls="m-acct"><span id="acct-initial">·</span></button></div>';
     document.body.insertBefore(gn, document.body.firstChild);
+    // AV2-2.1 decision 4: small acceptance-preview notice (admin-preview host or ?av2acceptance=1).
+    var D = window.QraivyAdminV2Data;
+    if (D && D.isAcceptancePreview()) {
+      var acc = document.createElement('div');
+      acc.className = 'acc-banner'; acc.id = 'acc-banner'; acc.setAttribute('role', 'status');
+      acc.innerHTML = '<span class="acc-dot" aria-hidden="true"></span>' + t('acc.banner');
+      gn.insertAdjacentElement('afterend', acc);
+    }
 
     var extra = document.createElement('div');
     extra.innerHTML =
@@ -283,7 +296,7 @@
   function fmtDate(d) { try { return new Date(d).toLocaleDateString(LANG === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } }
 
   window.QraivyAdminV2 = {
-    lang: LANG, t: t, ic: ic, esc: esc, fmt: fmt, fmtDate: fmtDate, routes: R, pushUrl: pushUrl, pageUrl: pageUrl, publicUrl: publicUrl,
+    lang: LANG, t: t, ic: ic, esc: esc, fmt: fmt, fmtDate: fmtDate, routes: R, pushUrl: pushUrl, pageUrl: pageUrl, previewUrl: previewUrl,
     render: render, ready: ready, setPlan: setPlan, setSetupProgress: setSetupProgress
   };
 })();

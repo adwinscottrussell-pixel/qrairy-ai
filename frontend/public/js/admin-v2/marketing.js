@@ -1,6 +1,7 @@
 /* QRAIVY Admin V2 — Marketing hub (AV2-1B, owner-approved).
  * Customer goals (Anbieten / Binden / Erreichen) over the separate existing modules.
- * Status lines only from real records; Wallet and Campaigns show no status (no distinct source). */
+ * Status lines only from real records (AV2-2.1: loyalty from the read-only stamp settings, Wallet from the
+ * saved Wallet banner, temporary rule). Campaigns shows no status (no distinct source). */
 (function () {
   var A = window.QraivyAdminV2, D = window.QraivyAdminV2Data, R = A.routes;
   var P = window.ADMIN_V2_PAGE_T = window.ADMIN_V2_PAGE_T || { de: {}, en: {} };
@@ -12,7 +13,7 @@
     offN1: '1 veröffentlichtes Angebot', offN: '{n} veröffentlichte Angebote', off0: 'Noch kein Angebot veröffentlicht',
     loyT: 'Kunden belohnen', loyP: 'Eine digitale Stempelkarte: Wer oft kommt, bekommt eine Belohnung.', loyA: 'Programm einrichten', manage: 'Verwalten',
     loyN1: '1 Programm aktiv', loyN: '{n} Programme aktiv', loy0: 'Noch kein Treueprogramm aktiv',
-    walT: 'Wallet verwalten', walP: 'Ihre Karte im Apple- oder Google-Wallet Ihrer Kunden, immer dabei.', walA: 'Wallet öffnen',
+    walT: 'Wallet verwalten', walP: 'Ihre Karte im Apple- oder Google-Wallet Ihrer Kunden, immer dabei.', walA: 'Wallet öffnen', walOk: 'Wallet-Banner gespeichert', walUnk: 'Status wird noch nicht erfasst',
     pushT: 'Neuigkeit senden', pushP: 'Eine Push-Nachricht an die Kunden einer Ihrer Seiten.', pushA: 'Push öffnen', pushPage: 'Seite für die Push-Nachricht',
     pushLast: 'Zuletzt gesendet am {date}', push0: 'Noch keine Nachricht gesendet', pushNoPage: 'Erstellen Sie zuerst eine Seite.',
     campT: 'Kampagne erstellen', campP: 'Eine KI-unterstützte Kampagne, versendet als Push-Nachricht.', campA: 'Kampagnen öffnen',
@@ -26,7 +27,7 @@
     offN1: '1 published offer', offN: '{n} published offers', off0: 'No offer published yet',
     loyT: 'Reward customers', loyP: 'A digital stamp card: customers who come often earn a reward.', loyA: 'Set up a program', manage: 'Manage',
     loyN1: '1 program active', loyN: '{n} programs active', loy0: 'No loyalty program active yet',
-    walT: 'Manage Wallet', walP: 'Your card in your customers’ Apple or Google Wallet, always with them.', walA: 'Open Wallet',
+    walT: 'Manage Wallet', walP: 'Your card in your customers’ Apple or Google Wallet, always with them.', walA: 'Open Wallet', walOk: 'Wallet banner saved', walUnk: 'Status not tracked yet',
     pushT: 'Send an update', pushP: 'A push notification to the customers of one of your pages.', pushA: 'Open Push', pushPage: 'Page for the push notification',
     pushLast: 'Last sent {date}', push0: 'No message sent yet', pushNoPage: 'Create a page first.',
     campT: 'Create a campaign', campP: 'An AI-assisted campaign, delivered as a push notification.', campA: 'Open Campaigns',
@@ -48,7 +49,10 @@
   function paint(d) {
     var pages = d.dashboard ? D.pagesOf(d.dashboard) : [];
     var offStatus = d.deals ? (function () { var n = d.deals.filter(function (x) { return x.status === 'published'; }).length; return status(n === 0 ? t('off0') : (n === 1 ? t('offN1') : t('offN', { n: n })), n > 0); })() : (d.loaded ? status(t('unavailable'), false) : '');
-    var loyStatus = d.programs ? (function () { var n = d.programs.filter(function (x) { return x.loyaltyEnabled === true; }).length; return status(n === 0 ? t('loy0') : (n === 1 ? t('loyN1') : t('loyN', { n: n })), n > 0); })() : (d.loaded ? status(t('unavailable'), false) : '');
+    var loyN = D.loyaltyEnabledCount(d.stamps);
+    var loyStatus = loyN !== null && (loyN > 0 || !(d.stamps.failed || d.stamps.truncated)) ? status(loyN === 0 ? t('loy0') : (loyN === 1 ? t('loyN1') : t('loyN', { n: loyN })), loyN > 0) : (d.loaded && pages.length ? status(t('unavailable'), false) : '');
+    var walState = D.walletConfigured(d.pageRecords);
+    var walStatus = !d.loaded || !pages.length ? '' : (walState === true ? status(t('walOk'), true) : status(t('walUnk'), false));
     var pushStatus = '';
     if (d.push) {
       var last = null;
@@ -67,7 +71,7 @@
         col(t('g1'), t('g1s'), gcard({ icon: 'offers', mod: 'offers', title: t('offT'), desc: t('offP'), status: offStatus, acts: '<a class="btn btn-primary" href="' + R.offers + '">' + t('offA') + '</a>' })) +
         col(t('g2'), t('g2s'),
           gcard({ icon: 'loyalty', mod: 'loyalty', title: t('loyT'), desc: t('loyP'), status: loyStatus, acts: '<a class="btn btn-primary" href="' + R.loyaltySetup + '">' + t('loyA') + '</a><a class="btn btn-ghost" href="' + R.loyalty + '">' + t('manage') + '</a>' }) +
-          gcard({ icon: 'wallet', mod: 'wallet', title: t('walT'), desc: t('walP'), acts: '<a class="btn btn-primary" href="' + R.wallet + '">' + t('walA') + '</a>' })) +
+          gcard({ icon: 'wallet', mod: 'wallet', title: t('walT'), desc: t('walP'), status: walStatus, acts: '<a class="btn btn-primary" href="' + R.wallet + '">' + t('walA') + '</a>' })) +
         col(t('g3'), t('g3s'),
           gcard({ id: 'push', icon: 'push', mod: 'push', title: t('pushT'), desc: t('pushP'), status: pushStatus, acts: pushActs }) +
           gcard({ icon: 'campaigns', mod: 'campaigns', title: t('campT'), desc: t('campP'), acts: '<a class="btn btn-primary" href="' + R.campaigns + '">' + t('campA') + '</a>' })) +
@@ -89,10 +93,10 @@
       D.loadDashboard(tok).then(function (dash) {
         if (dash) A.setPlan(dash.planInfo);
         var pages = dash ? D.pagesOf(dash) : [];
-        Promise.all([D.loadDeals(tok), D.loadPrograms(tok), pages.length ? D.loadPushHistory(tok, pages) : Promise.resolve(null)]).then(function (r) {
-          paint({ loaded: true, dashboard: dash, deals: r[0], programs: r[1], push: r[2] });
+        D.loadSetupSources(tok, dash).then(function (src) {
+          paint({ loaded: true, dashboard: dash, deals: src.deals, stamps: src.stamps, pageRecords: src.pageRecords, push: src.pushHistory });
           if (pages.length) {
-            var state = D.deriveSetup({ dashboard: dash, deals: r[0], programs: r[1], pushHistory: r[2] });
+            var state = D.deriveSetup(src);
             var p = D.progress(state);
             A.setSetupProgress({ done: p.done, total: p.total, complete: p.complete, started: true });
           }

@@ -59,7 +59,7 @@
   function statusOf(state, k, failed) {
     if (state[k] === true) return 'ready';
     if (state[k] === false) return 'todo';
-    return D.UNRESOLVED[k] ? 'unknown' : (failed ? 'unavailable' : 'unknown');
+    return D.NULL_IS_UNTRACKED[k] ? 'unknown' : (failed ? 'unavailable' : 'unknown');
   }
 
   function chip(k, state, small) {

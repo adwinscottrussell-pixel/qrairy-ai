@@ -57,3 +57,27 @@
   - "Später" shrinks the card to one line on Home; it never removes setup.
   - Setup can also be resumed from Menu → Main areas → QRAIVY setup, and is not an Account setting.
 - **One setup journey:** this replaces the earlier AV2-1B setup checklist.
+
+## AV2-2.1: read-only data sources and acceptance preview (owner-approved 2026-12-18)
+
+- **Read-only guard.** All Admin V2 requests go through `guardedFetch` (`js/admin-v2/data.js`).
+  - Only `GET` is allowed, and only to these endpoints:
+
+    | Base | Endpoint |
+    |---|---|
+    | API | `/dashboard` |
+    | API | `/deals` |
+    | API | `/lp/stamp/settings/:slug` |
+    | API | `/api/lp/:slug` |
+    | Push | `/lp/push/:slug/history` |
+
+  - Everything else is refused in the browser before it is sent.
+  - Existing production modules are not affected.
+- **Loyalty.** Read from the owner-only, read-only `GET /lp/stamp/settings/:slug` (`StampSettings.enabled`), never from `GET /loyalty/programs`. That endpoint creates stamp tokens (LOYALTY-READ-01, open).
+- **Wallet: temporary completion rule.** A saved Wallet banner (`sections.walletHero.url`, read with the owner-only `GET /api/lp/:slug`) means "Wallet configured ✓". Without a banner, Wallet shows "Status wird noch nicht erfasst" / "Status not tracked yet". It never shows "not configured" and never counts. Replace this rule once Wallet Studio is properly integrated.
+- **Campaigns.** Not tracked; it uses the same records as Push. No schema change in AV2.
+- **Setup counter.** Only `true` counts. Unknown is neither progress nor failure.
+- **View / Ansehen.** Opens the existing in-app preview (`smart-qr-detail.html`), never the public page. No public page-view analytics come from Admin V2.
+- **Acceptance banner.** "Abnahme-Vorschau · nur lesend" / "Acceptance preview · read only".
+  - Shown on `admin-preview.qraivy.com`, or with `?av2acceptance=1`.
+  - Neutral grey, below the top bar: informational, not an action, so neither orange nor green.

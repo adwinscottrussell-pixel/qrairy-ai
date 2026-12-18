@@ -10,7 +10,7 @@
   function add(l, o) { P[l] = P[l] || {}; Object.keys(o).forEach(function (k) { P[l][k] = o[k]; }); }
   add('de', {
     s1ey: 'Schritt 1 abgeschlossen', s1h: 'Ihre erste QRAIVY-Seite ist bereit.', viewPage: 'Seite ansehen',
-    readyEy: 'Eingerichtet', 'ready.loyalty': 'Ihr Treueprogramm ist bereit.', 'ready.offers': 'Ihr Angebot ist bereit.', 'ready.push': 'Ihre erste Push-Nachricht ist gesendet.',
+    readyEy: 'Eingerichtet', 'ready.loyalty': 'Ihr Treueprogramm ist bereit.', 'ready.offers': 'Ihr Angebot ist bereit.', 'ready.push': 'Ihre erste Push-Nachricht ist gesendet.', 'ready.wallet': 'Ihre Wallet-Karte ist eingerichtet.',
     qh: 'Was möchten Sie als Nächstes hinzufügen?', qs: 'Sie entscheiden die Reihenfolge: Wählen Sie, was für Ihr Geschäft zuerst zählt. Jedes Werkzeug finden Sie später auch im Menü.',
     head: 'Ihre QRAIVY-Einrichtung', lat: 'Später weitermachen? Ihr Fortschritt bleibt erhalten; auf der Startseite können Sie jederzeit fortsetzen.', dash: 'Zur Startseite',
     noPage: 'Die Einrichtung beginnt nach Ihrer ersten Seite.', noPageP: 'Erstellen Sie zuerst Ihre erste QRAIVY-Seite. Danach können Sie hier Treueprogramm, Angebote, Wallet, Push und Kampagnen hinzufügen.', noPageA: 'Erste Seite erstellen',
@@ -18,7 +18,7 @@
   });
   add('en', {
     s1ey: 'Step 1 complete', s1h: 'Your first QRAIVY page is ready.', viewPage: 'View page',
-    readyEy: 'Set up', 'ready.loyalty': 'Loyalty is ready.', 'ready.offers': 'Your offer is ready.', 'ready.push': 'Your first push notification has been sent.',
+    readyEy: 'Set up', 'ready.loyalty': 'Loyalty is ready.', 'ready.offers': 'Your offer is ready.', 'ready.push': 'Your first push notification has been sent.', 'ready.wallet': 'Your Wallet card is set up.',
     qh: 'What would you like to add next?', qs: 'You choose the order: pick what matters most to your business. You can also find every tool in the Menu later.',
     head: 'Your QRAIVY setup', lat: 'Continue later? Your progress is kept; you can resume from Home at any time.', dash: 'Go to Home',
     noPage: 'Setup starts after your first page.', noPageP: 'Create your first QRAIVY page first. Afterwards you can add Loyalty, Offers, Wallet, Push and Campaigns here.', noPageA: 'Create first page',
@@ -40,7 +40,7 @@
       var p = pages[0];
       return '<section class="success" role="status"><span class="big">' + ic('check') + '</span><div class="grow"><div class="eyebrow">' + t('s1ey') + '</div><h1>' + t('s1h') + '</h1>' +
         (p ? '<p>' + esc(p.businessName || p.slug) + '</p>' : '') + '</div>' +
-        (p ? '<a class="btn btn-secondary" href="' + A.publicUrl(p.slug) + '" target="_blank" rel="noopener">' + ic('eye', 'sm') + t('viewPage') + '</a>' : '') + '</section>';
+        (p ? '<a class="btn btn-secondary" href="' + A.previewUrl(p.slug) + '">' + ic('eye', 'sm') + t('viewPage') + '</a>' : '') + '</section>';
     }
     return '<div class="setup-head"><h1>' + t('head') + '</h1></div>';
   }

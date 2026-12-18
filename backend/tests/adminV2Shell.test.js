@@ -20,9 +20,8 @@ const read = (f) => fs.readFileSync(path.join(PUB, f), 'utf8').replace(/\r\n/g, 
 const D = require(path.join(PUB, 'js', 'admin-v2', 'data.js'));
 
 let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('  FAIL ' + name + '\n       ' + e.message); process.exitCode = 1; }
-}
+const queue = [];
+function test(name, fn) { queue.push([name, fn]); }   // run in order, async-aware (see end of file)
 
 const PAGES_HTML = ['admin-v2/index.html', 'admin-v2/marketing.html', 'admin-v2/setup.html'];
 const JS = ['data.js', 'shell.js', 'guided.js', 'home.js', 'marketing.js', 'setup.js'].map((f) => 'js/admin-v2/' + f);
@@ -35,10 +34,24 @@ test('page is complete only with an owned LandingPage', () => {
   assert.equal(D.deriveSetup({ dashboard: { dashboard: [lp('a')] } }).page, true);
   assert.equal(D.deriveSetup({ dashboard: null }).page, null);
 });
-test('loyalty needs an enabled program (a page alone lists a paused program)', () => {
-  assert.equal(D.deriveSetup({ programs: [{ loyaltyEnabled: false, hasLoyaltyConfig: true }] }).loyalty, false);
-  assert.equal(D.deriveSetup({ programs: [{ loyaltyEnabled: true }] }).loyalty, true);
-  assert.equal(D.deriveSetup({ programs: null }).loyalty, null);
+test('loyalty (AV2-2.1): an owned page with StampSettings.enabled; unknown never counts', () => {
+  assert.equal(D.deriveSetup({ stamps: { bySlug: { a: null, b: { enabled: false } } } }).loyalty, false, 'not configured / paused');
+  assert.equal(D.deriveSetup({ stamps: { bySlug: { a: null, b: { enabled: true } } } }).loyalty, true, 'configured');
+  assert.equal(D.deriveSetup({ stamps: null }).loyalty, null, 'not loaded');
+  assert.equal(D.deriveSetup({ stamps: { bySlug: { a: null }, failed: true } }).loyalty, null, 'a failed read is unknown, not "not set up"');
+  assert.equal(D.deriveSetup({ stamps: { bySlug: { a: null }, truncated: true } }).loyalty, null);
+  assert.equal(D.deriveSetup({ stamps: { bySlug: { a: { enabled: true } }, failed: true } }).loyalty, true);
+  assert.equal(D.loyaltyEnabledCount({ bySlug: { a: { enabled: true }, b: { enabled: true }, c: { enabled: false } } }), 2);
+});
+test('wallet (AV2-2.1 temporary rule): saved Wallet banner = configured; no banner = unknown, never false', () => {
+  const rec = (url) => ({ sections: url === undefined ? {} : { walletHero: { url } } });
+  assert.equal(D.deriveSetup({ pageRecords: { bySlug: { a: rec('https://res.cloudinary.com/x/strip.png') } } }).wallet, true);
+  assert.equal(D.deriveSetup({ pageRecords: { bySlug: { a: { sections: JSON.stringify({ walletHero: { url: 'https://x/y.png' } }) } } } }).wallet, true, 'sections stored as a JSON string');
+  assert.equal(D.deriveSetup({ pageRecords: { bySlug: { a: rec(undefined), b: rec('') , c: rec('   ') } } }).wallet, null, 'no banner is unknown');
+  assert.equal(D.deriveSetup({ pageRecords: { bySlug: { a: null }, failed: true } }).wallet, null);
+  assert.equal(D.deriveSetup({ pageRecords: null }).wallet, null);
+  for (const v of [undefined, null, { bySlug: {} }, { bySlug: { a: rec(undefined) } }, { bySlug: { a: null }, failed: true }])
+    assert.notEqual(D.walletConfigured(v), false, 'wallet is never reported as not configured');
 });
 test('offers need a published deal (drafts and archived do not count)', () => {
   assert.equal(D.deriveSetup({ deals: [{ status: 'draft' }, { status: 'archived' }] }).offers, false);
@@ -51,12 +64,18 @@ test('push needs a sent PushCampaign; failures or truncation never read as "not 
   assert.equal(D.deriveSetup({ pushHistory: { bySlug: { a: [] }, truncated: true } }).push, null);
   assert.equal(D.deriveSetup({ pushHistory: { bySlug: { a: [{ id: 1 }] }, failed: true } }).push, true);
 });
-test('wallet and campaigns stay unresolved (never complete) until a reliable source exists', () => {
-  const s = D.deriveSetup({ dashboard: { dashboard: [lp('a')] }, programs: [{ loyaltyEnabled: true }], deals: [{ status: 'published' }], pushHistory: { bySlug: { a: [{}] } } });
-  assert.equal(s.wallet, null);
-  assert.equal(s.campaigns, null);
-  assert.deepEqual(D.progress(s), { done: 4, total: 6, complete: false });
-  assert.deepEqual(Object.keys(D.UNRESOLVED).sort(), ['campaigns', 'wallet']);
+test('campaigns stay unresolved; only proven states count, so 6/6 is never manufactured', () => {
+  const base = { dashboard: { dashboard: [lp('a')] }, stamps: { bySlug: { a: { enabled: true } } }, deals: [{ status: 'published' }], pushHistory: { bySlug: { a: [{}] } } };
+  const noBanner = D.deriveSetup(Object.assign({ pageRecords: { bySlug: { a: { sections: {} } } } }, base));
+  assert.equal(noBanner.wallet, null);
+  assert.equal(noBanner.campaigns, null);
+  assert.deepEqual(D.progress(noBanner), { done: 4, total: 6, complete: false });
+  const banner = D.deriveSetup(Object.assign({ pageRecords: { bySlug: { a: { sections: { walletHero: { url: 'https://x/y.png' } } } } } }, base));
+  assert.equal(banner.wallet, true);
+  assert.equal(banner.campaigns, null);
+  assert.deepEqual(D.progress(banner), { done: 5, total: 6, complete: false });
+  assert.deepEqual(D.progress({ page: true, loyalty: null, offers: false, wallet: null, push: null, campaigns: null }), { done: 1, total: 6, complete: false });
+  assert.deepEqual(Object.keys(D.UNRESOLVED), ['campaigns']);
 });
 test('newlyCompleted announces only false/absent -> true', () => {
   assert.deepEqual(D.newlyCompleted({ page: true, loyalty: false }, { page: true, loyalty: true }), ['loyalty']);
@@ -102,8 +121,84 @@ test('Admin V2 scripts only read (GET) existing endpoints, never write', () => {
     const s = read(f);
     assert.ok(!/method\s*:\s*['"](POST|PUT|PATCH|DELETE)/i.test(s), f + ' must not write');
   }
-  const d = read('js/admin-v2/data.js');
-  for (const ep of ["'/dashboard'", "'/loyalty/programs'", "'/deals'", "'/history'"]) assert.ok(d.includes(ep), ep);
+});
+
+// ---------- AV2-2.1 read-only guard ----------
+const BASES = { api: 'https://api.qraivy.com', push: 'https://www.qraivy.com' };
+const chk = (m, u) => D.checkRequest(m, u, BASES);
+test('read-only allowlist is exactly the five approved GET endpoints', () => {
+  assert.deepEqual(D.ALLOWLIST.map((e) => e.base + ' ' + e.path), [
+    'api /dashboard', 'api /deals', 'api /lp/stamp/settings/:slug', 'api /api/lp/:slug', 'push /lp/push/:slug/history']);
+});
+test('guard allows the approved GETs', () => {
+  for (const u of ['https://api.qraivy.com/dashboard', 'https://api.qraivy.com/deals', 'https://api.qraivy.com/lp/stamp/settings/cafe-x1',
+    'https://api.qraivy.com/api/lp/cafe-x1', 'https://www.qraivy.com/lp/push/cafe-x1/history']) assert.equal(chk('GET', u), null, u);
+});
+test('guard refuses POST, PUT, PATCH, DELETE even on allowlisted paths', () => {
+  for (const m of ['POST', 'PUT', 'PATCH', 'DELETE', 'post', 'HEAD', 'OPTIONS'])
+    for (const u of ['https://api.qraivy.com/dashboard', 'https://api.qraivy.com/lp/stamp/settings/a', 'https://www.qraivy.com/lp/push/a/history'])
+      assert.ok(chk(m, u), m + ' ' + u + ' must be refused');
+});
+test('guard refuses every GET not on the allowlist (incl. /loyalty/programs)', () => {
+  for (const u of [
+    'https://api.qraivy.com/loyalty/programs', 'https://api.qraivy.com/loyalty/programs?_=1', 'https://api.qraivy.com/loyalty/programs/x',
+    'https://api.qraivy.com/lp/push/a/history',               // push history only on the push base
+    'https://www.qraivy.com/dashboard',                         // dashboard only on the api base
+    'https://api.qraivy.com/dashboard/extra', 'https://api.qraivy.com/deals/1', 'https://api.qraivy.com/deals?status=published',
+    'https://api.qraivy.com/lp/a', 'https://api.qraivy.com/lp/a?preview=1', 'https://www.qraivy.com/lp/welcome/a',
+    'https://api.qraivy.com/lp/stamp/settings/a/b', 'https://api.qraivy.com/lp/stamp/token/a', 'https://api.qraivy.com/api/lp',
+    'https://api.qraivy.com/api/lp/a/b', 'https://www.qraivy.com/lp/push/a/count', 'https://api.qraivy.com/customers/summary',
+    'https://evil.example/dashboard', 'http://api.qraivy.com/dashboard', 'https://api.qraivy.com.evil.example/dashboard', 'not a url'
+  ]) assert.ok(chk('GET', u), u + ' must be refused');
+});
+test('guardedFetch rejects before any network call and records the attempt', async () => {
+  const g = globalThis; const calls = [];
+  g.fetch = (u, o) => { calls.push([u, o && o.method]); return Promise.resolve({ ok: true, json: () => ({}) }); };
+  g.__ADMIN_V2_BLOCKED = [];
+  await assert.rejects(D.guardedFetch('https://api.qraivy.com/loyalty/programs'), /read-only guard/);
+  await assert.rejects(D.guardedFetch('https://api.qraivy.com/dashboard', { method: 'POST' }), /read-only guard/);
+  assert.equal(calls.length, 0, 'nothing was sent');
+  assert.equal(g.__ADMIN_V2_BLOCKED.length, 2);
+  await D.guardedFetch('https://api.qraivy.com/dashboard', { method: 'GET', headers: { Authorization: 'Bearer t' } });
+  assert.deepEqual(calls, [['https://api.qraivy.com/dashboard', 'GET']]);
+  delete g.fetch; delete g.__ADMIN_V2_BLOCKED;
+});
+test('loaders call only allowlisted GETs (no /loyalty/programs); per-page reads use the slug list', async () => {
+  const g = globalThis; const calls = [];
+  g.fetch = (u, o) => { calls.push([o.method, u]); const body = /\/dashboard$/.test(u) ? { dashboard: [lp('cafe-1'), lp('cafe-2')] } : /\/deals$/.test(u) ? { deals: [] } : /history$/.test(u) ? { campaigns: [] } : /stamp\/settings/.test(u) ? { settings: { enabled: /cafe-2/.test(u) } } : { sections: '{}' }; return Promise.resolve({ ok: true, json: () => Promise.resolve(body) }); };
+  const src = await D.loadSetupSources('tok');
+  assert.ok(calls.length === 1 + 1 + 3 * 2, 'dashboard, deals, 3 reads per page: ' + calls.length);
+  for (const [m, u] of calls) { assert.equal(m, 'GET'); assert.equal(chk('GET', u), null, u); assert.ok(!/loyalty/.test(u), u); }
+  const st = D.deriveSetup(src);
+  assert.equal(st.loyalty, true); assert.equal(st.wallet, null); assert.equal(st.push, false); assert.equal(st.offers, false);
+  delete g.fetch;
+});
+test('no Admin V2 script calls fetch directly, mentions /loyalty/programs as a request, or writes', () => {
+  for (const f of JS) {
+    const s = read(f);
+    const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.ok(!/loyalty\/programs/.test(code), f + ' must not request /loyalty/programs');
+    if (!f.endsWith('data.js')) assert.ok(!/\bfetch\s*\(/.test(code), f + ' must use the data layer');
+    assert.ok(!/XMLHttpRequest|sendBeacon/.test(code), f);
+  }
+  const d = read('js/admin-v2/data.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal((d.match(/root\.fetch\(/g) || []).length, 1, 'exactly one fetch call, inside guardedFetch');
+  assert.ok(/function guardedFetch[\s\S]*?checkRequest\([\s\S]*?root\.fetch\(url, \{ method: 'GET'/.test(d), 'guard runs before the only fetch, which is forced to GET');
+});
+test('View / Ansehen opens the in-app preview, never the public page', () => {
+  for (const f of JS) assert.ok(!/lp\/welcome|publicUrl|target="_blank"/.test(read(f)), f);
+  assert.ok(read('js/admin-v2/shell.js').includes("function previewUrl(slug) { return '/smart-qr-detail.html?slug='"));
+  assert.ok(read('js/admin-v2/home.js').includes('A.previewUrl(p.slug)'));
+  assert.ok(read('js/admin-v2/setup.js').includes('A.previewUrl(p.slug)'));
+});
+test('acceptance banner: admin-preview host or ?av2acceptance=1, DE/EN text', () => {
+  assert.equal(D.isAcceptancePreview({ hostname: 'admin-preview.qraivy.com', search: '' }), true);
+  assert.equal(D.isAcceptancePreview({ hostname: 'www.qraivy.com', search: '' }), false);
+  assert.equal(D.isAcceptancePreview({ hostname: 'localhost', search: '?av2acceptance=1' }), true);
+  assert.equal(D.isAcceptancePreview({ hostname: 'localhost', search: '?av2acceptance=10' }), false);
+  const s = read('js/admin-v2/shell.js');
+  assert.ok(s.includes("'acc.banner': 'Abnahme-Vorschau · nur lesend'") && s.includes("'acc.banner': 'Acceptance preview · read only'"));
+  assert.ok(/\.acc-banner \{/.test(read('css/admin-v2.css')));
 });
 test('local destinations exist', () => {
   const s = read('js/admin-v2/shell.js');
@@ -168,4 +263,9 @@ test('"Later" never hides setup permanently and is not an Account setting', () =
   assert.ok(s.includes("'<div class=\"setup-slot\">' + setupLink(active)"), 'Menu main group carries the setup entry');
 });
 
-console.log('\n' + passed + ' passed');
+(async () => {
+  for (const [name, fn] of queue) {
+    try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('  FAIL ' + name + '\n       ' + e.message); process.exitCode = 1; }
+  }
+  console.log('\n' + passed + ' passed');
+})();

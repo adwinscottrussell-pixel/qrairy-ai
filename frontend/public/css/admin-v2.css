@@ -298,3 +298,7 @@ svg.i.lg { width: 20px; height: 20px; }
   .guide-card .grow { flex: 1 1 calc(100% - 66px); }
   .guide-card .btn-guide { flex: 1 1 auto; }
 }
+
+/* AV2-2.1 acceptance-preview notice: visible but quiet (informational, not an action: no orange, no green). */
+.acc-banner { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 16px; background: #141414; border-bottom: 1px solid #1F1F1F; color: #A1A1AA; font: 500 12px/1.4 "DM Mono", ui-monospace, monospace; letter-spacing: .02em; text-align: center; }
+.acc-banner .acc-dot { width: 7px; height: 7px; border-radius: 50%; background: #f0f4f8; opacity: .7; flex: none; }

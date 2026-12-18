@@ -49,7 +49,7 @@
     return '<section class="card cont-xl">' + thumb() + '<div class="cont-body"><div class="eyebrow">' + t('newest') + '</div><h3>' + esc(nameOf(p)) + '</h3>' +
       '<div class="meta"><span>' + t('created', { date: A.fmtDate(p.createdAt) }) + '</span><span>·</span><span>' + t('visits', { n: A.fmt(p.totalVisits) }) + '</span></div>' +
       '<div class="cont-actions"><a class="btn btn-primary" href="' + A.pageUrl(p.slug) + '">' + t('edit') + ic('arrow', 'sm') + '</a>' +
-      '<a class="btn btn-secondary" href="' + A.publicUrl(p.slug) + '" target="_blank" rel="noopener">' + ic('eye', 'sm') + t('open') + '</a></div></div></section>';
+      '<a class="btn btn-secondary" href="' + A.previewUrl(p.slug) + '">' + ic('eye', 'sm') + t('open') + '</a></div></div></section>';
   }
 
   function actions() {
