@@ -1,0 +1,59 @@
+# Design MD addendum — Admin V2 (AV2-1B / AV2-1C / AV2-2)
+
+**Status:** owner-approved direction 2026-12-18; to be merged into the authoritative `docs/QRAIVY_DESIGN_SYSTEM.md` (branch `preview/studio-app-e1`) as the next version entry. The authoritative file is not on this branch, and its worktree currently has unrelated uncommitted edits, so this addendum carries the decisions in the meantime.
+
+## 1. Admin V2 navigation (supersedes the NAV-01 Rev2 eight-module list for the business Admin)
+
+- Row ①: **Start · Seiten · Marketing · Kunden · Analytics | Menü** (EN Home · Pages · Marketing · Customers · Analytics | Menu). The Rev2 look is unchanged: 56 px, `#101012`, active `#171719` fill with a 1 px `#FF5B2A` border, 44 px hit areas.
+- Wallet, Loyalty, Offers (Deals), Push and Campaigns are not primary items. They remain separate modules, reached through the **Marketing** hub and **Menu → Marketing**.
+- **Menu:** a full-width panel below Row ① (desktop, from 1024 px). Below that it is a drawer, one column. Groups:
+  - Main areas (plus "QRAIVY setup" while setup is incomplete);
+  - Marketing;
+  - Tools (QR tools, AI Print Designer, Academy);
+  - Account (Settings, Billing & Plans, Language, Support).
+- **Unreleased modules** (Communications, AI Marketing, Integrations, Multi-location) are **not shown** to customers until they are ready.
+- **Phone bottom bar (< 768 px):** Start · Seiten · Marketing · Kunden · Mehr. Analytics and everything else are under "Mehr". It is safe-area aware.
+- **Customer labels:** "Angebote / Offers" (module still Deals internally), "Push-Nachrichten / Push notifications".
+- **Content width** 1180 px. The Admin is **dark only** for now; no Appearance control is shown until a light Admin exists.
+- The Studio V3 GlobalNav (NAV-A) is unchanged by this addendum; aligning it is a separate, approved-later step.
+
+## 2. Home
+
+- Three questions:
+  1. What is happening (KPIs with real sources only: Customers, Page views, QR scans);
+  2. Up next (newest page, prominent);
+  3. What would you like to do (4 actions).
+- After those come Your pages.
+- No Activity feed and no Wallet / Engagement numbers until a reliable source exists.
+
+## 3. Narrow exception: green for guided setup (AV2-1C)
+
+**Green = QRAIVY guides me.** Orange = I choose and operate QRAIVY.
+
+- Tokens:
+  - `--qr-guide: #22c55e` (the QDS success colour);
+  - `--qr-guide-hover: #16a34a`;
+  - tint `rgba(34,197,94,.09)`;
+  - line `rgba(34,197,94,.45)`.
+  - Text on green is near-black `#0a0a0a`: contrast 8.69:1, hover 6.01:1.
+- **Allowed only for:**
+  - guided setup buttons;
+  - "Continue setup";
+  - setup success messages;
+  - setup completion / check states.
+- **Not allowed for** ordinary module buttons, navigation, links, save / create / send actions. Those stay orange (`#ff5a1f` / hover `#ff7a45`; active navigation `#FF5B2A`).
+- Completed setup features show "✓ Ready / Bereit" with a neutral **Manage / Verwalten** button, never the green action.
+- Completion is never colour-only: there is always a check icon plus text.
+
+## 4. Guided setup rules
+
+- **Starts after the first page:** the guided setup begins only once the customer has a real first page. Onboarding, template selection and Studio V3 are unchanged.
+- **Order and completion:**
+  - the customer chooses the order;
+  - each card opens the existing module setup;
+  - completion comes only from real records;
+  - "Status not tracked yet" appears where no reliable source exists (Wallet, Campaigns).
+- **Returning customer:** Home shows "Ihre QRAIVY-Einrichtung · {n} von 6 Schritten abgeschlossen" with green "Einrichtung fortsetzen →" and a quiet "Später".
+  - "Später" shrinks the card to one line on Home; it never removes setup.
+  - Setup can also be resumed from Menu → Main areas → QRAIVY setup, and is not an Account setting.
+- **One setup journey:** this replaces the earlier AV2-1B setup checklist.
