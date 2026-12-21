@@ -221,6 +221,13 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
   const { isWave1aFile } = require('./helpers/wave1aFiles');
   // Admin V2 shared shell AV2-2 (additive only, tests/helpers/adminV2Files.js) came after Wave 1a.
   const { isAdminV2File } = require('./helpers/adminV2Files');
+  // Project documentation added on this preview branch only (c0c9f2d, 9099dd2): exactly these two files,
+  // exactly as committed there. Any later edit to them fails here.
+  for (const doc of ['CLAUDE.md', 'PROJECT_BOUNDARIES.md']) {
+    const lf = (t) => t.replace(/\r\n/g, '\n');
+    assert.equal(lf(fs.readFileSync(path.join(ROOT, doc), 'utf8')), lf(execFileSync('git', ['show', '9099dd2:' + doc], { cwd: ROOT, encoding: 'utf8' })), doc + ': as in 9099dd2');
+    allowed.push(doc);
+  }
   for (const f of changed) assert.ok(allowed.includes(f) || PHASE0_FILES.includes(f) || isWave1aFile(f) || isAdminV2File(f), 'unexpected change: ' + f);
   // each Admin page gained exactly the one sidebar line (smart-qr-detail.html: after undoing
   // exactly the Phase 0 edit, tests/helpers/phase0Revert.js)
