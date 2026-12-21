@@ -99,6 +99,13 @@ test('shared navigation: Marketing current, return link, no old sidebar; the pag
   assert.ok(order.every((n, i) => n !== -1 && (i === 0 || n > order[i - 1])));
   assert.ok(page.includes("history.replaceState(null, '', '?slug='+encodeURIComponent(this.value))"));
 });
+test('small visual fixes: 44px to tap on phones and tablets, equal paired buttons, space below the name, an Apple mark every device shows', () => {
+  assert.ok(!/F8FF|\uF8FF/i.test(page) && page.includes('<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"'));
+  const phone = page.match(/@media\(max-width:768px\)\{(\.wps-btn[^}]*)\{min-height:44px\}/);
+  for (const x of ['.wps-btn', '.wps-link', '.wps-picker select', '.wce-input', '.wce-color-input', '#wps-retry']) assert.ok(phone && phone[1].includes(x), x);
+  assert.equal((page.match(/<div class="wce-buttons"/g) || []).length, 3);
+  assert.ok(page.includes('#apw-loyalty-block>.apw-reward-label'));
+});
 test('all texts exist in both languages', () => {
   const t = vm.runInNewContext('(' + page.match(/var WPS_T = (\{[\s\S]*?\n  \});/)[1] + ')');
   assert.deepEqual(Object.keys(t.en).sort(), Object.keys(t.de).sort());

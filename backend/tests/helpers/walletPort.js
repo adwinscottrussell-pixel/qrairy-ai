@@ -87,5 +87,24 @@ function navigation(before) {
   return e.done();
 }
 
-const walletPage = (before) => navigation(isolation(before));
-module.exports = { WALLET_BASE, isolation, navigation, walletPage };
+// ---------- 3. small visual fixes (owner-approved list C) ----------
+const APPLE_MARK = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.9zM14.1 5.8c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.5 2.8-1.3z"/></svg>';
+function visualFixes(before) {
+  const e = editor(before);
+  // the Apple sign was a letter only Apple devices have (an empty box elsewhere)
+  e.once('&#xF8FF; Apple Wallet', APPLE_MARK + ' Apple Wallet');
+  // name and "Reward" / "Category" no longer touch; a banner between them keeps its own 10px
+  e.once('    .apw-reward{font-size:1rem;font-weight:600}\n', '    .apw-reward{font-size:1rem;font-weight:600}\n    #apw-loyalty-block>.apw-reward-label,#apw-hero[style*="display:none"]+.apw-reward-label,#apw-hero[style*="display: none"]+.apw-reward-label{margin-top:10px}\n');
+  // buttons side by side: same height
+  e.once('    .wps-btn.primary{', '    .wce-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}\n    .wce-buttons .wps-btn{width:auto;min-height:40px;padding:9px 18px;margin-bottom:0}\n    .wps-btn.primary{');
+  for (const id of ['wce-logo-upload', 'wce-hero-upload']) e.once('<div style="display:flex;gap:10px;margin-top:8px;">\n          <button id="' + id + '" class="wps-btn" style="width:auto;padding:9px 18px;">', '<div class="wce-buttons">\n          <button id="' + id + '" class="wps-btn">');
+  for (const id of ['wce-logo-remove', 'wce-hero-remove']) e.once('<button id="' + id + '" class="wps-btn" style="width:auto;padding:9px 18px;display:none;">', '<button id="' + id + '" class="wps-btn" style="display:none;">');
+  e.once('<div style="display:flex;gap:10px;margin-top:14px;">\n          <button id="wce-save" class="wps-btn primary" style="width:auto;padding:9px 18px;"', '<div class="wce-buttons" style="margin-top:14px;">\n          <button id="wce-save" class="wps-btn primary"');
+  e.once('<button id="wce-cancel" class="wps-btn" style="width:auto;padding:9px 18px;"', '<button id="wce-cancel" class="wps-btn"');
+  // phones and tablets: everything to tap is at least 44px high
+  e.once('  </style>\n', '    @media(max-width:768px){.wps-btn,.wce-buttons .wps-btn,.wps-link,.wps-picker select,.wce-input,.wce-color-input,#wps-retry{min-height:44px}.wce-color-input{width:64px;height:44px}#wps-empty a,#wps-auth-error a,.wps-blocked a{display:inline-flex;align-items:center;min-height:44px}}\n  </style>\n');
+  return e.done();
+}
+
+const walletPage = (before) => visualFixes(navigation(isolation(before)));
+module.exports = { WALLET_BASE, isolation, navigation, visualFixes, walletPage };
