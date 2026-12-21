@@ -39,6 +39,20 @@ function loyaltyScript(dash) {
   e.once('_lyEsc(p.nfcUrl || "—") + "</div>";', '(LY_LINKS_LIVE ? _lyEsc(p.nfcUrl || "—") : "<span class=\\"ly-note\\">" + _lyT("loy_preview_links") + "</span>") + "</div>";');
   e.once('    h +=       "<button id=\\"ly-copybtn-', '    if (LY_LINKS_LIVE) h += "<button id=\\"ly-copybtn-');
   e.once('    if (p.redeemUrl) {\n', '    if (LY_LINKS_LIVE && p.redeemUrl) {\n');
+  // Texts that were English in both languages (English wording unchanged).
+  e.once("alert('PIN must be at least 4 digits.');", "alert(_lyT('loy_pin_short'));");
+  e.once("alert(d.error || 'Failed to save PIN');", "alert((window.QRAIVY_LANGUAGE !== 'de' && d.error) || _lyT('loy_pin_failed'));");
+  e.once("} catch(e) { alert('Error: ' + e.message); }", "} catch(e) { alert(window.QRAIVY_LANGUAGE === 'de' ? _lyT('loy_pin_failed') : 'Error: ' + e.message); }");
+  e.once('btn.textContent = "✓ Copied!";', 'btn.textContent = _lyT("loy_copied");');
+  e.once("<span data-i18n='loy_customers'>👥 Customers</span>", "<span data-i18n='loy_customers'>\" + _lyT(\"loy_customers\") + \"</span>");
+  e.once('btn.innerHTML = "&#128101; Loading&#8230;";', 'btn.innerHTML = "&#128101; " + _lyT("loy_loading");');
+  e.once('custs.length + " customer" + (custs.length !== 1 ? "s" : "");', '_lyT(custs.length === 1 ? "loy_cust_1" : "loy_cust_n").replace("{n}", custs.length);');
+  e.once('No customers yet</div>', '" + _lyT("loy_cust_none") + "</div>');
+  e.once('&#10003; Ready</span>', '&#10003; " + _lyT("loy_ready") + "</span>');
+  e.once('.toLocaleDateString()', '.toLocaleDateString(window.QRAIVY_LANGUAGE === "de" ? "de-DE" : undefined)');
+  e.once('<th>CUSTOMER</th><th>STAMPS</th><th>DATE</th>', '<th>" + _lyT("loy_col_customer") + "</th><th>" + _lyT("loy_col_stamps") + "</th><th>" + _lyT("loy_col_date") + "</th>');
+  e.once('}).catch(function() { btn.innerHTML = "&#128101; Customers"; });', '}).catch(function() { btn.innerHTML = _lyT("loy_customers"); });');
+  e.once('} catch(e) { btn.innerHTML = "&#128101; Customers"; }', '} catch(e) { btn.innerHTML = _lyT("loy_customers"); }');
   return e.done();
 }
 
@@ -130,6 +144,8 @@ function setupPage(before) {
     "      load_failed:'Deine Seiten konnten nicht geladen werden. Bitte lade die Seite neu.', blocked:'Treueprogramme sind unter dieser Adresse nicht verfügbar. Es wurde nichts geladen oder geändert.', blocked_link:'Treueprogramm-Vorschau öffnen'\n");
   e.once("reward_ph:'Free coffee, 20% off, free dessert…'\n", "reward_ph:'Free coffee, 20% off, free dessert…',\n" +
     "      load_failed:'Your pages could not be loaded. Please reload the page.', blocked:'Loyalty is not available at this address. Nothing was loaded or changed.', blocked_link:'Open the Loyalty preview'\n");
+  // server messages are English; German shows its own text
+  e.once('err.textContent = (e && e.message) || window._LSLT.save_failed;', 'err.textContent = (window._LSLANG !== "de" && e && e.message) || window._LSLT.save_failed;');
   return e.done();
 }
 

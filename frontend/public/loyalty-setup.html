@@ -288,7 +288,7 @@
           window.location.href = "loyalty.html";
         });
       }).catch(function(e) {
-        if (err) { err.textContent = (e && e.message) || window._LSLT.save_failed; err.style.display = "block"; }
+        if (err) { err.textContent = (window._LSLANG !== "de" && e && e.message) || window._LSLT.save_failed; err.style.display = "block"; }
         if (btn) { btn.disabled = false; btn.textContent = window._LSLT.activate; }
       });
     }
