@@ -50,6 +50,8 @@ const stagingPolicy = require('./config/stagingPolicy');
 if (stagingPolicy.isStaging) {
   const { createStagingGate } = require('./middleware/stagingGate');
   const stagingPrisma = require('./utils/prismaClient');
+  // Readable answers where the gate refuses Wallet, and a note on the customer pages. Allows nothing.
+  app.use(require('./middleware/walletPreviewNotice').walletPreviewNotice);
   app.use(createStagingGate({
     allowedUserIds: stagingPolicy.policy.allowedUserIds,
     findPageOwner: (slug) => stagingPrisma.landingPage.findUnique({ where: { slug }, select: { userId: true } }),
