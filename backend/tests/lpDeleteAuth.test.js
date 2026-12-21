@@ -192,8 +192,9 @@ test('isPlatformAdmin follows requireAdmin exactly and denies on any doubt', asy
   assert.ok(mw.includes("if (meta.role !== 'admin') {"), 'requireAdmin uses the same rule');
   const svc = lf(fs.readFileSync(resolve('src', 'services', 'platformAdmin.js'), 'utf8'));
   assert.ok(svc.includes(".role === 'admin';"));
+  // (walletPreviewNotice.js: loaded only on staging servers, WALLET-E2E-01A, tests/walletPreviewNotice.test.js)
   // (stagingGate.js: loaded only on staging servers, scanner staging isolation, tests/scannerStagingIsolation.test.js)
-  assert.equal(execFileSync('git', ['diff', '4ed4287', '--name-only', '--', 'backend/src/middleware', ':(exclude)backend/src/middleware/stagingGate.js'], { cwd: path.join(__dirname, '..', '..'), encoding: 'utf8' }).trim(), '', 'sign-in middleware unchanged');
+  assert.equal(execFileSync('git', ['diff', '4ed4287', '--name-only', '--', 'backend/src/middleware', ':(exclude)backend/src/middleware/stagingGate.js', ':(exclude)backend/src/middleware/walletPreviewNotice.js'], { cwd: path.join(__dirname, '..', '..'), encoding: 'utf8' }).trim(), '', 'sign-in middleware unchanged');
 });
 
 test('after deletion the address cannot be taken over: anyone (also signed out, also the old owner) gets 409', async () => {
