@@ -144,6 +144,18 @@ test('stamp, NFC, redeem and card links and QR images: on the live site as befor
   }
 });
 
+// ---------- German ----------
+test('every text of the page exists in English and German; German shows no English leftovers', async () => {
+  const keys = (l) => { const part = js.slice(js.indexOf('    ' + l + ': {'), js.indexOf('\n    }', js.indexOf('    ' + l + ': {'))); return [...part.matchAll(/\b(loy_[a-z0-9_]+):/g)].map((m) => m[1]).sort(); };
+  assert.deepEqual(keys('de'), keys('en')); assert.ok(keys('en').length >= 38);
+  for (const [, k] of js.matchAll(/_lyT\(["'](loy_[a-z0-9_]+)["']\)/g)) assert.ok(keys('en').includes(k), k);
+  const de = (await run('www.qraivy.com', { programs: [PROGRAM], lang: 'de' })).cards().replace(/<[^>]*>/g, ' ');
+  assert.ok(!/\b(Customers?|Loading|Copied|Ready|Edit|Copy|Save|Pause|Current|Redeemed|Scan|View)\b/.test(de), de);
+  const code = js.slice(js.indexOf(PORT.BEGIN), js.indexOf(PORT.END));
+  for (const x of ['PIN must be', 'Failed to save PIN', 'Copied!', 'No customers yet', '>CUSTOMER<', 'Loading&#8230;', '&#10003; Ready']) assert.ok(!code.includes(x), 'hard-coded: ' + x);
+  assert.ok(setup.includes('(window._LSLANG !== "de" && e && e.message) || window._LSLT.save_failed'));
+});
+
 (async () => {
   let passed = 0, failed = 0;
   console.log('loyaltyPage');

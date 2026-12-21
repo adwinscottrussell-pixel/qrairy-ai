@@ -236,7 +236,7 @@ window.saveStaffPin = async function(btn) {
   var input = document.getElementById('ly-pin-' + id);
   var status = document.getElementById('ly-pin-status-' + id);
   var pin = (input && input.value || '').trim();
-  if(!pin || pin.length < 4) { alert('PIN must be at least 4 digits.'); return; }
+  if(!pin || pin.length < 4) { alert(_lyT('loy_pin_short')); return; }
   btn.disabled = true;
   try {
     var tok = await window.Clerk.session.getToken();
@@ -250,9 +250,9 @@ window.saveStaffPin = async function(btn) {
       if(status) { status.style.display='inline'; setTimeout(function(){ status.style.display='none'; }, 2500); }
       if(input) input.value = '';
     } else {
-      alert(d.error || 'Failed to save PIN');
+      alert((window.QRAIVY_LANGUAGE !== 'de' && d.error) || _lyT('loy_pin_failed'));
     }
-  } catch(e) { alert('Error: ' + e.message); }
+  } catch(e) { alert(window.QRAIVY_LANGUAGE === 'de' ? _lyT('loy_pin_failed') : 'Error: ' + e.message); }
   btn.disabled = false;
 };
 
@@ -261,7 +261,7 @@ window.copyLoyaltyUrl = function(btn) {
   if (!url) return;
   navigator.clipboard.writeText(url).then(function() {
     var orig = btn.textContent;
-    btn.textContent = "✓ Copied!";
+    btn.textContent = _lyT("loy_copied");
     btn.style.color = "#22c55e";
     btn.style.borderColor = "rgba(34,197,94,0.3)";
     setTimeout(function() { btn.textContent = orig; btn.style.color = ""; btn.style.borderColor = ""; }, 2000);
@@ -325,27 +325,27 @@ window.loadCustList = function(btn) {
   // Toggle off
   if (container.style.display !== "none") {
     container.style.display = "none";
-    btn.innerHTML = "<span data-i18n='loy_customers'>👥 Customers</span>";
+    btn.innerHTML = "<span data-i18n='loy_customers'>" + _lyT("loy_customers") + "</span>";
     return;
   }
-  btn.innerHTML = "&#128101; Loading&#8230;";
+  btn.innerHTML = "&#128101; " + _lyT("loy_loading");
   try {
     window.Clerk.session.getToken().then(function(t) {
       fetch(API_BASE + "/loyalty/programs/" + id + "/customers", {
         headers: { "Authorization": "Bearer " + t }
       }).then(function(r) { return r.json(); }).then(function(d) {
         var custs = d.customers || [];
-        btn.innerHTML = "&#128101; " + custs.length + " customer" + (custs.length !== 1 ? "s" : "");
+        btn.innerHTML = "&#128101; " + _lyT(custs.length === 1 ? "loy_cust_1" : "loy_cust_n").replace("{n}", custs.length);
         if (!custs.length) {
-          container.innerHTML = "<div class=\"state-empty\">No customers yet</div>";
+          container.innerHTML = "<div class=\"state-empty\">" + _lyT("loy_cust_none") + "</div>";
           container.style.display = "block";
           return;
         }
         var rows = "";
         custs.forEach(function(c) {
           var icon = c.hasWallet ? "&#128179;" : "&#128100;";
-          var reward = c.rewardReady ? " <span style=\"color:#22c55e;\">&#10003; Ready</span>" : "";
-          var when = c.lastStampAt ? new Date(c.lastStampAt).toLocaleDateString() : "—";
+          var reward = c.rewardReady ? " <span style=\"color:#22c55e;\">&#10003; " + _lyT("loy_ready") + "</span>" : "";
+          var when = c.lastStampAt ? new Date(c.lastStampAt).toLocaleDateString(window.QRAIVY_LANGUAGE === "de" ? "de-DE" : undefined) : "—";
           var prog = c.stampCount + "/" + c.goal;
           rows += "<tr>" +
             "<td><span style=\"font-size:.85rem;margin-right:8px;\">" + icon + "</span>" + _lyEsc(c.maskedId) + "</td>" +
@@ -355,12 +355,12 @@ window.loadCustList = function(btn) {
         });
         container.innerHTML =
           "<div class=\"data-table-wrap\"><table class=\"data-table\">" +
-          "<thead><tr><th>CUSTOMER</th><th>STAMPS</th><th>DATE</th></tr></thead>" +
+          "<thead><tr><th>" + _lyT("loy_col_customer") + "</th><th>" + _lyT("loy_col_stamps") + "</th><th>" + _lyT("loy_col_date") + "</th></tr></thead>" +
           "<tbody>" + rows + "</tbody></table></div>";
         container.style.display = "block";
-      }).catch(function() { btn.innerHTML = "&#128101; Customers"; });
+      }).catch(function() { btn.innerHTML = _lyT("loy_customers"); });
     });
-  } catch(e) { btn.innerHTML = "&#128101; Customers"; }
+  } catch(e) { btn.innerHTML = _lyT("loy_customers"); }
 };
 // ── END: Loyalty code of dashboard.html ──
 
@@ -382,6 +382,8 @@ window.loadCustList = function(btn) {
       loy_reward_ph: 'Reward name', loy_pin_label: 'Staff PIN (4-6 digits)', loy_pin_ph: 'e.g. 1234',
       loy_set_pin: 'Set PIN', loy_pin_saved: '✓ PIN saved', loy_saved: '✓ Saved',
       loy_col_customer: 'CUSTOMER', loy_col_stamps: 'STAMPS', loy_col_date: 'DATE',
+      loy_pin_short: 'PIN must be at least 4 digits.', loy_pin_failed: 'Failed to save PIN', loy_copied: '✓ Copied!',
+      loy_cust_1: '{n} customer', loy_cust_n: '{n} customers', loy_cust_none: 'No customers yet', loy_ready: 'Ready',
       loy_preview_links: 'Stamp, redeem and card links are switched off in this preview because they open the live site.',
       loy_blocked: 'Loyalty is not available at this address. Nothing was loaded or changed.',
       loy_blocked_link: 'Open the Loyalty preview'
@@ -401,6 +403,8 @@ window.loadCustList = function(btn) {
       loy_reward_ph: 'Name der Belohnung', loy_pin_label: 'Mitarbeiter-PIN (4–6 Ziffern)', loy_pin_ph: 'z. B. 1234',
       loy_set_pin: 'PIN festlegen', loy_pin_saved: '✓ PIN gespeichert', loy_saved: '✓ Gespeichert',
       loy_col_customer: 'KUNDE', loy_col_stamps: 'STEMPEL', loy_col_date: 'DATUM',
+      loy_pin_short: 'Die PIN muss mindestens 4 Ziffern haben.', loy_pin_failed: 'Die PIN konnte nicht gespeichert werden.', loy_copied: '✓ Kopiert!',
+      loy_cust_1: '{n} Kunde', loy_cust_n: '{n} Kunden', loy_cust_none: 'Noch keine Kunden', loy_ready: 'Bereit',
       loy_preview_links: 'Stempel-, Einlöse- und Karten-Links sind in dieser Vorschau ausgeschaltet, weil sie die Live-Website öffnen.',
       loy_blocked: 'Treueprogramme sind unter dieser Adresse nicht verfügbar. Es wurde nichts geladen oder geändert.',
       loy_blocked_link: 'Treueprogramm-Vorschau öffnen'
