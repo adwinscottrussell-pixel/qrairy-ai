@@ -96,7 +96,7 @@
     customers: '/dashboard.html?section=customers',
     analytics: '/analytics.html',
     offers: '/deals.html',
-    loyalty: '/dashboard.html?section=loyalty',
+    loyalty: '/loyalty.html',
     loyaltySetup: '/loyalty-setup.html',
     campaigns: '/dashboard.html?section=campaigns',
     wallet: '/wallet-pass-studio.html',
@@ -115,12 +115,16 @@
   var DEALS_PREVIEW_URL = 'https://deals-preview.qraivy.com/deals.html';
   var _acc = window.QraivyAdminV2Data && window.QraivyAdminV2Data.isAcceptancePreview();
   if (_acc) R.offers = DEALS_PREVIEW_URL;
+  // AV2-4A: Loyalty and its setup write data the same way, so they open the same isolated preview.
+  var LOYALTY_PREVIEW_URL = 'https://deals-preview.qraivy.com/loyalty.html';
+  var LOYALTY_SETUP_PREVIEW_URL = 'https://deals-preview.qraivy.com/loyalty-setup.html';
+  if (_acc) { R.loyalty = LOYALTY_PREVIEW_URL; R.loyaltySetup = LOYALTY_SETUP_PREVIEW_URL; }
   // AV2-3: the isolated Deals preview (deals-preview.qraivy.com) is a separate site that serves only the
-  // Deal Builder for the acceptance preview. There, every other destination is the Admin V2 acceptance
-  // preview; Offers, sign-in (its login returns to this site) and e-mail stay as they are. All other
+  // Deal Builder and Loyalty (AV2-4A) for the acceptance preview. There, every other destination is the Admin V2
+  // acceptance preview; Offers, Loyalty, sign-in (its login returns to this site) and e-mail stay as they are. All other
   // hosts (production, admin-preview, localhost) keep same-site links.
   var ADMIN_PREVIEW_ORIGIN = 'https://admin-preview.qraivy.com';
-  var STAY_ON_SITE = { offers: 1, login: 1, support: 1 };
+  var STAY_ON_SITE = { offers: 1, loyalty: 1, loyaltySetup: 1, login: 1, support: 1 };
   if ((window.location && window.location.hostname) === 'deals-preview.qraivy.com') {
     Object.keys(R).forEach(function (k) { if (!STAY_ON_SITE[k]) R[k] = ADMIN_PREVIEW_ORIGIN + R[k]; });
   }

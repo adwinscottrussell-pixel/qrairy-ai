@@ -93,11 +93,13 @@ test('KPIs use the same derivations as the current dashboard (no Wallet / Engage
 });
 
 // ---------- isolation ----------
-test('no existing page or script references the Admin V2 files (AV2-3: deals.html uses the shared navigation only)', () => {
+test('no existing page or script references the Admin V2 files (module pages use the shared navigation only: deals.html, loyalty.html, loyalty-setup.html)', () => {
   const offenders = [];
   // AV2-3 (owner-approved 2026-12-21): the Deals module uses the shared navigation, nothing else of Admin V2
   // (comments in these two files may name the shell files; what is loaded is exactly this)
-  const ALLOWED = { 'deals.html': ['href="css/admin-v2-nav.css"', 'src="js/admin-v2/data.js"', 'src="js/admin-v2/shell.js"'], 'deals-page.css': [] };
+  const NAV = ['href="css/admin-v2-nav.css"', 'src="js/admin-v2/data.js"', 'src="js/admin-v2/shell.js"'];
+  // AV2-4A: the Loyalty page and its setup wizard, the same way
+  const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'js/loyalty-page.js': [], 'deals-page.css': [] };
   const LOADS = /(?:src|href)=["'][^"']*admin-v2[^"']*["']|@import[^;]*admin-v2[^;]*|url\([^)]*admin-v2[^)]*\)/g;
   (function walk(dir) {
     for (const f of fs.readdirSync(dir)) {
@@ -249,10 +251,14 @@ test('AV2-3 routes per host: deals-preview links back to the acceptance preview;
   assert.deepEqual(shellRoutes('localhost'), base);
   const ap = shellRoutes('admin-preview.qraivy.com');
   assert.equal(ap.offers, 'https://deals-preview.qraivy.com/deals.html', 'acceptance preview: Offers = isolated Deals preview');
-  for (const k of Object.keys(base)) if (k !== 'offers') assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
+  assert.equal(base.loyalty, '/loyalty.html'); assert.equal(base.loyaltySetup, '/loyalty-setup.html');
+  assert.equal(ap.loyalty, 'https://deals-preview.qraivy.com/loyalty.html', 'acceptance preview: Loyalty = isolated preview (AV2-4A)');
+  assert.equal(ap.loyaltySetup, 'https://deals-preview.qraivy.com/loyalty-setup.html');
+  const ISOLATED = ['offers', 'loyalty', 'loyaltySetup'];
+  for (const k of Object.keys(base)) if (!ISOLATED.includes(k)) assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
   const dp = shellRoutes('deals-preview.qraivy.com');
   for (const k of Object.keys(base)) {
-    if (k === 'offers' || k === 'login' || k === 'support') assert.equal(dp[k], base[k], 'deals-preview keeps ' + k + ' on its own site');
+    if (ISOLATED.includes(k) || k === 'login' || k === 'support') assert.equal(dp[k], base[k], 'deals-preview keeps ' + k + ' on its own site');
     else assert.equal(dp[k], 'https://admin-preview.qraivy.com' + base[k], 'deals-preview: ' + k + ' -> acceptance preview');
   }
   const s = read('js/admin-v2/shell.js');

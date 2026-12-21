@@ -1,0 +1,56 @@
+/* Loyalty page (loyalty.html, AV2-4A).
+   The #section-loyalty rules are the ones of dashboard.html without the sidebar offset
+   (backend/tests/helpers/loyaltyPort.js; compared by tests/loyaltyPage.test.js). */
+#section-loyalty .ly-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px;}
+#section-loyalty .ly-header .btn-outline{text-decoration:none;white-space:nowrap;}
+#ly-pages-list{display:grid;gap:16px;}
+#section-loyalty .ly-card-sub{font-size:.72rem;color:var(--dashboard-muted);margin-top:3px;}
+#section-loyalty .ly-unconfigured{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+#section-loyalty .ly-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer;font-family:inherit;}
+#section-loyalty .ly-btn.btn-outline{padding:8px 14px;font-size:.74rem;}
+#section-loyalty .ly-btn.btn-primary{padding:9px 16px;font-size:.78rem;}
+#section-loyalty .ly-preview{background:linear-gradient(135deg,#161616,#0d0d0d);border-radius:var(--card-radius-lg,14px);padding:18px 20px;margin-bottom:16px;position:relative;overflow:hidden;}
+#section-loyalty .ly-preview-name{font-size:.95rem;font-weight:700;color:#f0f4f8;margin-bottom:3px;}
+#section-loyalty .ly-preview-sub{font-size:.7rem;color:var(--dashboard-muted);margin-bottom:14px;}
+#section-loyalty .ly-stamps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+#section-loyalty .ly-stamp{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;color:#fff;border:1.5px solid rgba(255,255,255,0.15);}
+#section-loyalty .ly-preview-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.66rem;color:var(--dashboard-muted-dim);}
+#section-loyalty .ly-preview-foot a{text-decoration:none;letter-spacing:.03em;white-space:nowrap;}
+#section-loyalty .ly-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+#section-loyalty .ly-stats .kpi-card{padding:14px 16px;text-align:center;}
+#section-loyalty .ly-stats .kpi-val{font-size:1.4rem;}
+#section-loyalty .ly-progress{height:4px;background:rgba(255,255,255,0.07);border-radius:999px;margin-bottom:18px;overflow:hidden;}
+#section-loyalty .ly-progress > div{height:100%;border-radius:999px;transition:width .5s;}
+#section-loyalty .ly-url-row{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--dashboard-border);border-radius:var(--card-radius,12px);background:rgba(255,255,255,0.02);margin-bottom:10px;}
+#section-loyalty .ly-qr{width:68px;height:68px;background:#fff;border-radius:10px;flex-shrink:0;overflow:hidden;}
+#section-loyalty .ly-qr img{width:68px;height:68px;display:block;}
+#section-loyalty .ly-url-body{flex:1;min-width:0;}
+#section-loyalty .ly-url-label{font-family:var(--font-mono);font-size:.56rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dashboard-muted-dim);margin-bottom:4px;}
+#section-loyalty .ly-url-text{font-family:var(--font-mono);font-size:.62rem;color:var(--dashboard-muted);word-break:break-all;margin-bottom:10px;}
+#section-loyalty .ly-actions{display:flex;gap:8px;flex-wrap:wrap;}
+#section-loyalty .ly-actions .ly-btn{flex:1;min-width:120px;}
+#section-loyalty .ly-btn.ly-redeem{color:#22c55e;border-color:rgba(34,197,94,0.25);}
+#section-loyalty .ly-btn.ly-scan{width:100%;margin-top:4px;padding:10px 14px;color:#ff8c55;border-color:var(--dashboard-accent-border);background:var(--dashboard-accent-dim);}
+#section-loyalty .ly-edit{margin-top:14px;border:1px solid var(--dashboard-border);border-radius:var(--card-radius,12px);padding:16px;background:rgba(255,255,255,0.02);}
+#section-loyalty .ly-edit-title{font-family:var(--font-mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dashboard-muted-dim);margin-bottom:12px;}
+#section-loyalty .ly-edit-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+#section-loyalty .ly-edit label{display:block;font-family:var(--font-mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dashboard-muted-dim);margin-bottom:6px;}
+#section-loyalty .ly-input{flex:1;min-width:140px;background:var(--qds-color-surface-2,#1a1a1a);border:1px solid var(--dashboard-border);border-radius:8px;padding:9px 11px;color:#f0f4f8;font-family:inherit;font-size:.78rem;outline:none;}
+#section-loyalty .ly-input:focus{border-color:var(--dashboard-accent);}
+#section-loyalty select.ly-input{flex:0 0 auto;min-width:120px;cursor:pointer;}
+#section-loyalty .ly-ok{font-size:.7rem;color:#22c55e;display:none;}
+#section-loyalty .ly-cust{margin-top:14px;}
+#section-loyalty .ly-cust-toggle{width:100%;}
+#section-loyalty .ly-cust .data-table-wrap{margin-top:8px;overflow-x:auto;}
+#section-loyalty .ly-cust .data-table td,#section-loyalty .ly-cust .data-table th{padding:10px 14px;}
+@media (max-width:640px){
+  #section-loyalty .ly-stats{gap:8px;}
+  #section-loyalty .ly-stats .kpi-card{padding:12px 8px;}
+  #section-loyalty .ly-url-row{flex-direction:column;align-items:flex-start;}
+}
+
+/* this page only */
+#section-loyalty .ly-qr:empty{display:none;}
+#section-loyalty .ly-note{font-family:var(--qds-font-body,Inter),system-ui,sans-serif;font-size:.8rem;line-height:1.5;word-break:normal;overflow-wrap:break-word;}
+#ly-routing-notice{border:1px solid var(--dashboard-accent-border);background:var(--dashboard-accent-dim);border-radius:var(--card-radius,12px);padding:16px 18px;margin-bottom:20px;color:#f0f4f8;font-size:.86rem;line-height:1.55;}
+#ly-routing-notice a{color:#ff8c55;}

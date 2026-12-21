@@ -33,7 +33,6 @@ const ACTIVE = {
   'dashboard.html': 'href="dashboard.html"',
   'analytics.html': 'href="analytics.html"',
   'wallet-pass-studio.html': 'id="sb-wallet"',
-  'loyalty-setup.html': 'id="sb-loyalty"',
   'designer-saved.html': null,
   'smart-qr-detail.html': 'id="sb-smart-pages"',
   'academy.html': 'id="sb-academy"',
@@ -168,7 +167,7 @@ test('mobile shell: no floating + button, no iOS zoom fields, page locked under 
   assert.ok(/\.cust-drawer \{ visibility: hidden;/.test(read('dashboard.html')), 'closed Customers drawer must be hidden on mobile');
 });
 
-const SHELL_PAGES_WITH_OWN_CODE = ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'loyalty-setup.html', 'designer-saved.html'];
+const SHELL_PAGES_WITH_OWN_CODE = ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'designer-saved.html'];
 
 test('smart-qr-detail.html: uses the shared shell, no second navigation and no copied sidebar code', () => {
   const src = read('smart-qr-detail.html');
@@ -344,7 +343,8 @@ test('admin-shell.js bindTabs: on the narrow rail a tab opens the sidebar throug
 
 test('the collapse toggle is bound exactly once on every Admin page (analytics bound it twice: a click did nothing)', () => {
   // deals.html left this list in AV2-3: it uses the shared Admin V2 navigation (no sidebar, no toggle; dealsPage.test.js)
-  assert.ok(!read('deals.html').includes('<div id="sidebar">'));
+  // and so did loyalty-setup.html in AV2-4A (loyaltyPage.test.js)
+  for (const p of ['deals.html', 'loyalty.html', 'loyalty-setup.html']) assert.ok(!read(p).includes('<div id="sidebar">'), p);
   for (const page of Object.keys(ACTIVE)) {
     const src = read(page);
     const own = (src.match(/getElementById\(['"]sb-toggle['"]\)/g) || []).length;
@@ -390,7 +390,7 @@ test('analytics: chart cards can shrink with the grid column (Chart.js fixed can
 });
 
 test('no Admin upgrade action points at upgrade.html / pricing.html', () => {
-  const files = ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'loyalty-setup.html', 'designer-saved.html',
+  const files = ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'loyalty.html', 'js/loyalty-page.js', 'loyalty-setup.html', 'designer-saved.html',
     'smart-qr-detail.html', 'qr-free-dashboard.html', 'onboarding.js', 'js/shell-customer.js', 'js/billing.js', 'js/home-pricing.js'];
   for (const f of files) {
     assert.ok(!/(href=|location\.href\s*=\s*|href:\s*)["']\/?(upgrade|pricing)\.html/.test(read(f)), f);
