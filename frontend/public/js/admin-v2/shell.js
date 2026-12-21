@@ -119,12 +119,14 @@
   var LOYALTY_PREVIEW_URL = 'https://deals-preview.qraivy.com/loyalty.html';
   var LOYALTY_SETUP_PREVIEW_URL = 'https://deals-preview.qraivy.com/loyalty-setup.html';
   if (_acc) { R.loyalty = LOYALTY_PREVIEW_URL; R.loyaltySetup = LOYALTY_SETUP_PREVIEW_URL; }
+  // AV2-4B: Wallet Studio saves pages and images, so it opens the same isolated preview.
+  if (_acc) R.wallet = 'https://deals-preview.qraivy.com/wallet-pass-studio.html';
   // AV2-3: the isolated Deals preview (deals-preview.qraivy.com) is a separate site that serves only the
-  // Deal Builder and Loyalty (AV2-4A) for the acceptance preview. There, every other destination is the Admin V2
-  // acceptance preview; Offers, Loyalty, sign-in (its login returns to this site) and e-mail stay as they are. All other
+  // Deal Builder, Loyalty (AV2-4A) and Wallet (AV2-4B) for the acceptance preview. There, every other destination is the Admin V2
+  // acceptance preview; Offers, Loyalty, Wallet, sign-in (its login returns to this site) and e-mail stay as they are. All other
   // hosts (production, admin-preview, localhost) keep same-site links.
   var ADMIN_PREVIEW_ORIGIN = 'https://admin-preview.qraivy.com';
-  var STAY_ON_SITE = { offers: 1, loyalty: 1, loyaltySetup: 1, login: 1, support: 1 };
+  var STAY_ON_SITE = { offers: 1, loyalty: 1, loyaltySetup: 1, wallet: 1, login: 1, support: 1 };
   if ((window.location && window.location.hostname) === 'deals-preview.qraivy.com') {
     Object.keys(R).forEach(function (k) { if (!STAY_ON_SITE[k]) R[k] = ADMIN_PREVIEW_ORIGIN + R[k]; });
   }

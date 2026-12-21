@@ -27,7 +27,7 @@ const path = require('path');
 const htmlPath = path.join(__dirname, '..', '..', 'frontend', 'public', 'wallet-pass-studio.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
-const scriptMatch = html.match(/\(function\(\)\{\s*'use strict';\s*var API = 'https:\/\/api\.qraivy\.com';[\s\S]*?\n\}\)\(\);/);
+const scriptMatch = html.match(/\(function\(\)\{\s*'use strict';[\s\S]{0,400}?var ROUTING = window\.QRAIVY_DEALS_ROUTING[\s\S]*?\n\}\)\(\);/);
 if (!scriptMatch) throw new Error('Could not locate the Wallet Pass Studio main script in the HTML file — page structure may have changed.');
 let script = scriptMatch[0];
 
@@ -70,7 +70,7 @@ class FakeFormData {
 }
 
 const sandbox = {
-  window: {},
+  window: { QRAIVY_DEALS_ROUTING: { mode: 'production', blocked: false, api: 'https://api.qraivy.com' } }, // js/deals-routing.js on www
   document: {
     getElementById,
     querySelectorAll: () => [],

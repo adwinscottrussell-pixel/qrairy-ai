@@ -22,6 +22,15 @@ const ADMINV2_FILES = [
   'frontend/public/loyalty-setup.html',
   'backend/tests/loyaltyPage.test.js',
   'backend/tests/helpers/loyaltyPort.js',
+  // AV2-4B (owner-approved 2026-12-21): Wallet Studio, preview isolation and shared navigation
+  // (every edit: helpers/walletPort.js, checked by walletStudioPreview.test.js)
+  'frontend/public/wallet-pass-studio.html',
+  'backend/tests/walletStudioPreview.test.js',
+  'backend/tests/helpers/walletPort.js',
+  'backend/tests/walletStudioAuthHardening.test.js',
+  'backend/tests/walletStudioEditingUX.test.js',
+  'backend/tests/walletStudioHeroImage.test.js',
+  'backend/tests/walletStudioPreviewRender.test.js',
 ];
 const ADMINV2_DIRS = ['frontend/public/admin-v2/', 'frontend/public/js/admin-v2/', 'docs/admin-v2/'];
 
@@ -37,6 +46,11 @@ const ADMINV2_TESTS = [
   // AV2-4A-SAFETY-02: the program list is read-only on the isolated preview (this branch only)
   'backend/src/controllers/loyaltyAdminController.js',
   'backend/tests/loyaltyStagingReadOnly.test.js',
+  // AV2-4B: the two Wallet uploads of the isolated preview, in staging storage (this branch only)
+  'backend/src/config/pageImageStorage.js',
+  'backend/src/services/logoUploadService.js',
+  'backend/src/services/stripUploadService.js',
+  'backend/tests/walletStagingGate.test.js',
 ];
 
 const isAdminV2File = (f) => ADMINV2_FILES.includes(f) || ADMINV2_TESTS.includes(f) || ADMINV2_DIRS.some((d) => f.startsWith(d));

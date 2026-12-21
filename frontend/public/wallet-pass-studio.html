@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="dashboard-shell.css" />
   <script src="js/qraivy-lang.js"></script>
   <script src="js/admin-shell.js"></script>
+  <script src="js/deals-routing.js"></script>
   <script data-clerk-publishable-key="pk_live_Y2xlcmsucXJhaXZ5LmNvbSQ" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript" onload="window.Clerk.load()"></script>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
@@ -81,6 +82,10 @@
     .wps-link:hover{border-color:#ff5a1f;color:#f0ece0}
 
     #wps-empty,#wps-loading,#wps-auth-error,#wps-api-error{text-align:center;padding:60px 0;color:#666;font-size:.85rem}
+    .wps-preview-note{font-size:.72rem;color:#b8b8c0;line-height:1.6;margin:-14px 0 20px}
+    .wps-blocked{border:1px solid rgba(255,90,31,0.4);background:rgba(255,90,31,0.08);border-radius:10px;padding:16px;font-size:.82rem;line-height:1.6}
+    .wps-blocked a{color:#ff5a1f}
+    .wps-btn[aria-disabled="true"],.wps-link[aria-disabled="true"]{opacity:.45;cursor:not-allowed;pointer-events:none}
     #wps-retry{font:inherit;color:#ff5a1f;border:none;text-decoration:none}
 
     .wce-label{display:block;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:14px 0 6px}
@@ -177,6 +182,9 @@
       <div class="wps-sub" id="wps-sub" data-i18n="wps_sub">See exactly what customers see when they add your loyalty card to Apple or Google Wallet — no install required.</div>
     </div>
 
+    <!-- Address without a server (js/deals-routing.js): nothing was requested. -->
+    <div id="wps-blocked" class="wps-blocked" role="alert" style="display:none"></div>
+
     <div id="wps-loading" data-i18n="wps_loading">Loading your pages&#x2026;</div>
 
     <!-- True empty account: request succeeded, zero pages. Wallet Pass
@@ -270,6 +278,8 @@
         </div>
       </div>
 
+      <div class="wps-preview-note" id="wps-preview-note" style="display:none"></div>
+
       <div class="wps-links">
         <a class="wps-link" id="wps-edit-brand" href="#">&#x1F3A8; <span data-i18n="wps_edit_brand">Edit Brand Settings</span></a>
         <button class="wps-link" id="wps-edit-wallet-card" style="display:none;cursor:pointer;background:none;">&#x1F3A8; <span data-i18n="wps_edit_wallet_card">Edit Wallet Card</span></button>
@@ -341,7 +351,13 @@
 <script>
 (function(){
   'use strict';
-  var API = 'https://api.qraivy.com';
+  // The server comes only from js/deals-routing.js (default deny): production on www.qraivy.com, the
+  // isolated preview server on deals-preview, a local test server on localhost, none anywhere else.
+  // There is no fallback. A blocked address gets one no request can leave through.
+  var ROUTING = window.QRAIVY_DEALS_ROUTING || { mode: 'unknown-host', blocked: true, api: '' };
+  var API = ROUTING.blocked ? 'about:blank#qraivy-api-blocked' : ROUTING.api;
+  // Real passes (Apple file, Google save link) and the page editor exist only on the live site.
+  var WALLET_LIVE = ROUTING.mode === 'production';
   var PROGRAMS = [];
   var PAGES = {}; // slug -> { brandColor, logoUrl, tagline, walletHeroUrl }
   var CURRENT_SLUG = null;
@@ -364,6 +380,9 @@
       wps_signin_link: 'Sign in again →',
       wps_api_error: 'Something went wrong loading your pages.',
       wps_retry: 'Try again',
+      wps_blocked: 'Wallet is not available at this address. Nothing was loaded or changed.',
+      wps_blocked_link: 'Open the Wallet preview',
+      wps_preview_note: 'Preview: real Apple and Google passes and the brand settings are available only on the live site.',
       wps_notice_b: 'Wallet branding is controlled from Brand Settings.',
       wps_notice_rest: 'Loyalty rewards are controlled separately from Loyalty Settings.',
       wps_notice_b_business: 'Customize your Business Wallet Card here.',
@@ -426,6 +445,9 @@
       wps_signin_link: 'Erneut anmelden →',
       wps_api_error: 'Beim Laden deiner Seiten ist etwas schiefgelaufen.',
       wps_retry: 'Erneut versuchen',
+      wps_blocked: 'Wallet ist unter dieser Adresse nicht verfügbar. Es wurde nichts geladen oder geändert.',
+      wps_blocked_link: 'Wallet-Vorschau öffnen',
+      wps_preview_note: 'Vorschau: Echte Apple- und Google-Pässe und die Markeneinstellungen gibt es nur auf der Live-Seite.',
       wps_notice_b: 'Das Wallet-Branding wird in den Markeneinstellungen festgelegt.',
       wps_notice_rest: 'Treuebelohnungen werden separat in den Treue-Einstellungen festgelegt.',
       wps_notice_b_business: 'Passe deine Business Wallet-Karte hier an.',
@@ -575,6 +597,14 @@
     });
   }
 
+  // A link that must not work outside the live site: no address, not focusable, announced as disabled.
+  function setLiveLink(id, href){
+    var a = document.getElementById(id);
+    if(WALLET_LIVE){ a.href = href; return; }
+    a.removeAttribute('href');
+    a.setAttribute('aria-disabled', 'true');
+  }
+
   async function render(slug){
     var p = PROGRAMS.find(function(x){return x.slug===slug;});
     if(!p) return;
@@ -588,8 +618,13 @@
     // copy) these hrefs stayed at their placeholder "#" until fetchPage()
     // resolved. Same slug-only computation, same handler, for both
     // languages — no separate German path.
-    document.getElementById('wps-apple-dl').href = API+'/lp/wallet/apple/'+encodeURIComponent(slug);
-    document.getElementById('wps-google-save').href = API+'/lp/wallet/google/'+encodeURIComponent(slug);
+    setLiveLink('wps-apple-dl', API+'/lp/wallet/apple/'+encodeURIComponent(slug));
+    setLiveLink('wps-google-save', API+'/lp/wallet/google/'+encodeURIComponent(slug));
+    if(!WALLET_LIVE){
+      var note = document.getElementById('wps-preview-note');
+      note.textContent = wpsT('wps_preview_note');
+      note.style.display = 'block';
+    }
     var welcomeUrl = API+'/lp/welcome/'+encodeURIComponent(slug);
     document.getElementById('wps-welcome').href = welcomeUrl;
     // &section=style opens the Loyalty/non-StadtPocket fallback destination
@@ -597,7 +632,7 @@
     // color, logo, wallet banner upload — instead of the Hero tab it
     // defaults to otherwise. Business Wallet mode never uses this link at
     // all (see the isBiz branch below); it edits inline instead.
-    document.getElementById('wps-edit-brand').href = 'smart-qr-detail.html?slug='+encodeURIComponent(slug)+'&section=style';
+    setLiveLink('wps-edit-brand', 'smart-qr-detail.html?slug='+encodeURIComponent(slug)+'&section=style');
 
     var brand = PAGES[slug] || (PAGES[slug] = await fetchPage(slug));
     var color = brand.brandColor || p.color || '#ff5a1f';
@@ -1046,7 +1081,19 @@
     });
   }
 
+  function showBlocked(){
+    hideAllStates();
+    var box = document.getElementById('wps-blocked');
+    var a = document.createElement('a');
+    a.href = 'https://deals-preview.qraivy.com/wallet-pass-studio.html';
+    a.textContent = wpsT('wps_blocked_link');
+    box.textContent = wpsT('wps_blocked') + ' ';
+    box.appendChild(a);
+    box.style.display = 'block';
+  }
+
   async function init(){
+    if(ROUTING.blocked){ showBlocked(); return; }
     document.getElementById('wps-loading').style.display = 'block';
     var result;
     try{
@@ -1067,6 +1114,7 @@
     }
     if(!PROGRAMS.length){
       document.getElementById('wps-empty').style.display = 'block';
+      if(!WALLET_LIVE) document.querySelector('#wps-empty a').style.display = 'none';
       return;
     }
     document.getElementById('wps-body').style.display = 'block';
@@ -1114,7 +1162,8 @@
   });
 
   function waitForClerk(n){
-    if(window.Clerk && window.Clerk.session){ init(); }
+    if(ROUTING.blocked) init();
+    else if(window.Clerk && window.Clerk.session){ init(); }
     else if(n>0){ setTimeout(function(){ waitForClerk(n-1); }, 200); }
     else { init(); }
   }
