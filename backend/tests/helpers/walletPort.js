@@ -62,5 +62,30 @@ function isolation(before) {
   return e.done();
 }
 
-const walletPage = (before) => isolation(before);
-module.exports = { WALLET_BASE, isolation, walletPage };
+// ---------- 2. shared Admin V2 navigation instead of the static sidebar ----------
+function navigation(before) {
+  const e = editor(before);
+  // layout: no sidebar; the navigation is a row on top (css/admin-v2-nav.css)
+  e.cut('    #main-content{margin-left:240px;', 'padding:72px 16px 40px}}\n',
+    '    #main-content{min-height:100vh;padding:0 40px 40px}\n    @media(max-width:768px){#main-content{padding:0 16px 40px}}\n');
+  e.once('    .wps-wrap{max-width:980px;margin:0 auto}\n', '    .wps-wrap{max-width:980px;margin:0 auto;padding-top:24px}\n');
+  e.once('  </style>\n', '  </style>\n  <link rel="stylesheet" href="css/admin-v2-nav.css"/>\n');
+  e.once('  <script src="js/deals-routing.js"></script>\n', '  <script src="js/admin-v2/data.js"></script>\n  <script src="js/admin-v2/shell.js"></script>\n  <script src="js/deals-routing.js"></script>\n');
+  e.cut('<body>\n<div id="sidebar">', '<div id="sb-overlay" class="sb-overlay"></div>\n',
+    '<body class="av2-module">\n<!-- Shared Admin V2 navigation (AV2-4B): Marketing stays highlighted while using Wallet. -->\n' +
+    "<script>window.QraivyAdminV2.render('wallet');</script>\n");
+  e.once('  <div class="wps-wrap">\n', '  <div class="wps-wrap">\n    <!-- Return link: Marketing › Wallet (js/admin-v2/shell.js) -->\n    <nav data-av2-crumb></nav>\n');
+  // the sidebar's own texts and script (collapse, account name, sign-out): js/admin-v2/shell.js has them
+  e.cut('  var NAV_T = {\n', '\n  };\n\n', '');
+  e.once('    var nt = NAV_T[lang] || NAV_T.en;\n', '');
+  e.once('      if(nt[key] !== undefined) el.innerHTML = nt[key];\n      else if(wt[key]', '      if(wt[key]');
+  e.cut("\n<script>\n(function(){\n  var sidebar = document.getElementById('sidebar');\n", '</script>\n', '');
+  // the shared language button reloads the page: the chosen page stays chosen (init() already reads ?slug=)
+  e.once("    document.getElementById('wps-select').addEventListener('change', function(){\n",
+    "    document.getElementById('wps-select').addEventListener('change', function(){\n" +
+    "      try { history.replaceState(null, '', '?slug='+encodeURIComponent(this.value)); } catch(_){}\n");
+  return e.done();
+}
+
+const walletPage = (before) => navigation(isolation(before));
+module.exports = { WALLET_BASE, isolation, navigation, walletPage };

@@ -32,7 +32,6 @@ function sidebar(src) {
 const ACTIVE = {
   'dashboard.html': 'href="dashboard.html"',
   'analytics.html': 'href="analytics.html"',
-  'wallet-pass-studio.html': 'id="sb-wallet"',
   'designer-saved.html': null,
   'smart-qr-detail.html': 'id="sb-smart-pages"',
   'academy.html': 'id="sb-academy"',
@@ -167,7 +166,7 @@ test('mobile shell: no floating + button, no iOS zoom fields, page locked under 
   assert.ok(/\.cust-drawer \{ visibility: hidden;/.test(read('dashboard.html')), 'closed Customers drawer must be hidden on mobile');
 });
 
-const SHELL_PAGES_WITH_OWN_CODE = ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'designer-saved.html'];
+const SHELL_PAGES_WITH_OWN_CODE = ['dashboard.html', 'analytics.html', 'designer-saved.html'];
 
 test('smart-qr-detail.html: uses the shared shell, no second navigation and no copied sidebar code', () => {
   const src = read('smart-qr-detail.html');
@@ -343,8 +342,8 @@ test('admin-shell.js bindTabs: on the narrow rail a tab opens the sidebar throug
 
 test('the collapse toggle is bound exactly once on every Admin page (analytics bound it twice: a click did nothing)', () => {
   // deals.html left this list in AV2-3: it uses the shared Admin V2 navigation (no sidebar, no toggle; dealsPage.test.js)
-  // and so did loyalty-setup.html in AV2-4A (loyaltyPage.test.js)
-  for (const p of ['deals.html', 'loyalty.html', 'loyalty-setup.html']) assert.ok(!read(p).includes('<div id="sidebar">'), p);
+  // and so did loyalty-setup.html in AV2-4A (loyaltyPage.test.js), wallet-pass-studio.html in AV2-4B (walletStudioPreview.test.js)
+  for (const p of ['deals.html', 'loyalty.html', 'loyalty-setup.html', 'wallet-pass-studio.html']) assert.ok(!read(p).includes('<div id="sidebar">'), p);
   for (const page of Object.keys(ACTIVE)) {
     const src = read(page);
     const own = (src.match(/getElementById\(['"]sb-toggle['"]\)/g) || []).length;
