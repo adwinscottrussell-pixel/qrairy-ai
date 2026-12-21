@@ -74,6 +74,14 @@ test('mounted only inside the staging block, before the gate; no data access, no
   const own = fs.readFileSync(path.join(__dirname, '..', 'src', 'middleware', 'walletPreviewNotice.js'), 'utf8');
   assert.ok(!/require\(|process\.env|fetch\(|prisma/i.test(own));
 });
+test('index.js: exactly these two lines were added to the approved base', () => {
+  const lf = (s) => s.replace(/\r\n/g, '\n');
+  const base = lf(require('child_process').execFileSync('git', ['show', '12df76d:backend/src/index.js'], { cwd: __dirname, encoding: 'utf8' }));
+  const added = '  // Readable answers where the gate refuses Wallet, and a note on the customer pages. Allows nothing.\n'
+    + "  app.use(require('./middleware/walletPreviewNotice').walletPreviewNotice);\n";
+  const now = lf(fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8'));
+  assert.equal(now.split(added).length, 2); assert.equal(now.replace(added, ''), base);
+});
 test('both languages have the same texts', () => {
   assert.deepEqual(Object.keys(TEXT.de), Object.keys(TEXT.en)); for (const l of ['de', 'en']) for (const v of Object.values(TEXT[l])) assert.ok(v && !/[<>"&]/.test(v));
 });

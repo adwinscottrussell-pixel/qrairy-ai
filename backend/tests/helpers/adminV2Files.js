@@ -51,6 +51,11 @@ const ADMINV2_TESTS = [
   'backend/src/services/logoUploadService.js',
   'backend/src/services/stripUploadService.js',
   'backend/tests/walletStagingGate.test.js',
+  // WALLET-E2E-01A: the readable Wallet notice of the isolated preview (this branch only;
+  // index.js: exactly two lines in the staging block, proven by walletPreviewNotice.test.js)
+  'backend/src/index.js',
+  'backend/src/middleware/walletPreviewNotice.js',
+  'backend/tests/walletPreviewNotice.test.js',
 ];
 
 const isAdminV2File = (f) => ADMINV2_FILES.includes(f) || ADMINV2_TESTS.includes(f) || ADMINV2_DIRS.some((d) => f.startsWith(d));
