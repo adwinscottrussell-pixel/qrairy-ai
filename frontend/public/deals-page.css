@@ -376,6 +376,7 @@
   /* AV2-3-MOBILE-01: one deal type per row on phones, so the type names
      ("Prozent-Rabatt", "Percentage off") are never split inside a word */
   .deal-type-grid { grid-template-columns: minmax(0, 1fr); }
+  .deal-type-grid .qds-radio__tile-content { align-self: stretch; min-width: 0; } /* icons and names line up down the column */
   .deal-row { grid-template-columns: 1fr; }
   .deal-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .deal-review__row { grid-template-columns: 1fr auto; }

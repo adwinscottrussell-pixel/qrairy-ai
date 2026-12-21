@@ -88,6 +88,7 @@ test('AV2-3-MOBILE-01: one deal type per row on phones (480 px and below)', () =
   const css = read('deals-page.css');
   const m = css.replace(/\r\n/g, '\n').match(/@media \(max-width: 480px\) \{ \/\* --qds-breakpoint-mobile \*\/\n([\s\S]*?)\n\}/);
   assert.ok(m && m[1].includes('.deal-type-grid { grid-template-columns: minmax(0, 1fr); }'));
+  assert.ok(m[1].includes('.deal-type-grid .qds-radio__tile-content { align-self: stretch; min-width: 0; }'), 'left-aligned in one column');
   assert.ok(css.includes('.deal-type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));'), 'desktop unchanged');
   assert.ok(/@media \(max-width: 768px\)[^{]*\{[^}]*\.deal-type-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/.test(css), 'tablet unchanged');
 });
