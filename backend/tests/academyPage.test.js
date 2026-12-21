@@ -232,6 +232,16 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
       assert.equal(applyAv23(before.replace(AV2_DEALS_NOTICE_OLD, AV2_DEALS_NOTICE_NEW)), cur, p + ': only AV2-2.2 and AV2-3 besides the Academy line');
       continue;
     }
+    if (p === 'loyalty-setup.html') {
+      // The Academy line, then AV2-4A (shared Admin V2 navigation; the sidebar is gone):
+      // exactly the edits of helpers/loyaltyPort.js on the page as it was.
+      const { SETUP_BASE, setupPage } = require('./helpers/loyaltyPort');
+      const show = (rev) => execFileSync('git', ['show', rev + ':frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).replace(/\r\n/g, '\n');
+      const base = show(SETUP_BASE);
+      assert.equal(base.split('\n').filter((l) => !l.includes('<a href="academy.html" class="sb-item')).join('\n'), show('12df76d'), p + ': only the Academy line before AV2-4A');
+      assert.equal(read(p).replace(/\r\n/g, '\n'), setupPage(base), p + ': only AV2-4A besides the Academy line');
+      continue;
+    }
     const d = execFileSync('git', ['diff', '12df76d', '--numstat', '--', 'frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).trim();
     assert.equal(d.split('\t').slice(0, 2).join(' '), '1 0', p + ': ' + d);
     assert.ok(read(p).includes('<a href="academy.html" class="sb-item'), p);
