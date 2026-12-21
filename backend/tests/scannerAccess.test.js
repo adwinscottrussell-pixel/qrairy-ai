@@ -400,6 +400,8 @@ test('server rules unchanged: this change touches only the scanner page, the sig
     // AV2-3 navigation transfer (tests/helpers/adminV2Files.js): its files and its guard adjustments, unless listed below
     // (deals.html: exactly the AV2-2.2 + AV2-3 edits, proven by tests/academyPage.test.js applyAv23)
     .filter((f) => f !== 'frontend/public/deals.html')
+    // (dashboard.html: exactly the AV2-4A preview stop, proven by tests/loyaltyPage.test.js and tests/academyPage.test.js)
+    .filter((f) => f !== 'frontend/public/dashboard.html')
     .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f) || f === 'backend/tests/lpDeleteAuth.test.js');
   assert.deepEqual(changed, ['backend/src/middleware/stagingGate.js', 'backend/tests/dealsPreviewSafety.test.js', 'backend/tests/helpers/phase0Files.js', 'backend/tests/loginRedirect.test.js', 'backend/tests/lpDeleteAuth.test.js', 'backend/tests/lpStagingGate.test.js', 'backend/tests/pushCampaignAuth.test.js', 'backend/tests/scannerAccess.test.js', 'backend/tests/scannerStagingIsolation.test.js', 'backend/tests/stampCodeAuth.test.js', 'frontend/public/login.html', 'frontend/public/stamp-scanner.html']);
 });

@@ -277,7 +277,8 @@ test('C. no other page\'s routing changed: api-base.js, lp-routing.js and stagin
   // dashboard.html: the Admin sidebar's logo and menu (Phase 5.5A, tests/adminNavShell.test.js)
   // are the only change since then; everything else is byte for byte production's.
   const withoutMenu = (s) => { s = s.replace(/\r\n/g, '\n'); const a = s.indexOf('<div id="sidebar">'), b = s.indexOf('  </nav>', a); assert.ok(a !== -1 && b > a); return s.slice(0, a) + s.slice(b); };
-  assert.equal(withoutMenu(read('frontend/public/dashboard.html')), withoutMenu(execFileSync('git', ['show', '4ac9e84:frontend/public/dashboard.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })));
+  // (and the AV2-4A preview stop, taken out here; tests/loyaltyPage.test.js)
+  assert.equal(withoutMenu(require('./helpers/loyaltyPort').dashWithoutPreviewStop(read('frontend/public/dashboard.html').replace(/\r\n/g, '\n'))), withoutMenu(execFileSync('git', ['show', '4ac9e84:frontend/public/dashboard.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })));
   for (const p of ['dashboard.html', 'index.html']) assert.ok(read('frontend/public/' + p).includes('<script src="js/api-base.js"></script>'), p + ' still uses api-base.js');
 });
 

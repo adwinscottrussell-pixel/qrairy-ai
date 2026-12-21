@@ -1,6 +1,6 @@
 // AV2-4A: how the Loyalty module left dashboard.html and got the shared Admin V2 navigation.
 //
-// dashboard.html is not changed and keeps its own Loyalty section, so the code exists twice until
+// dashboard.html keeps its own Loyalty section (changed only by the preview stop, DASH_PREVIEW_*), so the code exists twice until
 // that section is retired. js/loyalty-page.js and loyalty-page.css are the dashboard's code with
 // exactly the edits below; loyalty-setup.html is the previous page with exactly the edits below.
 // tests/loyaltyPage.test.js replays them: any other difference, on either side, fails.
@@ -21,6 +21,15 @@ function between(src, a, b, label) {
   return src.slice(i, j);
 }
 
+// ---------- dashboard.html: the preview stop, its only change ----------
+const DASH_PREVIEW_STOP = "  if (window.qraivyLoyaltyPreview && window.qraivyLoyaltyPreview()) return; // preview sites only, see <head>\n";
+function dashWithoutPreviewStop(dash) {
+  const e = editor(dash, 'dashboard.html');
+  e.cut('<script>\n/* AV2-4A preview safety:', '</script>\n', '');
+  e.once(DASH_PREVIEW_STOP, '');
+  return e.done();
+}
+
 // ---------- js/loyalty-page.js ----------
 const BEGIN = '// ── BEGIN: Loyalty code of dashboard.html (tests/helpers/loyaltyPort.js) ──\n';
 const END = '// ── END: Loyalty code of dashboard.html ──\n';
@@ -28,6 +37,7 @@ const END = '// ── END: Loyalty code of dashboard.html ──\n';
 function loyaltyScript(dash) {
   const src = between(dash, 'function _lyFixAddBtn() {', '</script>', 'Loyalty script');
   const e = editor(src, 'loyalty-page.js');
+  e.once(DASH_PREVIEW_STOP, '');   // the new page has its own default-deny routing
   // A refused or failed request says so. The dashboard showed "No loyalty programs yet" instead.
   e.once('    .then(function(r) { return r.json(); })\n    .then(function(data) {\n      var programs',
     '    .then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })\n    .then(function(data) {\n      var programs');
@@ -149,4 +159,4 @@ function setupPage(before) {
   return e.done();
 }
 
-module.exports = { BEGIN, END, SETUP_BASE, loyaltyScript, loyaltyTexts, loyaltyStyles, setupPage };
+module.exports = { dashWithoutPreviewStop, BEGIN, END, SETUP_BASE, loyaltyScript, loyaltyTexts, loyaltyStyles, setupPage };

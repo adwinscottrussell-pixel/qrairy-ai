@@ -15,7 +15,7 @@ const ADMINV2_FILES = [
   'backend/tests/dealsPage.test.js',
   'backend/tests/adminNavShell.test.js',
   // AV2-4A (owner-approved 2026-12-21): the Loyalty page and its setup wizard under the shared navigation
-  // (tests/loyaltyPage.test.js; dashboard.html unchanged)
+  // (tests/loyaltyPage.test.js; dashboard.html: only the preview stop, helpers/loyaltyPort.js)
   'frontend/public/loyalty.html',
   'frontend/public/loyalty-page.css',
   'frontend/public/js/loyalty-page.js',
