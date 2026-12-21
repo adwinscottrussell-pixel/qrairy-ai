@@ -107,6 +107,13 @@
     support: 'mailto:support@qraivy.com',
     login: '/login.html'
   };
+  // Acceptance preview (admin-preview host or ?av2acceptance=1): the Deal Builder refuses this
+  // host on purpose (js/deals-routing.js, default deny), and pointing it at production would allow
+  // live editing from a read-only preview. Offers therefore open the isolated Deals preview
+  // (own API + database, never production). Production hosts keep the same-site /deals.html.
+  var DEALS_PREVIEW_URL = 'https://deals-preview.qraivy.com/deals.html';
+  var _acc = window.QraivyAdminV2Data && window.QraivyAdminV2Data.isAcceptancePreview();
+  if (_acc) R.offers = DEALS_PREVIEW_URL;
   function pushUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
   function pageUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
   // View / Ansehen (AV2-2.1 decision 3): the existing in-app preview (the page's phone preview in

@@ -242,6 +242,12 @@ test('C. the Deal Builder takes its API only from this routing, and sends nothin
   assert.ok(page.includes("if (err.status === -1) return t('e_routing');"));
   assert.equal((page.match(/e_routing: '/g) || []).length, 2, 'EN and DE message');
   assert.ok(page.includes("routingNotice();"));
+  // AV2-2.2: the notice sits inside the content column. As a child of <body> (the flex row
+  // sidebar | #main-content) it became a column of its own and squeezed the builder.
+  const notice = page.slice(page.indexOf('function routingNotice()'), page.indexOf("document.addEventListener('DOMContentLoaded'"));
+  assert.ok(notice.includes("var host = document.getElementById('main-content') || document.body;"), 'notice goes into #main-content');
+  assert.ok(notice.includes('host.insertBefore(el, host.firstChild);'));
+  assert.ok(!notice.includes('document.body.insertBefore'), 'never a direct child of <body>');
 });
 
 test('C. the Deal Builder routing, run with the page: a blocked host never calls fetch', async () => {
