@@ -255,6 +255,14 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
       assert.equal(read(p).replace(/\r\n/g, '\n'), setupPage(base), p + ': only AV2-4A besides the Academy line');
       continue;
     }
+    if (p === 'dashboard.html') {
+      // the Academy line and the AV2-4A preview stop, nothing else
+      const was = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n').split('\n');
+      const now = require('./helpers/loyaltyPort').dashWithoutPreviewStop(read(p).replace(/\r\n/g, '\n')).split('\n');
+      assert.equal(now.length, was.length + 1, p);
+      assert.deepEqual(now.filter((l) => !l.includes('<a href="academy.html" class="sb-item')), was, p + ': only the Academy line and the preview stop');
+      continue;
+    }
     const d = execFileSync('git', ['diff', '12df76d', '--numstat', '--', 'frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).trim();
     assert.equal(d.split('\t').slice(0, 2).join(' '), '1 0', p + ': ' + d);
     assert.ok(read(p).includes('<a href="academy.html" class="sb-item'), p);

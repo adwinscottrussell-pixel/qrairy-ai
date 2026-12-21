@@ -70,8 +70,10 @@ test('the setup wizard equals the previous one except for the listed edits', () 
   const before = execFileSync('git', ['show', PORT.SETUP_BASE + ':frontend/public/loyalty-setup.html'], { cwd: ROOT, encoding: 'utf8' }).replace(/\r\n/g, '\n');
   assert.equal(setup, PORT.setupPage(before));
 });
-test('dashboard.html, its Loyalty section, the scanner and the server code are unchanged by AV2-4A', () => {
-  const changed = execFileSync('git', ['diff', PORT.SETUP_BASE, '--name-only', '--', 'frontend/public/dashboard.html', 'frontend/public/dashboard-shell.css',
+test('dashboard.html changes only by the preview stop; the scanner and the server code are unchanged by AV2-4A', () => {
+  const was = execFileSync('git', ['show', PORT.SETUP_BASE + ':frontend/public/dashboard.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n');
+  assert.equal(PORT.dashWithoutPreviewStop(dash), was);
+  const changed = execFileSync('git', ['diff', PORT.SETUP_BASE, '--name-only', '--', 'frontend/public/dashboard-shell.css',
     'backend/src/controllers', 'backend/src/services', 'backend/src/routes', 'backend/prisma'], { cwd: ROOT, encoding: 'utf8' }).trim();
   // (the deals-preview branch has its own, older base: tests/dealsPreviewSafety.test.js covers it there)
   if (!fs.readFileSync(path.join(ROOT, 'backend/src/index.js'), 'utf8').includes('createStagingGate')) assert.equal(changed, '');
@@ -141,6 +143,37 @@ test('stamp, NFC, redeem and card links and QR images: on the live site as befor
     assert.ok(html.includes('Loyalty Test AV2'), h + ': program shown');
     assert.ok(!LIVE.test(html), h + ': ' + (html.match(LIVE) || [''])[0]);
     assert.ok(html.includes(lang === 'de' ? 'in dieser Vorschau ausgeschaltet' : 'switched off in this preview'), h + ' ' + lang);
+  }
+});
+
+// ---------- the old Loyalty section of dashboard.html on the preview sites ----------
+// Runs the head script and the section's own loader as the browser would.
+function oldSection(hostname, search) {
+  const went = [], calls = [], clicks = [];
+  const location = { hostname, search: search || '', assign: (u) => went.push('assign ' + u), replace: (u) => went.push('replace ' + u) };
+  const window = {};
+  const ctx = vm.createContext({ window, location, URLSearchParams, document: { addEventListener: (t, f, c) => clicks.push([t, f, c]), getElementById: () => ({}) }, localStorage: { getItem: () => 'en' }, fetch: async (u) => { calls.push(u); return { json: async () => ({}) }; }, API_BASE: 'https://api.qraivy.com' });
+  const a = dash.indexOf('<script>\n/* AV2-4A preview safety:') + '<script>'.length;
+  vm.runInContext(dash.slice(a, dash.indexOf('</script>', a)), ctx);
+  const s = dash.indexOf('function _lyFixAddBtn() {');
+  vm.runInContext(dash.slice(s, dash.indexOf('// Text for the current language', s)) + '\nfunction _lyT(k) { return k; }', ctx);
+  return { went, calls, clicks, load: () => vm.runInContext('loadLoyaltyDashboard()', ctx) };
+}
+test('old section, preview sites: direct address, menu and loader open the isolated preview, never a request', () => {
+  for (const [h, to] of [['admin-preview.qraivy.com', 'https://deals-preview.qraivy.com/loyalty.html'], ['deals-preview.qraivy.com', '/loyalty.html']]) {
+    const d = oldSection(h, '?section=loyalty'); assert.deepEqual(d.went, ['replace ' + to], h);
+    d.load(); assert.deepEqual([d.went.length, d.calls], [1, []], h + ': the slow-redirect case sends nothing');
+    const m = oldSection(h, ''); assert.deepEqual(m.went, []); assert.equal(m.clicks.length, 1); assert.equal(m.clicks[0][2], true, 'before the page\'s own handlers');
+    let stopped = 0; const ev = (hit) => ({ target: { closest: () => (hit ? {} : null) }, preventDefault: () => stopped++, stopImmediatePropagation: () => stopped++ });
+    m.clicks[0][1](ev(false)); assert.deepEqual([stopped, m.went], [0, []], 'other links untouched');
+    m.clicks[0][1](ev(true)); assert.deepEqual([stopped, m.went], [2, ['assign ' + to]]);
+    m.load(); assert.deepEqual([m.went.length, m.calls], [2, []], 'any other way in is stopped too');
+    for (const s of ['?section=customers', '?section=campaigns', '?launch=onboarding']) assert.deepEqual(oldSection(h, s).went, [], s);
+  }
+});
+test('old section, production and every other address: exactly as before', () => {
+  for (const h of ['www.qraivy.com', 'qraivy.com', 'plan-preview.qraivy.com', 'localhost', 'admin-preview.qraivy.com.evil.example']) for (const s of ['', '?section=loyalty']) {
+    const r = oldSection(h, s); assert.deepEqual([r.went, r.clicks], [[], []], h); r.load(); assert.equal(r.calls.length, 1, h); assert.ok(r.calls[0].startsWith('https://api.qraivy.com/loyalty/programs'));
   }
 });
 
