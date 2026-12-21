@@ -503,3 +503,11 @@
 .deal-confirm__msg { margin: 0 0 var(--qds-space-5); color: var(--qds-color-text-secondary); font-size: var(--qds-text-body-sm-size); line-height: var(--qds-text-body-sm-line-height); }
 .deal-confirm__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--qds-space-2); }
 @media (max-width: 480px) { .deal-confirm__actions { flex-direction: column; } .deal-confirm__actions .qds-btn { width: 100%; } }
+
+/* ── AV2-3: under the shared Admin V2 navigation (css/admin-v2-nav.css) ──
+   The 56 px top bar is sticky: the live preview sticks below it, and the
+   "no Deals server" notice (blocked hosts only) stays below it and under
+   its menus. On phones the content ends above the bottom bar
+   (body.av2-module #main-content in admin-v2-nav.css). */
+body.av2-module .deal-preview { top: calc(56px + var(--qds-space-6)); }
+body.av2-module #deals-routing-notice { top: 56px !important; z-index: 25 !important; }

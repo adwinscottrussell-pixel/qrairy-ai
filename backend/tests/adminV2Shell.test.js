@@ -93,14 +93,20 @@ test('KPIs use the same derivations as the current dashboard (no Wallet / Engage
 });
 
 // ---------- isolation ----------
-test('no existing page or script references the Admin V2 files', () => {
+test('no existing page or script references the Admin V2 files (AV2-3: deals.html uses the shared navigation only)', () => {
   const offenders = [];
+  // AV2-3 (owner-approved 2026-12-21): the Deals module uses the shared navigation, nothing else of Admin V2
+  // (comments in these two files may name the shell files; what is loaded is exactly this)
+  const ALLOWED = { 'deals.html': ['href="css/admin-v2-nav.css"', 'src="js/admin-v2/data.js"', 'src="js/admin-v2/shell.js"'], 'deals-page.css': [] };
+  const LOADS = /(?:src|href)=["'][^"']*admin-v2[^"']*["']|@import[^;]*admin-v2[^;]*|url\([^)]*admin-v2[^)]*\)/g;
   (function walk(dir) {
     for (const f of fs.readdirSync(dir)) {
       const p = path.join(dir, f), rel = path.relative(PUB, p).replace(/\\/g, '/');
       if (fs.statSync(p).isDirectory()) { if (rel !== 'admin-v2' && rel !== 'js/admin-v2' && rel !== 'node_modules') walk(p); continue; }
-      if (!/\.(html|js|css)$/.test(f) || rel === 'css/admin-v2.css') continue;
-      if (/admin-v2\//.test(fs.readFileSync(p, 'utf8')) || /admin-v2\.css/.test(fs.readFileSync(p, 'utf8'))) offenders.push(rel);
+      if (!/\.(html|js|css)$/.test(f) || rel === 'css/admin-v2.css' || rel === 'css/admin-v2-nav.css') continue;
+      const src = fs.readFileSync(p, 'utf8');
+      if (ALLOWED[rel]) { assert.deepEqual(src.match(LOADS) || [], ALLOWED[rel], rel + ': loads exactly the shared navigation'); continue; }
+      if (/admin-v2\//.test(src) || /admin-v2(-nav)?\.css/.test(src)) offenders.push(rel);
     }
   })(PUB);
   assert.deepEqual(offenders, []);
@@ -198,7 +204,7 @@ test('acceptance banner: admin-preview host or ?av2acceptance=1, DE/EN text', ()
   assert.equal(D.isAcceptancePreview({ hostname: 'localhost', search: '?av2acceptance=10' }), false);
   const s = read('js/admin-v2/shell.js');
   assert.ok(s.includes("'acc.banner': 'Abnahme-Vorschau · nur lesend'") && s.includes("'acc.banner': 'Acceptance preview · read only'"));
-  assert.ok(/\.acc-banner \{/.test(read('css/admin-v2.css')));
+  assert.ok(/\.acc-banner \{/.test(read('css/admin-v2-nav.css'))); // AV2-3: navigation stylesheet
 });
 test('local destinations exist', () => {
   const s = read('js/admin-v2/shell.js');
@@ -224,6 +230,58 @@ test('AV2-2.2 Offers: isolated Deals preview only in the acceptance preview, sam
   assert.equal(dp.mode, 'deals-preview'); assert.equal(dp.blocked, false);
   assert.equal(dp.api, 'https://qraivy-deals-api-deals-preview.up.railway.app');
   assert.equal(win.QraivyDealsRouting.resolve('admin-preview.qraivy.com').blocked, true, 'acceptance host stays blocked');
+});
+
+// ---------- AV2-3: one shared navigation for Admin V2 and module pages ----------
+function shellRoutes(hostname, search) {
+  const vm = require('vm');
+  const loc = { hostname, search: search || '' };
+  const win = { location: loc, QRAIVY_LANGUAGE: 'en' };
+  const ctx = { window: win, document: { documentElement: {}, readyState: 'complete', addEventListener() {} }, URL };
+  vm.runInNewContext(read('js/admin-v2/data.js'), ctx);
+  vm.runInNewContext(read('js/admin-v2/shell.js'), ctx);
+  return JSON.parse(JSON.stringify(win.QraivyAdminV2.routes));
+}
+test('AV2-3 routes per host: deals-preview links back to the acceptance preview; other hosts same-site', () => {
+  const base = shellRoutes('www.qraivy.com');
+  for (const [k, v] of Object.entries(base)) assert.ok(v.startsWith('/') || v.startsWith('mailto:'), 'www same-site: ' + k);
+  assert.equal(base.offers, '/deals.html');
+  assert.deepEqual(shellRoutes('localhost'), base);
+  const ap = shellRoutes('admin-preview.qraivy.com');
+  assert.equal(ap.offers, 'https://deals-preview.qraivy.com/deals.html', 'acceptance preview: Offers = isolated Deals preview');
+  for (const k of Object.keys(base)) if (k !== 'offers') assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
+  const dp = shellRoutes('deals-preview.qraivy.com');
+  for (const k of Object.keys(base)) {
+    if (k === 'offers' || k === 'login' || k === 'support') assert.equal(dp[k], base[k], 'deals-preview keeps ' + k + ' on its own site');
+    else assert.equal(dp[k], 'https://admin-preview.qraivy.com' + base[k], 'deals-preview: ' + k + ' -> acceptance preview');
+  }
+  const s = read('js/admin-v2/shell.js');
+  assert.ok(!/https:\/\/(www\.|api\.)?qraivy\.com/.test(s), 'never a production address');
+});
+test('AV2-3 Offers: Marketing current, return link Marketing › Offers only on Marketing modules', () => {
+  const s = read('js/admin-v2/shell.js');
+  assert.ok(s.includes("function primaryOf(active) { return MKT_KEYS.indexOf(active) !== -1 ? 'marketing'"), 'Offers maps to Marketing');
+  const fill = s.slice(s.indexOf('function fillCrumb(active) {'), s.indexOf('function render(active) {'));
+  assert.ok(fill.includes("if (parent !== 'marketing' || active === 'marketing') return;"));
+  assert.ok(fill.includes("document.querySelectorAll('[data-av2-crumb]')") && fill.includes('R.marketing') && fill.includes('aria-current="page"'));
+  assert.ok(s.includes("'nav.crumb': 'Navigationspfad'") && s.includes("'nav.crumb': 'Breadcrumb'"));
+  for (const p of PAGES_HTML) assert.ok(!read(p).includes('data-av2-crumb'), p + ': hub pages have no return link');
+});
+test('AV2-3 navigation stylesheet: no global reset, so module pages keep their own styles', () => {
+  const css = read('css/admin-v2-nav.css');
+  const selectors = Array.from(css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|})\s*([^{}@]+)\{/g)).map((m) => m[1].trim()).filter(Boolean);
+  assert.ok(selectors.length > 60);
+  for (const sel of selectors) for (const part of sel.split(',').map((x) => x.trim())) {
+    assert.ok(!/^(\*|html|body|a|button|svg|:focus-visible)$/.test(part), 'global selector: ' + part);
+    if (/^(html|body)\b/.test(part)) assert.ok(/^(body\.av2-module|html:has\(> body\.av2-module\))/.test(part), 'page-level rule only for module pages: ' + part);
+  }
+  for (const p of PAGES_HTML) {
+    const h = read(p);
+    const nav = h.indexOf('<link rel="stylesheet" href="/css/admin-v2-nav.css">'), hub = h.indexOf('<link rel="stylesheet" href="/css/admin-v2.css">');
+    assert.ok(nav !== -1 && hub > nav, p + ': navigation stylesheet before the hub stylesheet');
+  }
+  const hub = read('css/admin-v2.css');
+  assert.ok(!/(^|\n)\s*(\.gn|\.mp|\.drawer|\.bb|\.menu|\.acc-banner|:root)\b[^\n]*\{/.test(hub), 'navigation rules live only in admin-v2-nav.css');
 });
 
 // ---------- navigation (AV2-1B) ----------
@@ -262,7 +320,7 @@ test('green guided buttons only in the guided-setup module', () => {
     const uses = read(f).includes('btn-guide');
     assert.equal(uses, f === 'js/admin-v2/guided.js', f);
   }
-  const css = read('css/admin-v2.css');
+  const css = read('css/admin-v2-nav.css'); // AV2-3: the Admin V2 tokens live in the navigation stylesheet
   assert.ok(css.includes('--qr-guide: #22c55e;') && css.includes('--qr-guide-hover: #16a34a;'));
 });
 test('guided cards: completed features show Ready + Manage, never the green setup action', () => {

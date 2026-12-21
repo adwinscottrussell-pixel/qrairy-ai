@@ -57,24 +57,37 @@ function shellKeys() {
 }
 
 // ── Admin shell ────────────────────────────────────────────────
-test('carries the canonical Admin sidebar, with its own Deals item marked active', () => {
-  const plain = (b) => b.replace(/class="sb-item active"/g, 'class="sb-item"');
-  assert.equal(plain(sidebar(page)), plain(sidebar(read('dashboard.html'))));
-  const active = sidebar(page).match(/<a [^>]*class="sb-item active"[^>]*>/g) || [];
-  assert.deepEqual(active, ['<a href="deals.html" class="sb-item active" id="sb-deals">']);
+// AV2-3: the shared Admin V2 navigation replaces the legacy sidebar on this page (owner-approved
+// 2026-12-21); Marketing stays highlighted while using Offers, with a return link to Marketing.
+test('uses the shared Admin V2 navigation (AV2-3), not the legacy sidebar', () => {
+  assert.ok(!page.includes('<div id="sidebar">'), 'no legacy sidebar');
+  assert.ok(!/id="(mob-btn|sb-overlay|sb-toggle|sb-username|sb-avatar|sb-signout|lang-toggle)"/.test(page), 'no legacy shell element');
+  assert.ok(!/getElementById\('sb-/.test(page), 'no script expects a legacy shell element');
+  assert.ok(page.includes('<body class="av2-module">'));
+  assert.equal((page.match(/QraivyAdminV2\.render\(/g) || []).length, 1);
+  assert.ok(page.includes("<script>window.QraivyAdminV2.render('offers');</script>"), 'rendered as Offers: Marketing highlighted');
+  assert.ok(page.indexOf('QraivyAdminV2.render(') < page.indexOf('<div id="main-content">'), 'navigation before the content');
+  assert.equal((page.match(/<nav data-av2-crumb><\/nav>/g) || []).length, 1, 'one return link to Marketing');
+  assert.ok(page.indexOf('<nav data-av2-crumb>') > page.indexOf('<div class="qds-page-wrap">'), 'inside the page, above the overview and the editor');
 });
 
 test('loads the shared shell, QDS and its own stylesheet, in that order', () => {
   const links = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(links, ['dashboard-shell.css', 'qds/qds.css', 'deals-page.css']);
+  assert.deepEqual(links, ['dashboard-shell.css', 'qds/qds.css', 'deals-page.css', 'css/admin-v2-nav.css']);
   const lang = page.indexOf('src="js/qraivy-lang.js"');
   const shell = page.indexOf('src="js/admin-shell.js"');
   assert.ok(lang !== -1 && shell > lang, 'qraivy-lang.js must load before admin-shell.js');
+  // AV2-3: the Admin V2 shell after the language state; data.js first (shell.js asks it for the acceptance host)
+  const data = page.indexOf('<script src="js/admin-v2/data.js"></script>');
+  const v2 = page.indexOf('<script src="js/admin-v2/shell.js"></script>');
+  assert.ok(data > lang && v2 > data && v2 < page.indexOf('</head>'), 'qraivy-lang.js, admin-v2/data.js, admin-v2/shell.js in <head>');
+  assert.ok(!page.includes('css/admin-v2.css'), 'never the Admin V2 hub stylesheet (global reset)');
 });
 
-test('mobile menu button and overlay follow the sidebar', () => {
-  const after = page.slice(page.indexOf('\n</div>', page.indexOf('<div id="sidebar">')));
-  assert.match(after, /^\n<\/div>\s*<button id="mob-btn">[^<]*<\/button>\s*<div class="sb-overlay" id="sb-overlay"><\/div>/);
+test('layout under the shared navigation: sticky preview and blocked-host notice stay below the top bar', () => {
+  const css = read('deals-page.css');
+  assert.ok(css.includes('body.av2-module .deal-preview { top: calc(56px + var(--qds-space-6)); }'));
+  assert.ok(css.includes('body.av2-module #deals-routing-notice { top: 56px !important; z-index: 25 !important; }'));
 });
 
 test('every Admin page links here only through the sidebar tab Deals & Promotions', () => {
@@ -106,7 +119,7 @@ test('talks only to the Deals API, as the signed-in owner', () => {
 test('keeps no deal data in browser storage and never shows an unsaved upload as saved', () => {
   for (const banned of ['sessionStorage', 'indexedDB', 'FileReader', 'createObjectURL', 'dataUrl']) assert.ok(!page.includes(banned), 'found ' + banned);
   const stored = [...page.matchAll(/localStorage\.setItem\('([^']+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(stored, ['qraivy_lang', 'sb-collapsed']);
+  assert.deepEqual(stored, ['qraivy_lang']); // AV2-3: no legacy sidebar, so no 'sb-collapsed'
   // The image becomes the deal's image only from the server's answer.
   assert.match(page, /var res = await api\('POST', '\/deals\/' \+ encodeURIComponent\(draft\.id\) \+ '\/image', form\);\s+draft\.image = imageFromServer\(res\.deal\.image\);/);
 });
@@ -456,7 +469,10 @@ test('the same offer line is used on cards, in the live preview and in the revie
 
 // ── Design system ──────────────────────────────────────────────
 test('deals-page.css is built on QDS tokens: no hex colors, no new font, .deal- classes only', () => {
-  const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  // AV2-3: exactly two layout rules for the page under the shared navigation (checked in the layout test above)
+  const AV23 = ['body.av2-module .deal-preview { top: calc(56px + var(--qds-space-6)); }', 'body.av2-module #deals-routing-notice { top: 56px !important; z-index: 25 !important; }'];
+  let body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const r of AV23) { assert.equal(body.split(r).length, 2, r); body = body.replace(r, ''); }
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(body), 'raw hex color in deals-page.css');
   assert.ok((body.match(/var\(--qds-/g) || []).length > 150, 'expected QDS tokens throughout');
   assert.ok(!/var\(--(?!qds-)/.test(body), 'non-QDS custom property used');
