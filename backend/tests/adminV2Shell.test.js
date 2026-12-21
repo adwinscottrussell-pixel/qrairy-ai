@@ -93,13 +93,13 @@ test('KPIs use the same derivations as the current dashboard (no Wallet / Engage
 });
 
 // ---------- isolation ----------
-test('no existing page or script references the Admin V2 files (module pages use the shared navigation only: deals.html, loyalty.html, loyalty-setup.html)', () => {
+test('no existing page or script references the Admin V2 files (module pages use the shared navigation only: deals.html, loyalty.html, loyalty-setup.html, wallet-pass-studio.html)', () => {
   const offenders = [];
   // AV2-3 (owner-approved 2026-12-21): the Deals module uses the shared navigation, nothing else of Admin V2
   // (comments in these two files may name the shell files; what is loaded is exactly this)
   const NAV = ['href="css/admin-v2-nav.css"', 'src="js/admin-v2/data.js"', 'src="js/admin-v2/shell.js"'];
-  // AV2-4A: the Loyalty page and its setup wizard, the same way
-  const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'js/loyalty-page.js': [], 'deals-page.css': [] };
+  // AV2-4A: the Loyalty page and its setup wizard, the same way; AV2-4B: Wallet Studio
+  const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'wallet-pass-studio.html': [NAV[1], NAV[2], NAV[0]], 'js/loyalty-page.js': [], 'deals-page.css': [] };
   const LOADS = /(?:src|href)=["'][^"']*admin-v2[^"']*["']|@import[^;]*admin-v2[^;]*|url\([^)]*admin-v2[^)]*\)/g;
   (function walk(dir) {
     for (const f of fs.readdirSync(dir)) {

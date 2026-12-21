@@ -100,8 +100,8 @@ test('layout under the shared navigation: sticky preview and blocked-host notice
 });
 
 test('every Admin page links here only through the sidebar tab Deals & Promotions', () => {
-  // loyalty-setup.html left this list in AV2-4A: it uses the shared Admin V2 navigation (no sidebar)
-  for (const f of ['dashboard.html', 'analytics.html', 'wallet-pass-studio.html', 'designer-saved.html', 'smart-qr-detail.html']) {
+  // loyalty-setup.html left this list in AV2-4A: it uses the shared Admin V2 navigation (no sidebar); wallet-pass-studio.html in AV2-4B
+  for (const f of ['dashboard.html', 'analytics.html', 'designer-saved.html', 'smart-qr-detail.html']) {
     const src = read(f);
     assert.equal((src.match(/deals\.html/g) || []).length, 1, f + ': one link to deals.html');
     assert.ok(sidebar(src).includes('<a href="deals.html" class="sb-item" id="sb-deals">'), f + ': in the sidebar');

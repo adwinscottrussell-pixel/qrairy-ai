@@ -90,6 +90,15 @@ test('a preview without pages does not offer the live onboarding', async () => {
   await r.T.init(); await p.T.init();
   assert.equal(r.get('#wps-empty a').style.display, 'none'); assert.notEqual(p.get('#wps-empty a').style.display, 'none');
 });
+test('shared navigation: Marketing current, return link, no old sidebar; the page remembers the chosen page', () => {
+  assert.ok(page.includes('<body class="av2-module">'));
+  assert.equal((page.match(/window\.QraivyAdminV2\.render\('wallet'\)/g) || []).length, 1);
+  assert.equal((page.match(/<nav data-av2-crumb><\/nav>/g) || []).length, 1);
+  assert.ok(!/id="sidebar"|id="mob-btn"|id="sb-|sb-signout|sb-collapsed|NAV_T|margin-left:240px/.test(page));
+  const order = ['js/qraivy-lang.js', 'js/admin-shell.js', 'js/admin-v2/data.js', 'js/admin-v2/shell.js', 'js/deals-routing.js'].map((x) => page.indexOf('src="' + x + '"'));
+  assert.ok(order.every((n, i) => n !== -1 && (i === 0 || n > order[i - 1])));
+  assert.ok(page.includes("history.replaceState(null, '', '?slug='+encodeURIComponent(this.value))"));
+});
 test('all texts exist in both languages', () => {
   const t = vm.runInNewContext('(' + page.match(/var WPS_T = (\{[\s\S]*?\n  \});/)[1] + ')');
   assert.deepEqual(Object.keys(t.en).sort(), Object.keys(t.de).sort());
