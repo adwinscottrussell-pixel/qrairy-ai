@@ -18,6 +18,15 @@ const ROOT = path.join(__dirname, '..', '..');
 const PUB = path.join(ROOT, 'frontend', 'public');
 const read = (f) => fs.readFileSync(path.join(PUB, f), 'utf8').replace(/\r\n/g, '\n');
 
+// AV2-2.2: deals.html routing notice moved from <body> (the sidebar | content flex row) into #main-content.
+const AV2_DEALS_NOTICE_OLD = "    el.textContent = t('e_routing');\n    document.body.insertBefore(el, document.body.firstChild);";
+const AV2_DEALS_NOTICE_NEW = "    el.textContent = t('e_routing');\n" +
+  "    // Inside the content column, never as a child of <body>: body is the flex row\n" +
+  "    // sidebar | #main-content, so a notice there became a full-height column of its\n" +
+  "    // own and squeezed the Deal Builder into a strip at the right edge.\n" +
+  "    var host = document.getElementById('main-content') || document.body;\n" +
+  "    host.insertBefore(el, host.firstChild);";
+
 // catalog + renderer in a sandbox (no DOM needed for the pure render functions)
 function load() {
   const window = {};
@@ -200,6 +209,17 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
       const added = now.filter((l) => l.includes('<a href="academy.html" class="sb-item'));
       assert.equal(added.length, 1, p);
       assert.deepEqual(now.filter((l) => !l.includes('<a href="academy.html" class="sb-item')), before, p + ': only the sidebar line besides Phase 0');
+      continue;
+    }
+    if (p === 'deals.html') {
+      // AV2-2.2 (Deals routing notice inside #main-content): undo exactly that fix,
+      // then the Academy sidebar line must be the only remaining change.
+      const before = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n').split('\n');
+      const cur = read(p).replace(/\r\n/g, '\n');
+      assert.ok(cur.includes(AV2_DEALS_NOTICE_NEW), p + ': AV2-2.2 notice fix present');
+      const now = cur.replace(AV2_DEALS_NOTICE_NEW, AV2_DEALS_NOTICE_OLD).split('\n');
+      assert.deepEqual(now.filter((l) => !l.includes('<a href="academy.html" class="sb-item')), before, p + ': only the sidebar line besides AV2-2.2');
+      assert.equal(now.filter((l) => l.includes('<a href="academy.html" class="sb-item')).length, 1, p);
       continue;
     }
     const d = execFileSync('git', ['diff', '12df76d', '--numstat', '--', 'frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).trim();

@@ -2020,7 +2020,11 @@
     el.setAttribute('role', 'alert');
     el.style.cssText = 'position:sticky;top:0;z-index:1000;background:#7f1d1d;color:#fff;padding:10px 16px;font:500 13px/1.4 Inter,system-ui,sans-serif;text-align:center';
     el.textContent = t('e_routing');
-    document.body.insertBefore(el, document.body.firstChild);
+    // Inside the content column, never as a child of <body>: body is the flex row
+    // sidebar | #main-content, so a notice there became a full-height column of its
+    // own and squeezed the Deal Builder into a strip at the right edge.
+    var host = document.getElementById('main-content') || document.body;
+    host.insertBefore(el, host.firstChild);
   }
 
   document.addEventListener('DOMContentLoaded', function () {

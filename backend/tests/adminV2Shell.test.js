@@ -207,6 +207,24 @@ test('local destinations exist', () => {
   assert.ok(paths.length >= 15);
   for (const p of paths) assert.ok(fs.existsSync(path.join(PUB, p)), p + ' missing');
 });
+test('AV2-2.2 Offers: isolated Deals preview only in the acceptance preview, same-site /deals.html otherwise', () => {
+  const s = read('js/admin-v2/shell.js');
+  const block = s.slice(s.indexOf('var R = {'), s.indexOf('};', s.indexOf('var R = {')));
+  assert.ok(block.includes("offers: '/deals.html',"), 'production default unchanged');
+  assert.ok(s.includes("var DEALS_PREVIEW_URL = 'https://deals-preview.qraivy.com/deals.html';"));
+  assert.ok(s.includes('var _acc = window.QraivyAdminV2Data && window.QraivyAdminV2Data.isAcceptancePreview();'));
+  assert.ok(s.includes('if (_acc) R.offers = DEALS_PREVIEW_URL;'));
+  assert.equal((s.match(/R\.offers = /g) || []).length, 1, 'the only reassignment');
+  assert.ok(!/api\.qraivy\.com|www\.qraivy\.com\/deals/.test(s), 'never a production Deals address');
+  // routing of the destination: deals-preview host -> isolated API, never production
+  const vm = require('vm');
+  const win = { location: { hostname: 'x' } };
+  vm.runInNewContext(read('js/deals-routing.js'), { window: win, URL });
+  const dp = win.QraivyDealsRouting.resolve('deals-preview.qraivy.com');
+  assert.equal(dp.mode, 'deals-preview'); assert.equal(dp.blocked, false);
+  assert.equal(dp.api, 'https://qraivy-deals-api-deals-preview.up.railway.app');
+  assert.equal(win.QraivyDealsRouting.resolve('admin-preview.qraivy.com').blocked, true, 'acceptance host stays blocked');
+});
 
 // ---------- navigation (AV2-1B) ----------
 test('primary navigation = Home, Pages, Marketing, Customers, Analytics (+ Menu); bottom bar = first four + More', () => {
