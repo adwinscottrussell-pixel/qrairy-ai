@@ -262,6 +262,15 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
       assert.equal(read(p).replace(/\r\n/g, '\n'), setupPage(base), p + ': only AV2-4A besides the Academy line');
       continue;
     }
+    if (p === 'wallet-pass-studio.html') {
+      // The Academy line, then exactly the AV2-4B edits (helpers/walletPort.js)
+      const { WALLET_BASE, walletPage } = require('./helpers/walletPort');
+      const show = (rev) => execFileSync('git', ['show', rev + ':frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).replace(/\r\n/g, '\n');
+      const base = show(WALLET_BASE);
+      assert.equal(base.split('\n').filter((l) => !l.includes('<a href="academy.html" class="sb-item')).join('\n'), show('12df76d'), p + ': only the Academy line before AV2-4B');
+      assert.equal(read(p).replace(/\r\n/g, '\n'), walletPage(base), p + ': only AV2-4B besides the Academy line');
+      continue;
+    }
     if (p === 'dashboard.html') {
       // the Academy line and the AV2-4A preview stop, nothing else
       const was = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n').split('\n');

@@ -22,6 +22,15 @@ const ADMINV2_FILES = [
   'frontend/public/loyalty-setup.html',
   'backend/tests/loyaltyPage.test.js',
   'backend/tests/helpers/loyaltyPort.js',
+  // AV2-4B (owner-approved 2026-12-21): Wallet Studio, preview isolation and shared navigation
+  // (every edit: helpers/walletPort.js, checked by walletStudioPreview.test.js)
+  'frontend/public/wallet-pass-studio.html',
+  'backend/tests/walletStudioPreview.test.js',
+  'backend/tests/helpers/walletPort.js',
+  'backend/tests/walletStudioAuthHardening.test.js',
+  'backend/tests/walletStudioEditingUX.test.js',
+  'backend/tests/walletStudioHeroImage.test.js',
+  'backend/tests/walletStudioPreviewRender.test.js',
 ];
 const ADMINV2_DIRS = ['frontend/public/admin-v2/', 'frontend/public/js/admin-v2/', 'docs/admin-v2/'];
 

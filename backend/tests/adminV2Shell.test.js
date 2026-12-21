@@ -254,7 +254,8 @@ test('AV2-3 routes per host: deals-preview links back to the acceptance preview;
   assert.equal(base.loyalty, '/loyalty.html'); assert.equal(base.loyaltySetup, '/loyalty-setup.html');
   assert.equal(ap.loyalty, 'https://deals-preview.qraivy.com/loyalty.html', 'acceptance preview: Loyalty = isolated preview (AV2-4A)');
   assert.equal(ap.loyaltySetup, 'https://deals-preview.qraivy.com/loyalty-setup.html');
-  const ISOLATED = ['offers', 'loyalty', 'loyaltySetup'];
+  assert.equal(ap.wallet, 'https://deals-preview.qraivy.com/wallet-pass-studio.html', 'acceptance preview: Wallet = isolated preview (AV2-4B)');
+  const ISOLATED = ['offers', 'loyalty', 'loyaltySetup', 'wallet'];
   for (const k of Object.keys(base)) if (!ISOLATED.includes(k)) assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
   const dp = shellRoutes('deals-preview.qraivy.com');
   for (const k of Object.keys(base)) {
