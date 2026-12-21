@@ -32,6 +32,8 @@ const ADMINV2_TESTS = [
   'backend/tests/lpStagingFrontend.test.js',
   'backend/tests/pushPageSubscriptions.test.js',
   'backend/tests/slugReservation.test.js',
+  // the five Loyalty requests of the isolated preview (this branch only)
+  'backend/tests/loyaltyStagingGate.test.js',
 ];
 
 const isAdminV2File = (f) => ADMINV2_FILES.includes(f) || ADMINV2_TESTS.includes(f) || ADMINV2_DIRS.some((d) => f.startsWith(d));

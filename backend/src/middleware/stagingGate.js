@@ -32,8 +32,14 @@
  * so only test pages can be scanned or stamped. The route then applies its
  * own rules as in production (stamp code: owner sign-in or server-checked
  * PIN; stamp: a valid stamp code). Plus the owner's program list ("user").
- * Setting a PIN, NFC codes, stamp settings, redeeming and the old stamp
- * paths stay refused.
+ * NFC codes, stamp settings, redeeming and the old stamp paths stay refused.
+ *
+ * Loyalty (group "loyalty", AV2-4A): the five requests loyalty.html and
+ * loyalty-setup.html make besides the program list -- set up a program,
+ * change it, pause or activate it, its customer list (masked ids), set the
+ * staff PIN -- as "user" (signed in AND on the allowlist). The routes then
+ * check that the page belongs to that account. A single program, its
+ * statistics, manual stamps, campaigns and subscribers stay refused.
  * ─────────────────────────────────────────────────────────────
  */
 
@@ -68,6 +74,11 @@ const ALLOWED_ROUTES = [
   { method: 'GET',  path: new RegExp('^/lp/stamp/token/(' + SLUG + ')$'),                       access: 'test-page', group: 'scanner', what: 'scanner: daily stamp code (owner sign-in or staff PIN, checked by the route)' },
   { method: 'POST', path: new RegExp('^/stamp/(' + SLUG + ')/[A-Za-z0-9]{1,64}/confirm$'),       access: 'test-page', group: 'scanner', what: 'scanner: one stamp (needs a valid stamp code)' },
   { method: 'GET',  path: /^\/loyalty\/programs$/,                                               access: 'user',      group: 'scanner', what: 'scanner: the owner\'s own loyalty programs' },
+  { method: 'POST',  path: /^\/loyalty\/programs$/,                                       access: 'user', group: 'loyalty', what: 'Loyalty: set up a program (own page only)' },
+  { method: 'PUT',   path: new RegExp('^/loyalty/programs/' + DEAL_ID + '$'),              access: 'user', group: 'loyalty', what: 'Loyalty: change reward and stamp goal' },
+  { method: 'PATCH', path: new RegExp('^/loyalty/programs/' + DEAL_ID + '/status$'),       access: 'user', group: 'loyalty', what: 'Loyalty: pause or activate' },
+  { method: 'GET',   path: new RegExp('^/loyalty/programs/' + DEAL_ID + '/customers$'),    access: 'user', group: 'loyalty', what: 'Loyalty: own customers (masked ids)' },
+  { method: 'POST',  path: new RegExp('^/lp/staff-pin/' + SLUG + '$'),                     access: 'user', group: 'loyalty', what: 'Loyalty: set the staff PIN (own page only)' },
 ];
 
 function matchRoute(method, path) {
