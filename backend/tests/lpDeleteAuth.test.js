@@ -235,10 +235,11 @@ test('the handler deletes only the page and its stamp tokens; the route and othe
   assert.equal((src.match(/landingPage\.delete\(/g) || []).length, 1, 'the only page deletion');
 });
 
+// (loyaltyAdminController.js: only the preview read-only rule AV2-4A-SAFETY-02, pinned line by line in loyaltyStagingReadOnly.test.js)
 test('no schema, migration, Wallet, push, loyalty, StadtPocket, billing or frontend file changed', () => {
   const changed = execFileSync('git', ['diff', '4ed4287', '--name-only', '--', 'backend/prisma', 'frontend', 'backend/src/services/passService.js', 'backend/src/services/googleWalletService.js',
     'backend/src/services/apnsService.js', 'backend/src/controllers/walletController.js', 'backend/src/services/webPushPages.js', 'backend/src/services/webPushService.js',
-    'backend/src/controllers/loyaltyAdminController.js', 'backend/src/services/stadtPocketContext.js', 'backend/src/routes/stadtpocketPublicRoutes.js',
+    'backend/src/services/stadtPocketContext.js', 'backend/src/routes/stadtpocketPublicRoutes.js',
     'backend/src/routes/managerStadtpocketListingRoutes.js', 'backend/src/routes/stripeRoutes.js', 'backend/src/services/customerIdentityService.js',
     ...require('./helpers/academyFiles').ACADEMY_EXCLUDES, ...require('./helpers/phase0Files').PHASE0_EXCLUDES, ...require('./helpers/adminV2Files').ADMINV2_EXCLUDES], { cwd: path.join(__dirname, '..', '..'), encoding: 'utf8' }).trim();
   assert.equal(changed, '');

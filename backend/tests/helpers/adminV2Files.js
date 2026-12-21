@@ -34,6 +34,9 @@ const ADMINV2_TESTS = [
   'backend/tests/slugReservation.test.js',
   // the five Loyalty requests of the isolated preview (this branch only)
   'backend/tests/loyaltyStagingGate.test.js',
+  // AV2-4A-SAFETY-02: the program list is read-only on the isolated preview (this branch only)
+  'backend/src/controllers/loyaltyAdminController.js',
+  'backend/tests/loyaltyStagingReadOnly.test.js',
 ];
 
 const isAdminV2File = (f) => ADMINV2_FILES.includes(f) || ADMINV2_TESTS.includes(f) || ADMINV2_DIRS.some((d) => f.startsWith(d));

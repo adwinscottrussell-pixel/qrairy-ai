@@ -5,6 +5,7 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const crypto = require('crypto');
+const stagingPolicy = require('../config/stagingPolicy');
 // Phase 3C.6A — the Wallet Pass Studio needs to know whether a page should
 // preview as a Business Wallet Card vs. a Loyalty Card. Reuse the exact same
 // canonical resolver the real Apple/Google pass generators use (passService.js,
@@ -30,6 +31,10 @@ async function getOrCreateStampToken(slug) {
     orderBy: { expiresAt: 'desc' }
   });
   if (existing) return existing.token;
+  // AV2-4A-SAFETY-02: on the isolated preview (APP_ENV=staging) loading programs is
+  // read-only: a missing or expired code stays as it is. The preview shows no stamp
+  // or redeem links; the scanner gets its own code (GET /lp/stamp/token/:slug).
+  if (stagingPolicy.isStaging) return null;
   const token = crypto.randomBytes(16).toString('hex');
   const expiresAt = new Date(now);
   expiresAt.setFullYear(expiresAt.getFullYear() + 1);
@@ -55,8 +60,9 @@ async function buildProgram(landingPage) {
   const isBusinessWalletCard = stadtPocket.isStadtPocketLinked && !loyaltyEnabled;
 
   const token = await getOrCreateStampToken(landingPage.slug);
-  const stampUrl = 'https://api.qraivy.com/stamp/' + landingPage.slug + '/' + token;
-  const redeemUrl = 'https://api.qraivy.com/redeem/' + landingPage.slug + '/' + token;
+  // token is null only on the isolated preview (see above): no link then
+  const stampUrl = token ? 'https://api.qraivy.com/stamp/' + landingPage.slug + '/' + token : null;
+  const redeemUrl = token ? 'https://api.qraivy.com/redeem/' + landingPage.slug + '/' + token : null;
 
   // Brand color comes from the Smart Landing Page only — single source of
   // truth shared with the actual Apple/Google Wallet pass. There is no
