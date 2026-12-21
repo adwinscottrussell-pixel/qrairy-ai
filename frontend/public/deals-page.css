@@ -373,6 +373,10 @@
   .deal-step[aria-current="step"] { padding: var(--qds-space-2) var(--qds-space-3); }
 }
 @media (max-width: 480px) { /* --qds-breakpoint-mobile */
+  /* AV2-3-MOBILE-01: one deal type per row on phones, so the type names
+     ("Prozent-Rabatt", "Percentage off") are never split inside a word */
+  .deal-type-grid { grid-template-columns: minmax(0, 1fr); }
+  .deal-type-grid .qds-radio__tile-content { align-self: stretch; min-width: 0; } /* icons and names line up down the column */
   .deal-row { grid-template-columns: 1fr; }
   .deal-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .deal-review__row { grid-template-columns: 1fr auto; }
@@ -503,3 +507,11 @@
 .deal-confirm__msg { margin: 0 0 var(--qds-space-5); color: var(--qds-color-text-secondary); font-size: var(--qds-text-body-sm-size); line-height: var(--qds-text-body-sm-line-height); }
 .deal-confirm__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--qds-space-2); }
 @media (max-width: 480px) { .deal-confirm__actions { flex-direction: column; } .deal-confirm__actions .qds-btn { width: 100%; } }
+
+/* ── AV2-3: under the shared Admin V2 navigation (css/admin-v2-nav.css) ──
+   The 56 px top bar is sticky: the live preview sticks below it, and the
+   "no Deals server" notice (blocked hosts only) stays below it and under
+   its menus. On phones the content ends above the bottom bar
+   (body.av2-module #main-content in admin-v2-nav.css). */
+body.av2-module .deal-preview { top: calc(56px + var(--qds-space-6)); }
+body.av2-module #deals-routing-notice { top: 56px !important; z-index: 25 !important; }

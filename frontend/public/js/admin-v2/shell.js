@@ -43,6 +43,7 @@
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
     setup: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/>'
   };
@@ -61,7 +62,7 @@
       'nav.offersSub': 'Angebote & Aktionen', 'nav.pushSub': 'Neuigkeiten an Ihre Kunden', 'nav.loyaltySub': 'Stempelkarte & Belohnungen',
       'nav.campaignsSub': 'KI-unterstützte Kampagnen', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'QR-Codes erstellen & herunterladen',
       'nav.printSub': 'Flyer & Aufsteller', 'nav.academySub': 'Anleitungen & Hilfe', 'nav.setupSub': '{done} von {total} Schritten abgeschlossen',
-      'acc.banner': 'Abnahme-Vorschau · nur lesend'
+      'acc.banner': 'Abnahme-Vorschau · nur lesend', 'nav.crumb': 'Navigationspfad'
     },
     en: {
       'nav.label': 'QRAIVY navigation', 'nav.home': 'Home', 'nav.pages': 'Pages', 'nav.marketing': 'Marketing',
@@ -74,7 +75,7 @@
       'nav.offersSub': 'Offers & promotions', 'nav.pushSub': 'Updates to your customers', 'nav.loyaltySub': 'Stamp card & rewards',
       'nav.campaignsSub': 'AI-assisted campaigns', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'Create & download QR codes',
       'nav.printSub': 'Flyers & table signs', 'nav.academySub': 'Guides & help', 'nav.setupSub': '{done} of {total} steps complete',
-      'acc.banner': 'Acceptance preview · read only'
+      'acc.banner': 'Acceptance preview · read only', 'nav.crumb': 'Breadcrumb'
     }
   };
   function t(k, vars) {
@@ -114,6 +115,15 @@
   var DEALS_PREVIEW_URL = 'https://deals-preview.qraivy.com/deals.html';
   var _acc = window.QraivyAdminV2Data && window.QraivyAdminV2Data.isAcceptancePreview();
   if (_acc) R.offers = DEALS_PREVIEW_URL;
+  // AV2-3: the isolated Deals preview (deals-preview.qraivy.com) is a separate site that serves only the
+  // Deal Builder for the acceptance preview. There, every other destination is the Admin V2 acceptance
+  // preview; Offers, sign-in (its login returns to this site) and e-mail stay as they are. All other
+  // hosts (production, admin-preview, localhost) keep same-site links.
+  var ADMIN_PREVIEW_ORIGIN = 'https://admin-preview.qraivy.com';
+  var STAY_ON_SITE = { offers: 1, login: 1, support: 1 };
+  if ((window.location && window.location.hostname) === 'deals-preview.qraivy.com') {
+    Object.keys(R).forEach(function (k) { if (!STAY_ON_SITE[k]) R[k] = ADMIN_PREVIEW_ORIGIN + R[k]; });
+  }
   function pushUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
   function pageUrl(slug) { return '/smart-qr-detail.html?slug=' + encodeURIComponent(slug) + '&manage=true'; }
   // View / Ansehen (AV2-2.1 decision 3): the existing in-app preview (the page's phone preview in
@@ -186,8 +196,23 @@
       '<div class="menu-sep"></div><button type="button" class="menu-item danger" role="menuitem" id="acct-signout">' + ic('logout', 'sm') + t('nav.signout') + '</button>';
   }
 
+  /* AV2-3: return link of a module page, e.g. Marketing › Offers. Filled into every [data-av2-crumb]
+     element of the page, only for a Marketing module (Offers, Loyalty, …); hub pages have none. */
+  function fillCrumb(active) {
+    var parent = primaryOf(active);
+    if (parent !== 'marketing' || active === 'marketing') return;
+    document.querySelectorAll('[data-av2-crumb]').forEach(function (el) {
+      el.classList.add('av2-crumb');
+      el.setAttribute('aria-label', t('nav.crumb'));
+      el.innerHTML = '<a href="' + R.marketing + '">' + ic('back', 'sm') + t('nav.marketing') + '</a>' +
+        '<span aria-hidden="true">›</span><span aria-current="page">' + t('nav.' + active) + '</span>';
+    });
+  }
+
   function render(active) {
-    document.title = (active === 'setup' ? t('nav.setup') : t('nav.' + primaryOf(active))) + ' · QRAIVY';
+    document.title = (active === 'setup' ? t('nav.setup') : t('nav.' + (MKT_KEYS.indexOf(active) !== -1 ? active : primaryOf(active)))) + ' · QRAIVY';
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { fillCrumb(active); });
+    else fillCrumb(active);
     var gn = document.createElement('header');
     gn.className = 'gn';
     gn.innerHTML =

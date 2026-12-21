@@ -343,7 +343,9 @@ test('admin-shell.js bindTabs: on the narrow rail a tab opens the sidebar throug
 });
 
 test('the collapse toggle is bound exactly once on every Admin page (analytics bound it twice: a click did nothing)', () => {
-  for (const page of Object.keys(ACTIVE).concat('deals.html')) {
+  // deals.html left this list in AV2-3: it uses the shared Admin V2 navigation (no sidebar, no toggle; dealsPage.test.js)
+  assert.ok(!read('deals.html').includes('<div id="sidebar">'));
+  for (const page of Object.keys(ACTIVE)) {
     const src = read(page);
     const own = (src.match(/getElementById\(['"]sb-toggle['"]\)/g) || []).length;
     const shell = (src.match(/QraivyShell\.bindSidebar\(\)/g) || []).length;

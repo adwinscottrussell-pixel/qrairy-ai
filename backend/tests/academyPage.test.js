@@ -27,6 +27,29 @@ const AV2_DEALS_NOTICE_NEW = "    el.textContent = t('e_routing');\n" +
   "    var host = document.getElementById('main-content') || document.body;\n" +
   "    host.insertBefore(el, host.firstChild);";
 
+// AV2-3: deals.html uses the shared Admin V2 navigation instead of the static sidebar (which held
+// the Academy line). Applied to an older deals.html, these exact edits must give today's page:
+// proof that nothing else in it changed.
+function applyAv23(src) {
+  const once = (from, to) => { assert.equal(src.split(from).length, 2, 'AV2-3 edit anchor: ' + from.slice(0, 60)); src = src.replace(from, () => to); };
+  const cut = (a, b, to) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i !== -1 && j !== -1, 'AV2-3 cut: ' + a); src = src.slice(0, i) + to + src.slice(j + b.length); };
+  once('  <link rel="stylesheet" href="deals-page.css"/>\n', '  <link rel="stylesheet" href="deals-page.css"/>\n  <link rel="stylesheet" href="css/admin-v2-nav.css"/>\n');
+  once('  <script src="js/admin-shell.js"></script>\n', '  <script src="js/admin-shell.js"></script>\n  <script src="js/admin-v2/data.js"></script>\n  <script src="js/admin-v2/shell.js"></script>\n');
+  cut('<body>\n\n<!-- SIDEBAR -->', '<div class="sb-overlay" id="sb-overlay"></div>\n',
+    '<body class="av2-module">\n<!-- Shared Admin V2 navigation (AV2-3): Marketing stays highlighted while using Offers. -->\n' +
+    "<script>window.QraivyAdminV2.render('offers');</script>\n");
+  once('    <div class="qds-page-wrap">\n', '    <div class="qds-page-wrap">\n\n      <!-- Return link: Marketing › Offers (js/admin-v2/shell.js) -->\n      <nav data-av2-crumb></nav>\n');
+  once("  const name = window.Clerk.user.firstName || window.Clerk.user.emailAddresses[0].emailAddress;\n" +
+    "  document.getElementById('sb-username').textContent = name;\n" +
+    "  document.getElementById('sb-avatar').textContent = name[0].toUpperCase();\n" +
+    "  document.getElementById('sb-signout').addEventListener('click', async e => {\n" +
+    "    e.preventDefault(); await window.Clerk.signOut(); window.location.href = 'login.html';\n" +
+    "  });\n\n", '');
+  once('// ── Account shell (same sign-in gate and sidebar wiring as analytics.html) ──', '// ── Sign-in gate (navigation, account menu and sign-out: js/admin-v2/shell.js) ──');
+  cut('(function () {\n  // Sidebar collapse (desktop).', '})();\n', '');
+  return src;
+}
+
 // catalog + renderer in a sandbox (no DOM needed for the pure render functions)
 function load() {
   const window = {};
@@ -212,14 +235,14 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
       continue;
     }
     if (p === 'deals.html') {
-      // AV2-2.2 (Deals routing notice inside #main-content): undo exactly that fix,
-      // then the Academy sidebar line must be the only remaining change.
-      const before = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n').split('\n');
+      // The Academy change (one sidebar line), then AV2-2.2 (Deals routing notice inside
+      // #main-content), then AV2-3 (shared Admin V2 navigation; the sidebar is gone):
+      // applied to 12df76d, exactly today's page.
+      const before = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n');
       const cur = read(p).replace(/\r\n/g, '\n');
       assert.ok(cur.includes(AV2_DEALS_NOTICE_NEW), p + ': AV2-2.2 notice fix present');
-      const now = cur.replace(AV2_DEALS_NOTICE_NEW, AV2_DEALS_NOTICE_OLD).split('\n');
-      assert.deepEqual(now.filter((l) => !l.includes('<a href="academy.html" class="sb-item')), before, p + ': only the sidebar line besides AV2-2.2');
-      assert.equal(now.filter((l) => l.includes('<a href="academy.html" class="sb-item')).length, 1, p);
+      assert.ok(!cur.includes('<a href="academy.html" class="sb-item'), p + ': no sidebar (AV2-3)');
+      assert.equal(applyAv23(before.replace(AV2_DEALS_NOTICE_OLD, AV2_DEALS_NOTICE_NEW)), cur, p + ': only AV2-2.2 and AV2-3 besides the Academy line');
       continue;
     }
     const d = execFileSync('git', ['diff', '12df76d', '--numstat', '--', 'frontend/public/' + p], { cwd: ROOT, encoding: 'utf8' }).trim();
