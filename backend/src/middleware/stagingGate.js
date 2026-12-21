@@ -40,6 +40,11 @@
  * staff PIN -- as "user" (signed in AND on the allowlist). The routes then
  * check that the page belongs to that account. A single program, its
  * statistics, manual stamps, campaigns and subscribers stay refused.
+ *
+ * Wallet (AV2-4B): Wallet Studio loads and saves with the requests above. Only its
+ * two image uploads are added, as "owner": signed in, on the allowlist and the page's
+ * owner. They store in staging folders only (config/pageImageStorage.js). Creating or
+ * updating a real pass (/lp/wallet/..., /wallet, /pass) stays refused.
  * ─────────────────────────────────────────────────────────────
  */
 
@@ -79,6 +84,8 @@ const ALLOWED_ROUTES = [
   { method: 'PATCH', path: new RegExp('^/loyalty/programs/' + DEAL_ID + '/status$'),       access: 'user', group: 'loyalty', what: 'Loyalty: pause or activate' },
   { method: 'GET',   path: new RegExp('^/loyalty/programs/' + DEAL_ID + '/customers$'),    access: 'user', group: 'loyalty', what: 'Loyalty: own customers (masked ids)' },
   { method: 'POST',  path: new RegExp('^/lp/staff-pin/' + SLUG + '$'),                     access: 'user', group: 'loyalty', what: 'Loyalty: set the staff PIN (own page only)' },
+  { method: 'POST',  path: new RegExp('^/lp/upload-logo/' + SLUG + '$'),                    access: 'owner', group: 'wallet', what: 'Wallet: upload a logo (staging folder only)' },
+  { method: 'POST',  path: new RegExp('^/lp/upload-strip/' + SLUG + '$'),                   access: 'owner', group: 'wallet', what: 'Wallet: upload a banner (staging folder only)' },
 ];
 
 function matchRoute(method, path) {
