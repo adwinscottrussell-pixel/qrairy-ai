@@ -1,7 +1,8 @@
 // Admin V2 shared shell (AV2-2, tests/adminV2Shell.test.js): every path it adds.
 // Purely additive: new pages under frontend/public/admin-v2/, their scripts and
 // stylesheet, the docs addendum and the tests. No backend file or schema changes;
-// the only existing page that changes is the Deals module (AV2-3, listed below).
+// the only existing pages that change are the Deals module (AV2-3) and the Loyalty setup wizard
+// (AV2-4A, listed below).
 // Older scope guards exclude exactly these paths.
 const ADMINV2_FILES = [
   'frontend/public/css/admin-v2.css',
@@ -13,6 +14,14 @@ const ADMINV2_FILES = [
   'frontend/public/deals-page.css',
   'backend/tests/dealsPage.test.js',
   'backend/tests/adminNavShell.test.js',
+  // AV2-4A (owner-approved 2026-12-21): the Loyalty page and its setup wizard under the shared navigation
+  // (tests/loyaltyPage.test.js; dashboard.html: only the preview stop, helpers/loyaltyPort.js)
+  'frontend/public/loyalty.html',
+  'frontend/public/loyalty-page.css',
+  'frontend/public/js/loyalty-page.js',
+  'frontend/public/loyalty-setup.html',
+  'backend/tests/loyaltyPage.test.js',
+  'backend/tests/helpers/loyaltyPort.js',
 ];
 const ADMINV2_DIRS = ['frontend/public/admin-v2/', 'frontend/public/js/admin-v2/', 'docs/admin-v2/'];
 

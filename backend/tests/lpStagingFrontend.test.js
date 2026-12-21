@@ -245,7 +245,7 @@ test('F. frontend isolation changed no editor code, no backend code, no schema a
   // same" rather than "only these changed", so it keeps holding as the
   // branch moves on (js/staging-config.js is expected to receive its two
   // values later and is not part of this comparison).
-  const scripts = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f !== 'staging-config.js' && f !== 'voice-greeting-editor.js' && f !== 'admin-shell.js' && f !== 'deal-starter-images.js' && f !== 'deals-routing.js' && f !== 'deal-image-formats.js' && f !== 'deal-page-picker.js')
+  const scripts = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f !== 'staging-config.js' && f !== 'voice-greeting-editor.js' && f !== 'admin-shell.js' && f !== 'deal-starter-images.js' && f !== 'deals-routing.js' && f !== 'deal-image-formats.js' && f !== 'deal-page-picker.js' && f !== 'loyalty-page.js')
     .map((f) => 'frontend/public/js/' + f)
     .filter((f) => !require('./helpers/academyFiles').ACADEMY_FRONTEND.includes(f))   // Academy: tests/academyPage.test.js
     .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f + '/'));   // Admin V2: new folder js/admin-v2/ only (tests/helpers/adminV2Files.js)

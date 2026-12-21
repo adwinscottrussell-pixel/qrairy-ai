@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loyalty — Qraivy</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard-shell.css"/>
+  <link rel="stylesheet" href="qds/qds.css"/>
+  <link rel="stylesheet" href="loyalty-page.css"/>
+  <link rel="stylesheet" href="css/admin-v2-nav.css"/>
+  <script src="js/qraivy-lang.js"></script>
+  <script src="js/admin-shell.js"></script>
+  <script src="js/admin-v2/data.js"></script>
+  <script src="js/admin-v2/shell.js"></script>
+  <script src="js/deals-routing.js"></script>
+</head>
+<body class="av2-module">
+<!-- Shared Admin V2 navigation (AV2-4A): Marketing stays highlighted while using Loyalty. -->
+<script>window.QraivyAdminV2.render('loyalty');</script>
+
+<div id="main-content">
+  <main id="section-loyalty">
+    <div class="qds-page-wrap">
+
+      <!-- Return link: Marketing › Loyalty (js/admin-v2/shell.js) -->
+      <nav data-av2-crumb></nav>
+      <div id="ly-routing-notice" role="alert" hidden></div>
+
+      <div class="ly-header">
+        <div>
+          <h1 class="page-title"><span data-i18n="loy_title">🎟 Loyalty Programs</span></h1>
+          <div class="page-subtitle" data-i18n="loy_gdpr">Anonymous stamp tracking — GDPR compliant</div>
+        </div>
+        <a id="ly-add-prog-btn" href="loyalty-setup.html" class="btn-outline" data-i18n="loy_add_prog">+ Add program</a>
+      </div>
+      <div id="ly-pages-list"></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/loyalty-page.js"></script>
+<script
+  data-clerk-publishable-key="pk_live_Y2xlcmsucXJhaXZ5LmNvbSQ"
+  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
+  type="text/javascript"
+  onload="initLoyalty()"
+></script>
+</body>
+</html>

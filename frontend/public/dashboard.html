@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>QRAIVY — Smart QR Dashboard</title>
 <meta name="robots" content="noindex, nofollow"/>
+<script>
+/* AV2-4A preview safety: on the two preview sites the old Loyalty section below must never reach the production server.
+   Its links and ?section=loyalty open the isolated Loyalty preview instead. Every other address: this does nothing. */
+(function () {
+  var to = { 'admin-preview.qraivy.com': 'https://deals-preview.qraivy.com/loyalty.html', 'deals-preview.qraivy.com': '/loyalty.html' }[location.hostname];
+  if (!to) return;
+  var direct = new URLSearchParams(location.search).get('section') === 'loyalty';
+  window.qraivyLoyaltyPreview = function () { if (!direct) location.assign(to); return true; };
+  if (direct) { location.replace(to); return; }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('#sb-loyalty, #bn-loyalty, a[href*="section=loyalty"]') : null;
+    if (!a) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    location.assign(to);
+  }, true);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
@@ -2435,6 +2452,7 @@ body.sb-collapsed #section-loyalty{margin-left:var(--sidebar-collapsed-width);}
 <script>
 function _lyFixAddBtn() { var b=document.getElementById("ly-add-prog-btn"); if(b) b.href="loyalty-setup.html?lang="+(localStorage.getItem("qraivy_lang")||"en"); }
 function loadLoyaltyDashboard() {
+  if (window.qraivyLoyaltyPreview && window.qraivyLoyaltyPreview()) return; // preview sites only, see <head>
   try {
     if (window.Clerk && window.Clerk.session) {
       window.Clerk.session.getToken().then(function(t) {
