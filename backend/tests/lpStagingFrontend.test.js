@@ -246,7 +246,8 @@ test('F. frontend isolation changed no editor code, no backend code, no schema a
   // values later and is not part of this comparison).
   const scripts = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f !== 'staging-config.js' && f !== 'voice-greeting-editor.js' && f !== 'admin-shell.js' && f !== 'deal-starter-images.js' && f !== 'deals-routing.js' && f !== 'deal-image-formats.js' && f !== 'deal-page-picker.js')
     .map((f) => 'frontend/public/js/' + f)
-    .filter((f) => !require('./helpers/academyFiles').ACADEMY_FRONTEND.includes(f));   // Academy: tests/academyPage.test.js
+    .filter((f) => !require('./helpers/academyFiles').ACADEMY_FRONTEND.includes(f))
+    .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f + '/'));   // Admin V2: new folder js/admin-v2/ only (tests/helpers/adminV2Files.js)   // Academy: tests/academyPage.test.js
   assert.equal(git('diff', 'a642477', '--stat', '--', ...scripts, 'frontend/public/qds', 'backend/railway.toml').trim(), '');
   // dashboard-shell.css: unchanged by this step's own commit. It was changed later, on purpose,
   // for the six-tab Admin sidebar (Phase 5.5A; see adminNavShell.test.js).

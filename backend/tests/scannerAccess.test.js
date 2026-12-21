@@ -396,7 +396,11 @@ test('server rules unchanged: this change touches only the scanner page, the sig
   const { execFileSync } = require('child_process');
   const ROOT = path.join(__dirname, '..', '..');
   const changed = execFileSync('git', ['diff', 'ae2861e', '--name-only'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
-    .concat(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)).sort();
+    .concat(execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)).sort()
+    // AV2-3 navigation transfer (tests/helpers/adminV2Files.js): its files and its guard adjustments, unless listed below
+    // (deals.html: exactly the AV2-2.2 + AV2-3 edits, proven by tests/academyPage.test.js applyAv23)
+    .filter((f) => f !== 'frontend/public/deals.html')
+    .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f) || f === 'backend/tests/lpDeleteAuth.test.js');
   assert.deepEqual(changed, ['backend/src/middleware/stagingGate.js', 'backend/tests/dealsPreviewSafety.test.js', 'backend/tests/helpers/phase0Files.js', 'backend/tests/loginRedirect.test.js', 'backend/tests/lpDeleteAuth.test.js', 'backend/tests/lpStagingGate.test.js', 'backend/tests/pushCampaignAuth.test.js', 'backend/tests/scannerAccess.test.js', 'backend/tests/scannerStagingIsolation.test.js', 'backend/tests/stampCodeAuth.test.js', 'frontend/public/login.html', 'frontend/public/stamp-scanner.html']);
 });
 
