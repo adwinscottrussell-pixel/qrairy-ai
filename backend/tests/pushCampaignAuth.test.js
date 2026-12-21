@@ -128,7 +128,8 @@ test('managers: no other account (StadtPocket business members, city managers) g
   // (loyaltyAdminController: the later subscriber data hotfix, tests/subscriberDataAuth.test.js)
   // Phase 5.5C.3 (tests/pushPageSubscriptions.test.js): per-page push opt-ins
   // and the deleted-page address reservation (tests/slugReservation.test.js)
-  const later = ['backend/src/controllers/loyaltyAdminController.js', 'backend/src/services/customerQueryService.js', 'backend/src/services/webPushPages.js', 'backend/src/services/webPushService.js', 'backend/src/services/slugReservation.js',
+  // (logoUploadService, stripUploadService: staging folders only, AV2-4B, tests/walletStagingGate.test.js)
+  const later = ['backend/src/services/logoUploadService.js', 'backend/src/services/stripUploadService.js', 'backend/src/controllers/loyaltyAdminController.js', 'backend/src/services/customerQueryService.js', 'backend/src/services/webPushPages.js', 'backend/src/services/webPushService.js', 'backend/src/services/slugReservation.js',
     'backend/src/services/welcomeView.js',   // 5.5C.4: account-wide welcome flag (tests/welcomeUnified.test.js)
     'backend/src/services/platformAdmin.js',   // 5.5C.4A: page-deletion admin check (tests/lpDeleteAuth.test.js)
     'backend/src/middleware/stagingGate.js',   // staging servers only: the scanner's requests for test pages (tests/scannerStagingIsolation.test.js)
