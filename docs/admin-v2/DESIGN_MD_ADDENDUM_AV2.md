@@ -121,3 +121,11 @@ Supersedes the separate Push and Campaigns entries in §1.
   - On admin-preview and deals-preview, every Admin V2 "Create page" link opens Setup with the notice "Creating pages is switched off in the preview".
   - On a confirmed empty account, the empty state links only to Home.
   - Production keeps the first-page step unchanged.
+
+## AV2-4C-FINAL-01: closing items before deployment (owner-requested 2026-12-22)
+
+- **Old onboarding closed on the previews.** On admin-preview and deals-preview, the old dashboard's `?launch=onboarding` address, the "Create New QR" sidebar link, the "Create New Smart QR" button, the empty-state button and the automatic first-visit start all open admin-preview Setup `#create-off` (same notice as AV2-4C-SETUP-01). Every other host, production included, is unchanged.
+- **Campaign goal = text only.** Under the goal choice, a neutral field description says the goal changes only the suggested text; the message goes to everyone who signed up on the chosen page; customer groups are not selected yet. The goal tiles' short lines start with "Textidee / Text idea" so they do not read as a target group.
+- **Channel recipients, not customers.** The summary total is "Kanal-Empfänger gesamt / Channel recipients in total", followed by a note that one person with e-mail and web push counts twice. The simulated result and session history say "Kanal-Empfänger / channel recipient(s)". The real send history (production records) keeps "{n} gesendet / {n} sent".
+- **No stale summaries.** Every page change or message edit invalidates a running recipient check or simulated send; its result is discarded and an error-role message asks to check again (neutral copy, existing `cp-msg--err` style; no new colour).
+- **Own preview addresses.** The page sends its dry run and sample-text requests only to the preview server's own `/preview/campaigns/...` addresses; production's send and generate addresses are refused on the preview server.
