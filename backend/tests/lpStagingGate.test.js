@@ -137,7 +137,7 @@ async function through(gate, method, url, user) {
 test('B. exactly seven kinds of request are allowed, and only two of them without sign-in beyond page playback and its welcome screen', () => {
   // ...plus the owner Deals routes, all "user" (dealsPreviewSafety.test.js)
   assert.deepEqual(ALLOWED_ROUTES.slice(0, 7).map((r) => `${r.method} ${r.access}`), ['GET public', 'GET public', 'GET public', 'GET public', 'GET owner', 'POST user', 'POST user']);
-  assert.ok(ALLOWED_ROUTES.slice(7).filter((r) => !['scanner', 'loyalty', 'wallet'].includes(r.group)).every((r) => r.access === 'user' && r.path.source.startsWith('^\\/deals')), 'everything after the seven is a signed-in Deals route, or the stamp scanner group (section H), or the Loyalty group (loyaltyStagingGate.test.js), or the Wallet uploads (walletStagingGate.test.js)');
+  assert.ok(ALLOWED_ROUTES.slice(7).filter((r) => !['scanner', 'loyalty', 'wallet', 'campaigns'].includes(r.group)).every((r) => r.access === 'user' && r.path.source.startsWith('^\\/deals')), 'everything after the seven is a signed-in Deals route, or the stamp scanner group (section H), or the Loyalty group (loyaltyStagingGate.test.js), or the Wallet uploads (walletStagingGate.test.js), or the Campaigns group (campaignsStagingIsolation.test.js)');
   const allowed = [['GET', '/health'], ['GET', '/sw.js'], ['GET', '/lp/casa-lumi-ab1'], ['HEAD', '/lp/casa-lumi-ab1'], ['GET', '/lp/welcome/casa-lumi-ab1'], ['HEAD', '/lp/welcome/casa-lumi-ab1'], ['GET', '/api/lp/casa-lumi-ab1'], ['POST', '/lp'], ['POST', '/lp/voice/preview/casa-lumi-ab1']];
   for (const [m, p] of allowed) assert.ok(matchRoute(m, p), m + ' ' + p);
 });
@@ -153,7 +153,7 @@ test('B. everything else is refused before any route code or sign-in check runs'
     // (the stamp scanner's own four requests are section H)
     ['GET', '/stamp/s/tok'], ['POST', '/stamp/s/customer'], ['GET', '/redeem/s/tok'], ['POST', '/redeem/s/tok/confirm'], ['GET', '/lp/card/s'], ['GET', '/lp/nfc-token/s'], ['POST', '/lp/stamp/settings/s'], ['GET', '/lp/stamp/settings/s'], ['GET', '/loyalty/x'], ['GET', '/tier/x'], ['GET', '/lp/staff-pin/s'],
     // customer communication and customer data
-    ['POST', '/lp/push/s'], ['GET', '/lp/push/s/count'], ['GET', '/lp/push/s/history'], ['POST', '/lp/webpush/subscribe/s'], ['GET', '/lp/webpush/vapid-key/s'], ['POST', '/lp/subscribe/s'], ['GET', '/lp/subscribers/s'], ['GET', '/customers/x'],
+    ['POST', '/lp/webpush/subscribe/s'], ['GET', '/lp/webpush/vapid-key/s'], ['POST', '/lp/subscribe/s'], ['GET', '/lp/subscribers/s'], ['GET', '/customers/x'],
     // uploads, assistant, QR codes, dashboards, everything about other pages
     ['PUT', '/lp/upload-logo/s'], ['GET', '/lp/upload-strip/s'], ['POST', '/lp/chat'], ['GET', '/qr/x'], ['POST', '/qr'], ['DELETE', '/qr/x'], ['GET', '/dashboard'], ['GET', '/api/lp'], ['GET', '/manifest/s'], ['GET', '/analytics/x'], ['POST', '/ai/x'], ['GET', '/user/me'], ['POST', '/businesses/x'], ['GET', '/public/plans'], ['GET', '/public/stadtpocket/x'], ['PATCH', '/deals'],
     // allowed paths with the wrong method
@@ -210,14 +210,14 @@ test('B. no router mounted ahead of the landing page router can answer an allowe
   assert.ok(!/method-override|X-HTTP-Method/i.test(index), 'the method cannot be overridden by a header');
 });
 
-test('B. every route the landing page router really has is refused, except the five staging needs and the stamp scanner\'s four (and setting the staff PIN, AV2-4A; the two Wallet uploads, AV2-4B)', () => {
+test('B. every route the landing page router really has is refused, except the five staging needs and the stamp scanner\'s four (and setting the staff PIN, AV2-4A; the two Wallet uploads, AV2-4B; push count, history and the preview dry-run send, AV2-4C-A)', () => {
   const seed = (file, exports) => { const f = require.resolve(file); if (!require.cache[f]) require.cache[f] = { id: f, filename: f, loaded: true, exports }; };
   seed(path.join(SRC, 'utils', 'prismaClient.js'), {});
   const router = require(resolveSrc('routes', 'lpRoutes.js'));
   const real = router.stack.filter((l) => l.route).flatMap((l) => Object.keys(l.route.methods).map((m) => [m.toUpperCase(), l.route.path]));
   assert.ok(real.length >= 34);
   const allowedHere = real.filter(([m, p]) => matchRoute(m, p.replace(/:(\w+)/g, 'x')));
-  assert.deepEqual(allowedHere.map(([m, p]) => m + ' ' + p).sort(), ['GET /api/lp/:slug', 'GET /lp/:slug', 'GET /lp/staff-pin/:slug/status', 'GET /lp/stamp/token/:slug', 'GET /lp/welcome/:slug', 'POST /lp', 'POST /lp/staff-pin/:slug', 'POST /lp/staff-pin/:slug/verify', 'POST /lp/upload-logo/:slug', 'POST /lp/upload-strip/:slug', 'POST /lp/voice/preview/:slug', 'POST /stamp/:slug/:token/confirm']);
+  assert.deepEqual(allowedHere.map(([m, p]) => m + ' ' + p).sort(), ['GET /api/lp/:slug', 'GET /lp/:slug', 'GET /lp/push/:slug/count', 'GET /lp/push/:slug/history', 'GET /lp/staff-pin/:slug/status', 'GET /lp/stamp/token/:slug', 'GET /lp/welcome/:slug', 'POST /lp', 'POST /lp/push/:slug', 'POST /lp/staff-pin/:slug', 'POST /lp/staff-pin/:slug/verify', 'POST /lp/upload-logo/:slug', 'POST /lp/upload-strip/:slug', 'POST /lp/voice/preview/:slug', 'POST /stamp/:slug/:token/confirm']);
 });
 
 test('B. the welcome screen opens nothing else: its wallet, push and look-alike paths stay refused', () => {
@@ -343,8 +343,12 @@ test('D. staging server: starts with the gate, answers health, refuses everythin
     assert.match(s.out, /\[staging\] gate active: 2 allowed account\(s\), recording ceiling 25/);
     assert.ok(!s.out.includes(ALICE), 'account ids are not written to the log');
     assert.deepEqual(await call(s.port, 'GET', '/health'), { status: 200, code: undefined });
-    for (const [m, p] of [['GET', '/admin/users'], ['POST', '/stripe/webhook'], ['GET', '/lp/wallet/apple/some-page'], ['GET', '/stamp/some-page/tok'], ['POST', '/stamp/some-page/customer'], ['GET', '/lp/card/some-page'], ['POST', '/lp/push/some-page'], ['GET', '/lp/push/some-page/count'], ['POST', '/lp/subscribe/some-page'], ['GET', '/lp/subscribers/some-page'], ['POST', '/lp/webpush/subscribe/some-page'], ['POST', '/lp/chat'], ['GET', '/api/lp'], ['GET', '/dashboard'], ['DELETE', '/lp/some-page'], ['GET', '/public/plans'], ['GET', '/loyalty/anything']]) {
+    for (const [m, p] of [['GET', '/admin/users'], ['POST', '/stripe/webhook'], ['GET', '/lp/wallet/apple/some-page'], ['GET', '/stamp/some-page/tok'], ['POST', '/stamp/some-page/customer'], ['GET', '/lp/card/some-page'], ['POST', '/lp/subscribe/some-page'], ['GET', '/lp/subscribers/some-page'], ['POST', '/lp/webpush/subscribe/some-page'], ['POST', '/lp/chat'], ['GET', '/api/lp'], ['GET', '/dashboard'], ['DELETE', '/lp/some-page'], ['GET', '/public/plans'], ['GET', '/loyalty/anything']]) {
       assert.deepEqual(await call(s.port, m, p), { status: 404, code: 'staging_scope' }, m + ' ' + p);
+    }
+    // AV2-4C-A: Campaigns send and push count are in the gate now: signed out they answer 401, never reaching any code
+    for (const [m, p] of [['POST', '/lp/push/some-page'], ['GET', '/lp/push/some-page/count'], ['POST', '/loyalty/campaign/generate']]) {
+      assert.equal((await call(s.port, m, p)).status, 401, m + ' ' + p);
     }
     // the running server: alternate spellings and other methods of allowed paths are refused too
     for (const [m, p] of [['GET', '/LP/some-page'], ['GET', '/lp/some-page/'], ['GET', '//lp/some-page'], ['GET', '/API/lp/some-page'], ['GET', '/api/lp/some-page/'], ['GET', '/health/'], ['GET', '/HEALTH'], ['POST', '/lp/'], ['POST', '/LP'], ['PUT', '/lp'], ['PATCH', '/lp'], ['DELETE', '/lp'], ['POST', '/health'], ['PUT', '/lp/voice/preview/some-page'], ['POST', '/lp/voice/preview/some-page/']]) {

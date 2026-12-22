@@ -44,13 +44,15 @@ const SCANNER_ROUTES = ALLOWED_ROUTES.filter((r) => r.group === 'scanner');
 const LOYALTY_ROUTES = ALLOWED_ROUTES.filter((r) => r.group === 'loyalty');
 // And the two Wallet uploads (AV2-4B, walletStagingGate.test.js).
 const WALLET_ROUTES = ALLOWED_ROUTES.filter((r) => r.group === 'wallet');
-const BASE_ROUTES = ALLOWED_ROUTES.filter((r) => `${r.method} ${r.access} ${r.path.source}` !== WELCOME_ROUTE && !['scanner', 'loyalty', 'wallet'].includes(r.group));
+const CAMPAIGN_ROUTES = ALLOWED_ROUTES.filter((r) => r.group === 'campaigns');   // AV2-4C-A, tests/campaignsStagingIsolation.test.js
+const BASE_ROUTES = ALLOWED_ROUTES.filter((r) => `${r.method} ${r.access} ${r.path.source}` !== WELCOME_ROUTE && !['scanner', 'loyalty', 'wallet', 'campaigns'].includes(r.group));
 
 test('A. the original six staging routes are exactly as before', () => {
-  assert.equal(ALLOWED_ROUTES.length - BASE_ROUTES.length - SCANNER_ROUTES.length - LOYALTY_ROUTES.length - WALLET_ROUTES.length, 1, 'exactly one welcome-screen route on top');
+  assert.equal(ALLOWED_ROUTES.length - BASE_ROUTES.length - SCANNER_ROUTES.length - LOYALTY_ROUTES.length - WALLET_ROUTES.length - CAMPAIGN_ROUTES.length, 1, 'exactly one welcome-screen route on top');
   assert.equal(SCANNER_ROUTES.length, 5, 'and the five stamp scanner routes');
   assert.equal(LOYALTY_ROUTES.length, 5, 'and the five Loyalty routes');
   assert.equal(WALLET_ROUTES.length, 2, 'and the two Wallet uploads');
+  assert.equal(CAMPAIGN_ROUTES.length, 6, 'and the six Campaigns routes');
   assert.deepEqual(BASE_ROUTES.slice(0, 6).map((r) => `${r.method} ${r.access} ${r.path.source}`), [
     'GET public ^\\/health$',
     'GET public ^\\/sw\\.js$',

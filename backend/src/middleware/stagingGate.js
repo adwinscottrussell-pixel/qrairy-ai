@@ -45,6 +45,14 @@
  * two image uploads are added, as "owner": signed in, on the allowlist and the page's
  * owner. They store in staging folders only (config/pageImageStorage.js). Creating or
  * updating a real pass (/lp/wallet/..., /wallet, /pass) stays refused.
+ *
+ * Campaigns & Push (group "campaigns", AV2-4C-A): the page's own device count and
+ * campaign history and the owner's subscriber summary and detail (read-only
+ * production handlers), plus send and generate. Send and generate are answered by
+ * the preview handlers (routes/previewCampaignRoutes.js, mounted before every
+ * production router): send is a dry run that counts recipients and sends nothing;
+ * generate returns fixed sample text with no AI call. Slug routes are "owner".
+ * The old subscriber list (/lp/subscribers/:slug) stays refused.
  * ─────────────────────────────────────────────────────────────
  */
 
@@ -86,6 +94,12 @@ const ALLOWED_ROUTES = [
   { method: 'POST',  path: new RegExp('^/lp/staff-pin/' + SLUG + '$'),                     access: 'user', group: 'loyalty', what: 'Loyalty: set the staff PIN (own page only)' },
   { method: 'POST',  path: new RegExp('^/lp/upload-logo/' + SLUG + '$'),                    access: 'owner', group: 'wallet', what: 'Wallet: upload a logo (staging folder only)' },
   { method: 'POST',  path: new RegExp('^/lp/upload-strip/' + SLUG + '$'),                   access: 'owner', group: 'wallet', what: 'Wallet: upload a banner (staging folder only)' },
+  { method: 'GET',  path: new RegExp('^/lp/push/(' + SLUG + ')/count$'),              access: 'owner', group: 'campaigns', what: 'Campaigns: Wallet device count of an own page' },
+  { method: 'GET',  path: new RegExp('^/lp/push/(' + SLUG + ')/history$'),            access: 'owner', group: 'campaigns', what: 'Campaigns: sent history of an own page' },
+  { method: 'POST', path: new RegExp('^/lp/push/(' + SLUG + ')$'),                    access: 'owner', group: 'campaigns', what: 'Campaigns: send = preview dry run, nothing is sent' },
+  { method: 'POST', path: /^\/loyalty\/campaign\/generate$/,                           access: 'user',  group: 'campaigns', what: 'Campaigns: generate = fixed sample text, no AI' },
+  { method: 'GET',  path: /^\/loyalty\/subscribers\/summary$/,                         access: 'user',  group: 'campaigns', what: 'Campaigns: subscriber counts of own pages' },
+  { method: 'GET',  path: new RegExp('^/loyalty/subscribers/(' + SLUG + ')/detail$'), access: 'owner', group: 'campaigns', what: 'Campaigns: masked subscribers of an own page' },
 ];
 
 function matchRoute(method, path) {
@@ -125,7 +139,10 @@ function createStagingGate({ allowedUserIds, authenticate = requireAuth, findPag
           return res.status(403).json({ error: 'This account is not authorized for staging.', code: 'staging_account' });
         }
         if (route.access === 'owner') {
-          const slug = req.path.split('/').pop();
+          // The page is the route's first captured part when it has one
+          // (/lp/push/:slug/history), otherwise the last part (/api/lp/:slug).
+          const m = route.path.exec(req.path);
+          const slug = (m && m[1]) || req.path.split('/').pop();
           const page = await findPageOwner(slug);
           if (page && page.userId !== req.userId) {
             return res.status(403).json({ error: 'You do not have access to this page.', code: 'staging_owner' });

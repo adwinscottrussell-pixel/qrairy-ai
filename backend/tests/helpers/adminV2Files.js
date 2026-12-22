@@ -59,6 +59,9 @@ const ADMINV2_TESTS = [
   'backend/src/index.js',
   'backend/src/middleware/walletPreviewNotice.js',
   'backend/tests/walletPreviewNotice.test.js',
+  // AV2-4C-A: Campaigns & Push isolation of the preview server (this branch only;
+  // index.js: exactly one block, proven by walletPreviewNotice.test.js and campaignsStagingIsolation.test.js)
+  ...require('./campaignsIsolationPort').CAMPAIGN_ISOLATION_FILES,
 ];
 
 const isAdminV2File = (f) => ADMINV2_FILES.includes(f) || ADMINV2_TESTS.includes(f) || ADMINV2_DIRS.some((d) => f.startsWith(d));

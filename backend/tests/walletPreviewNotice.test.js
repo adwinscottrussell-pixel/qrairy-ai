@@ -80,7 +80,10 @@ test('index.js: exactly these two lines were added to the approved base', () => 
   const added = '  // Readable answers where the gate refuses Wallet, and a note on the customer pages. Allows nothing.\n'
     + "  app.use(require('./middleware/walletPreviewNotice').walletPreviewNotice);\n";
   const now = lf(fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8'));
-  assert.equal(now.split(added).length, 2); assert.equal(now.replace(added, ''), base);
+  // AV2-4C-A adds one more block (tests/helpers/campaignsIsolationPort.js)
+  const { MOUNT_BLOCK } = require('./helpers/campaignsIsolationPort');
+  assert.equal(now.split(added).length, 2); assert.equal(now.split(MOUNT_BLOCK).length, 2);
+  assert.equal(now.replace(added, '').replace(MOUNT_BLOCK, ''), base);
 });
 test('both languages have the same texts', () => {
   assert.deepEqual(Object.keys(TEXT.de), Object.keys(TEXT.en)); for (const l of ['de', 'en']) for (const v of Object.values(TEXT[l])) assert.ok(v && !/[<>"&]/.test(v));
