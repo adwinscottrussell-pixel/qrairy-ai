@@ -108,7 +108,9 @@ test('no existing page or script references the Admin V2 files (module pages use
       const p = path.join(dir, f), rel = path.relative(PUB, p).replace(/\\/g, '/');
       if (fs.statSync(p).isDirectory()) { if (rel !== 'admin-v2' && rel !== 'js/admin-v2' && rel !== 'node_modules') walk(p); continue; }
       if (!/\.(html|js|css)$/.test(f) || rel === 'css/admin-v2.css' || rel === 'css/admin-v2-nav.css') continue;
-      const src = fs.readFileSync(p, 'utf8');
+      let src = fs.readFileSync(p, 'utf8');
+      // AV2-4C-SAFETY-01: the fail-safe line links back to admin-v2/marketing.html; taken out exactly (helpers/campaignGuardPort.js)
+      if (rel === 'dashboard.html' || rel === 'smart-qr-detail.html') src = require('./helpers/campaignGuardPort').withoutCampaignGuard(src, rel);
       if (ALLOWED[rel]) { assert.deepEqual(src.match(LOADS) || [], ALLOWED[rel], rel + ': loads exactly the shared navigation'); continue; }
       if (/admin-v2\//.test(src) || /admin-v2(-nav)?\.css/.test(src)) offenders.push(rel);
     }
