@@ -124,6 +124,10 @@
   // AV2-4C: Campaigns & Push (one page for campaigns and push messages) opens the same isolated preview,
   // where sending is a dry run and suggested texts use no AI.
   if (_acc) R.campaigns = 'https://deals-preview.qraivy.com/campaigns.html';
+  // AV2-4C-SETUP-01: creating a page from a preview would start the production onboarding and create a real
+  // page in production. On the two preview sites, Create page opens Setup's explanation instead.
+  var _host = window.location && window.location.hostname;
+  if (_acc || _host === 'admin-preview.qraivy.com' || _host === 'deals-preview.qraivy.com') R.createPage = '/admin-v2/setup.html#create-off';
   // AV2-3: the isolated Deals preview (deals-preview.qraivy.com) is a separate site that serves only the
   // Deal Builder, Loyalty (AV2-4A), Wallet (AV2-4B) and Campaigns & Push (AV2-4C) for the acceptance preview. There, every other destination is the Admin V2
   // acceptance preview; Offers, Loyalty, Wallet, Campaigns & Push, sign-in (its login returns to this site) and e-mail stay as they are. All other
