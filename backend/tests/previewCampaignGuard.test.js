@@ -128,7 +128,7 @@ test('v2 fail-safe: guard ready on a preview host, or any other host (production
   }
 });
 test('v2 guard: ready is set only as its very last step, on the preview hosts only', () => {
-  const lastLines = SRC.trim().split('\n').slice(-2).join('\n');
+  const lastLines = SRC.replace(/\r\n/g, '\n').trim().split('\n').slice(-2).join('\n');
   assert.equal(lastLines, '  api.ready = true;\n})(window);');
   assert.equal(load('admin-preview.qraivy.com').win.QraivyPreviewCampaignGuard.ready, true);
   assert.equal(load('www.qraivy.com').win.QraivyPreviewCampaignGuard.ready, undefined);
