@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaigns &amp; Push — Qraivy</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard-shell.css"/>
+  <link rel="stylesheet" href="qds/qds.css"/>
+  <link rel="stylesheet" href="css/admin-v2-nav.css"/>
+  <link rel="stylesheet" href="campaigns-page.css"/>
+  <script src="js/qraivy-lang.js"></script>
+  <script src="js/admin-shell.js"></script>
+  <script src="js/admin-v2/data.js"></script>
+  <script src="js/admin-v2/shell.js"></script>
+  <script src="js/deals-routing.js"></script>
+</head>
+<body class="av2-module">
+<!-- Shared Admin V2 navigation (AV2-4C): Marketing stays highlighted on Campaigns & Push. -->
+<script>window.QraivyAdminV2.render('campaigns');</script>
+
+<div id="main-content">
+  <main id="section-cp" class="qds-page-wrap" aria-busy="true">
+    <!-- Return link: Marketing › Campaigns & Push (js/admin-v2/shell.js) -->
+    <nav data-av2-crumb></nav>
+    <div id="cp-root"></div>
+  </main>
+</div>
+
+<script src="js/campaigns-page.js"></script>
+<script
+  data-clerk-publishable-key="pk_live_Y2xlcmsucXJhaXZ5LmNvbSQ"
+  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
+  type="text/javascript"
+  onload="initCampaigns()"
+></script>
+</body>
+</html>

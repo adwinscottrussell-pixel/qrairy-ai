@@ -57,10 +57,10 @@
       'nav.openMenu': 'Menü öffnen', 'nav.closeMenu': 'Menü schließen', 'nav.help': 'Hilfe & Academy', 'nav.support': 'Support per E-Mail',
       'nav.account': 'Konto', 'nav.language': 'Sprache', 'nav.signout': 'Abmelden', 'nav.settings': 'Einstellungen',
       'nav.billing': 'Abrechnung & Pläne', 'nav.offers': 'Angebote', 'nav.loyalty': 'Treueprogramm', 'nav.push': 'Push-Nachrichten',
-      'nav.campaigns': 'Kampagnen', 'nav.wallet': 'Wallet', 'nav.tools': 'Werkzeuge', 'nav.qrtools': 'QR-Werkzeuge',
+      'nav.campaigns': 'Kampagnen & Push', 'nav.wallet': 'Wallet', 'nav.tools': 'Werkzeuge', 'nav.qrtools': 'QR-Werkzeuge',
       'nav.print': 'KI-Druckdesigner', 'nav.academy': 'Academy', 'nav.main': 'Hauptbereiche', 'nav.setup': 'QRAIVY-Einrichtung',
       'nav.offersSub': 'Angebote & Aktionen', 'nav.pushSub': 'Neuigkeiten an Ihre Kunden', 'nav.loyaltySub': 'Stempelkarte & Belohnungen',
-      'nav.campaignsSub': 'KI-unterstützte Kampagnen', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'QR-Codes erstellen & herunterladen',
+      'nav.campaignsSub': 'Kampagnen und Push-Nachrichten', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'QR-Codes erstellen & herunterladen',
       'nav.printSub': 'Flyer & Aufsteller', 'nav.academySub': 'Anleitungen & Hilfe', 'nav.setupSub': '{done} von {total} Schritten abgeschlossen',
       'acc.banner': 'Abnahme-Vorschau · nur lesend', 'nav.crumb': 'Navigationspfad'
     },
@@ -70,10 +70,10 @@
       'nav.openMenu': 'Open menu', 'nav.closeMenu': 'Close menu', 'nav.help': 'Help & Academy', 'nav.support': 'Email support',
       'nav.account': 'Account', 'nav.language': 'Language', 'nav.signout': 'Sign out', 'nav.settings': 'Settings',
       'nav.billing': 'Billing & Plans', 'nav.offers': 'Offers', 'nav.loyalty': 'Loyalty', 'nav.push': 'Push notifications',
-      'nav.campaigns': 'Campaigns', 'nav.wallet': 'Wallet', 'nav.tools': 'Tools', 'nav.qrtools': 'QR tools',
+      'nav.campaigns': 'Campaigns & Push', 'nav.wallet': 'Wallet', 'nav.tools': 'Tools', 'nav.qrtools': 'QR tools',
       'nav.print': 'AI Print Designer', 'nav.academy': 'Academy', 'nav.main': 'Main areas', 'nav.setup': 'QRAIVY setup',
       'nav.offersSub': 'Offers & promotions', 'nav.pushSub': 'Updates to your customers', 'nav.loyaltySub': 'Stamp card & rewards',
-      'nav.campaignsSub': 'AI-assisted campaigns', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'Create & download QR codes',
+      'nav.campaignsSub': 'Campaigns and push messages', 'nav.walletSub': 'Apple & Google Wallet', 'nav.qrSub': 'Create & download QR codes',
       'nav.printSub': 'Flyers & table signs', 'nav.academySub': 'Guides & help', 'nav.setupSub': '{done} of {total} steps complete',
       'acc.banner': 'Acceptance preview · read only', 'nav.crumb': 'Breadcrumb'
     }
@@ -98,7 +98,7 @@
     offers: '/deals.html',
     loyalty: '/loyalty.html',
     loyaltySetup: '/loyalty-setup.html',
-    campaigns: '/dashboard.html?section=campaigns',
+    campaigns: '/campaigns.html',
     wallet: '/wallet-pass-studio.html',
     settings: '/dashboard.html?section=settings',
     billing: '/dashboard.html?section=billing',
@@ -121,12 +121,15 @@
   if (_acc) { R.loyalty = LOYALTY_PREVIEW_URL; R.loyaltySetup = LOYALTY_SETUP_PREVIEW_URL; }
   // AV2-4B: Wallet Studio saves pages and images, so it opens the same isolated preview.
   if (_acc) R.wallet = 'https://deals-preview.qraivy.com/wallet-pass-studio.html';
+  // AV2-4C: Campaigns & Push (one page for campaigns and push messages) opens the same isolated preview,
+  // where sending is a dry run and suggested texts use no AI.
+  if (_acc) R.campaigns = 'https://deals-preview.qraivy.com/campaigns.html';
   // AV2-3: the isolated Deals preview (deals-preview.qraivy.com) is a separate site that serves only the
-  // Deal Builder, Loyalty (AV2-4A) and Wallet (AV2-4B) for the acceptance preview. There, every other destination is the Admin V2
-  // acceptance preview; Offers, Loyalty, Wallet, sign-in (its login returns to this site) and e-mail stay as they are. All other
+  // Deal Builder, Loyalty (AV2-4A), Wallet (AV2-4B) and Campaigns & Push (AV2-4C) for the acceptance preview. There, every other destination is the Admin V2
+  // acceptance preview; Offers, Loyalty, Wallet, Campaigns & Push, sign-in (its login returns to this site) and e-mail stay as they are. All other
   // hosts (production, admin-preview, localhost) keep same-site links.
   var ADMIN_PREVIEW_ORIGIN = 'https://admin-preview.qraivy.com';
-  var STAY_ON_SITE = { offers: 1, loyalty: 1, loyaltySetup: 1, wallet: 1, login: 1, support: 1 };
+  var STAY_ON_SITE = { offers: 1, loyalty: 1, loyaltySetup: 1, wallet: 1, campaigns: 1, login: 1, support: 1 };
   if ((window.location && window.location.hostname) === 'deals-preview.qraivy.com') {
     Object.keys(R).forEach(function (k) { if (!STAY_ON_SITE[k]) R[k] = ADMIN_PREVIEW_ORIGIN + R[k]; });
   }
@@ -148,7 +151,7 @@
     { key: 'offers', icon: 'offers', href: R.offers },
     { key: 'loyalty', icon: 'loyalty', href: R.loyalty },
     { key: 'wallet', icon: 'wallet', href: R.wallet },
-    { key: 'push', icon: 'push', href: R.marketing + '#push' },
+    // AV2-4C: Push and Campaigns are one page, Campaigns & Push
     { key: 'campaigns', icon: 'campaigns', href: R.campaigns }
   ];
   var MKT_KEYS = MARKETING.map(function (m) { return m.key; });
