@@ -40,6 +40,24 @@
   }, true);
 })();
 </script>
+<script>
+/* AV2-4C-FINAL-01: on the two preview sites no old Create button or ?launch=onboarding address starts the onboarding,
+   which would create a real page in production. They open the Setup explanation instead. Every other address: nothing. */
+(function () {
+  var to = { 'admin-preview.qraivy.com': '/admin-v2/setup.html#create-off', 'deals-preview.qraivy.com': 'https://admin-preview.qraivy.com/admin-v2/setup.html#create-off' }[location.hostname];
+  if (!to) return;
+  if (new URLSearchParams(location.search).get('launch') === 'onboarding') { location.replace(to); return; }
+  // the onboarding script (loaded later) cannot install itself; its automatic start and every reopen go to Setup instead
+  var off = { init: function () {}, reopen: function () { location.assign(to); } };
+  try { Object.defineProperty(window, 'qrairyOnboarding', { configurable: false, get: function () { return off; }, set: function () {} }); } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('#sb-create-sqr, #btn-create-sqr, a[href*="launch=onboarding"], [onclick*="launchOnboarding"]') : null;
+    if (!a) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    location.assign(to);
+  }, true);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
