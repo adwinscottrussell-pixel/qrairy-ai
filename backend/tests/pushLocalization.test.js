@@ -127,7 +127,8 @@ test('service worker and VAPID key are untouched (subscribe and storage: Phase 5
   const changed = execFileSync('git', ['diff', 'e7060e5', '--name-only', '--', 'frontend/public/sw.js', 'backend/public/sw.js', 'backend/src/routes', 'backend/prisma', ...PRISMA_EXCLUDES,
     'backend/src/services/passService.js', 'backend/src/services/googleWalletService.js'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
   // the push campaign security hotfix (tests/pushCampaignAuth.test.js) adds sign-in to two push routes, nothing else
-  assert.deepEqual(changed.filter((f) => f !== 'backend/src/routes/lpRoutes.js'), []);
+  // AV2-4C-A: the preview server's own Campaigns routes (staging only, tests/campaignsStagingIsolation.test.js)
+  assert.deepEqual(changed.filter((f) => f !== 'backend/src/routes/lpRoutes.js' && !require('./helpers/campaignsIsolationPort').CAMPAIGN_ISOLATION_FILES.includes(f)), []);
   const routes = lf(require('fs').readFileSync(path.join(root, 'backend', 'src', 'routes', 'lpRoutes.js'), 'utf8'))
     .replace("// The page's own account only (handlers check ownership): device counts and\n// campaign texts are that business's data.\n", '')
     .replace("count', requireAuth, handlePushCount", "count', handlePushCount").replace("history', requireAuth, handlePushHistory", "history', handlePushHistory")

@@ -134,7 +134,9 @@ test('managers: no other account (StadtPocket business members, city managers) g
     'backend/src/services/platformAdmin.js',   // 5.5C.4A: page-deletion admin check (tests/lpDeleteAuth.test.js)
     'backend/src/middleware/walletPreviewNotice.js',   // staging servers only: the readable Wallet notice (tests/walletPreviewNotice.test.js)
     'backend/src/middleware/stagingGate.js',   // staging servers only: the scanner's requests for test pages (tests/scannerStagingIsolation.test.js)
-    'backend/src/services/staffPin.js'];   // Phase 0 S2/S5: staff PIN hashing and limits (tests/staffPinAuth.test.js)
+    'backend/src/services/staffPin.js',   // Phase 0 S2/S5: staff PIN hashing and limits (tests/staffPinAuth.test.js)
+    // AV2-4C-A: preview server only, dry-run send and sample text; never loaded in production (tests/campaignsStagingIsolation.test.js)
+    ...require('./helpers/campaignsIsolationPort').CAMPAIGN_ISOLATION_FILES];
   assert.deepEqual(changed.filter((f) => !later.includes(f)), ['backend/src/controllers/lpController.js'], 'only the push handlers changed');
 });
 
