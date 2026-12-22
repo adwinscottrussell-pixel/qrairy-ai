@@ -9,6 +9,9 @@ const CAMPAIGN_ISOLATION_FILES = [
   'backend/tests/helpers/campaignsIsolationPort.js',
   // its subscriber-read allowlist names the dry run's count (services/previewCampaigns.js)
   'backend/tests/subscriberDataAuth.test.js',
+  // its scope check accepts exactly the files above (pushCampaignAuth.test.js too, but that file is already
+  // listed as changed by the scanner work, tests/scannerAccess.test.js)
+  'backend/tests/pushLocalization.test.js',
 ];
 const MOUNT_BLOCK = "// AV2-4C-A: on the preview server, Campaigns send and generate are answered here\n"
   + "// first (dry run / sample text). Production never loads these files.\n"
