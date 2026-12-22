@@ -768,7 +768,8 @@ test('F. the editor page loads the greeting data and field script before the edi
   // is the API routing switch (tests/lpStagingRouting.test.js): three lines
   // in <head>, and the phone preview's address passing through it.
   // Phase 0 (S4): the fallback sends the sign-in -- undone exactly (tests/helpers/phase0Revert.js).
-  const withoutVoice = require('./helpers/phase0Revert').revertSqd0(editorPage).replace('<script src="js/voice-greetings.js"></script>\n<script src="js/voice-greeting-editor.js"></script>\n', '');
+  // AV2-4C-SAFETY-01: the campaign guard line is taken out first (tests/helpers/campaignGuardPort.js)
+  const withoutVoice = require('./helpers/phase0Revert').revertSqd0(require('./helpers/campaignGuardPort').withoutCampaignGuard(editorPage, 'smart-qr-detail.html')).replace('<script src="js/voice-greetings.js"></script>\n<script src="js/voice-greeting-editor.js"></script>\n', '');
   const routingHead = withoutVoice.slice(withoutVoice.indexOf('<script src="js/staging-config.js"></script>'), withoutVoice.indexOf('<meta charset="UTF-8"/>'));
   assert.equal(routingHead.split('\n').length - 1, 3);
   const withoutRouting = withoutVoice.replace(routingHead, '').replace('iframeEl.src = window.QRAIVY_ROUTING.url(_iframeSlug ? ', 'iframeEl.src = _iframeSlug ? ').replace('"&preview=1")));', '"&preview=1"));');
