@@ -402,6 +402,9 @@ test('server rules unchanged: this change touches only the scanner page, the sig
     .filter((f) => f !== 'frontend/public/deals.html')
     // (dashboard.html: exactly the AV2-4A preview stop, proven by tests/loyaltyPage.test.js and tests/academyPage.test.js)
     .filter((f) => f !== 'frontend/public/dashboard.html')
+    // (smart-qr-detail.html: exactly the AV2-4C-SAFETY-01 guard line, proven by tests/academyPage.test.js and tests/lpVoiceGreetings.test.js
+    //  via helpers/campaignGuardPort.js)
+    .filter((f) => f !== 'frontend/public/smart-qr-detail.html')
     .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f) || f === 'backend/tests/lpDeleteAuth.test.js');
   assert.deepEqual(changed, ['backend/src/middleware/stagingGate.js', 'backend/tests/dealsPreviewSafety.test.js', 'backend/tests/helpers/phase0Files.js', 'backend/tests/loginRedirect.test.js', 'backend/tests/lpDeleteAuth.test.js', 'backend/tests/lpStagingGate.test.js', 'backend/tests/pushCampaignAuth.test.js', 'backend/tests/scannerAccess.test.js', 'backend/tests/scannerStagingIsolation.test.js', 'backend/tests/stampCodeAuth.test.js', 'frontend/public/login.html', 'frontend/public/stamp-scanner.html']);
 });
