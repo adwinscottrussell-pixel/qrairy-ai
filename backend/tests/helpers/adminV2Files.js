@@ -36,6 +36,8 @@ const ADMINV2_FILES = [
   ...require('./campaignGuardPort').GUARD_FILES,
   // AV2-4C-B: the Campaigns & Push page under the shared navigation (tests/campaignsPage.test.js)
   ...require('./campaignGuardPort').CAMPAIGNS_PAGE_FILES,
+  // AV2-4C-SETUP-01: Setup's sign-in / unavailable / empty states and the preview account panel (admin-v2 files only)
+  'backend/tests/setupStates.test.js',
 ];
 const ADMINV2_DIRS = ['frontend/public/admin-v2/', 'frontend/public/js/admin-v2/', 'docs/admin-v2/'];
 

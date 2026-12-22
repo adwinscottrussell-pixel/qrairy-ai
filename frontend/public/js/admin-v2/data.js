@@ -25,6 +25,16 @@
  *   push      GET /lp/push/:slug/history        at least one PushCampaign sent on an owned page
  *   campaigns: unresolved. Campaigns are sent through the same POST /lp/push/:slug and stored as the
  *             same PushCampaign rows as Push, so a campaign cannot be told apart. Always null.
+ *
+ * AV2-4C-SETUP-01 (owner-approved 2026-12-22): Setup tells three cases apart instead of showing
+ * "no pages" for all of them (production GET /dashboard answers 200 { dashboard: [] } without planInfo
+ * when it cannot verify the sign-in):
+ *   'unverified'  the server did not confirm the sign-in (no planInfo object, or HTTP 401/403)
+ *   'unavailable' the request failed or the answer was unusable
+ *   'empty' / 'pages'  sign-in confirmed; the account has no pages / has pages
+ * On admin-preview only, one more read: GET /deals/pages on the isolated preview server, to show which
+ * account the preview's test data belongs to. Shown separately, never counted, never mixed with these
+ * production data.
  */
 (function (root) {
   var FEATURES = ['page', 'loyalty', 'offers', 'wallet', 'push', 'campaigns'];
@@ -43,15 +53,24 @@
     { base: 'api', path: '/deals', re: /^\/deals$/ },
     { base: 'api', path: '/lp/stamp/settings/:slug', re: new RegExp('^/lp/stamp/settings/' + SLUG + '$') },
     { base: 'api', path: '/api/lp/:slug', re: new RegExp('^/api/lp/' + SLUG + '$') },
-    { base: 'push', path: '/lp/push/:slug/history', re: new RegExp('^/lp/push/' + SLUG + '/history$') }
+    { base: 'push', path: '/lp/push/:slug/history', re: new RegExp('^/lp/push/' + SLUG + '/history$') },
+    // AV2-4C-SETUP-01: the preview server's own page list (admin-preview only; previewBase() is empty elsewhere)
+    { base: 'preview', path: '/deals/pages', re: /^\/deals\/pages$/ }
   ];
 
   function apiBase() { return root.QRAIVY_API_BASE || 'https://api.qraivy.com'; }
   function pushBase() { return root.QRAIVY_PUSH_BASE || 'https://www.qraivy.com'; }
+  // The isolated preview server (own database, never production). Only the acceptance preview host reads it.
+  var PREVIEW_API = 'https://qraivy-deals-api-deals-preview.up.railway.app';
+  var PREVIEW_DATA_HOSTS = ['admin-preview.qraivy.com'];
+  function previewBase(loc) {
+    loc = loc || root.location;
+    return loc && PREVIEW_DATA_HOSTS.indexOf(loc.hostname) !== -1 ? PREVIEW_API : '';
+  }
 
   // Returns null when allowed, otherwise the reason it is refused.
   function checkRequest(method, url, bases) {
-    bases = bases || { api: apiBase(), push: pushBase() };
+    bases = bases || { api: apiBase(), push: pushBase(), preview: previewBase() };
     var m = String(method || 'GET').toUpperCase();
     if (m !== 'GET') return 'method ' + m + ' is not allowed';
     var u;
@@ -59,6 +78,7 @@
     if (u.search || u.hash) return 'query strings are not allowed';
     for (var i = 0; i < ALLOWLIST.length; i++) {
       var e = ALLOWLIST[i], b;
+      if (!bases[e.base]) continue;
       try { b = new URL(bases[e.base]); } catch (_) { continue; }
       if (u.origin === b.origin && e.re.test(u.pathname)) return null;
     }
@@ -169,6 +189,40 @@
   }
 
   function loadDashboard(token) { return getJson(apiBase() + '/dashboard', token).catch(function () { return null; }); }
+  // AV2-4C-SETUP-01: which of the three cases a production /dashboard answer is (pure).
+  function dashboardState(dash) {
+    if (!dash || typeof dash !== 'object' || !Array.isArray(dash.dashboard)) return 'unavailable';
+    if (!dash.planInfo || typeof dash.planInfo !== 'object') return 'unverified';
+    return pagesOf(dash).length ? 'pages' : 'empty';
+  }
+  // Like loadDashboard, but keeps why it failed: { state, dash }.
+  function loadDashboardResult(token) {
+    return guardedFetch(apiBase() + '/dashboard', { headers: { Authorization: 'Bearer ' + token } }).then(function (r) {
+      if (r.status === 401 || r.status === 403) return { state: 'unverified', dash: null };
+      if (!r.ok) return { state: 'unavailable', dash: null };
+      return r.json().then(function (d) { return { state: dashboardState(d), dash: d }; }, function () { return { state: 'unavailable', dash: null }; });
+    }, function () { return { state: 'unavailable', dash: null }; });
+  }
+  // The preview server's answer for the signed-in account (pure): 'pages' | 'empty' | 'unverified' | 'not-enabled' | 'unavailable'.
+  function previewPagesState(status, body) {
+    if (status === 401) return 'unverified';
+    if (status === 403) return body && body.code === 'staging_account' ? 'not-enabled' : 'unavailable';
+    if (status !== 200 || !body || !Array.isArray(body.pages)) return 'unavailable';
+    return body.pages.length ? 'pages' : 'empty';
+  }
+  // GET /deals/pages on the preview server (admin-preview only). Keeps names only: { state, pages: [{ slug, name }] }.
+  function loadPreviewPages(token) {
+    var base = previewBase();
+    if (!base) return Promise.resolve({ state: 'off', pages: [] });
+    return guardedFetch(base + '/deals/pages', { headers: { Authorization: 'Bearer ' + token } }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (b) {
+        var st = previewPagesState(r.status, b);
+        var pages = st === 'pages' ? b.pages.map(function (p) { return { slug: String(p.slug || ''), name: String(p.businessName || p.slug || '') }; }) : [];
+        return { state: st, pages: pages };
+      });
+    }, function () { return { state: 'unavailable', pages: [] }; });
+  }
+
   function loadDeals(token) { return getJson(apiBase() + '/deals', token).then(function (d) { return d && Array.isArray(d.deals) ? d.deals : null; }).catch(function () { return null; }); }
 
   // One GET per owned page (capped); pick(json) extracts what is kept per slug.
@@ -223,7 +277,8 @@
 
   var api = {
     FEATURES: FEATURES, UNRESOLVED: UNRESOLVED, NULL_IS_UNTRACKED: NULL_IS_UNTRACKED, PAGE_CAP: PAGE_CAP, PUSH_PAGE_CAP: PUSH_PAGE_CAP,
-    ALLOWLIST: ALLOWLIST, ACCEPTANCE_HOSTS: ACCEPTANCE_HOSTS,
+    ALLOWLIST: ALLOWLIST, ACCEPTANCE_HOSTS: ACCEPTANCE_HOSTS, PREVIEW_API: PREVIEW_API, PREVIEW_DATA_HOSTS: PREVIEW_DATA_HOSTS, previewBase: previewBase,
+    dashboardState: dashboardState, loadDashboardResult: loadDashboardResult, previewPagesState: previewPagesState, loadPreviewPages: loadPreviewPages,
     checkRequest: checkRequest, guardedFetch: guardedFetch, isAcceptancePreview: isAcceptancePreview,
     computeKpis: computeKpis, pagesOf: pagesOf, deriveSetup: deriveSetup, progress: progress, newlyCompleted: newlyCompleted,
     loyaltyEnabledCount: loyaltyEnabledCount, hasWalletBanner: hasWalletBanner, walletConfigured: walletConfigured,

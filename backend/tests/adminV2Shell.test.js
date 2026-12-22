@@ -140,9 +140,11 @@ test('Admin V2 scripts only read (GET) existing endpoints, never write', () => {
 // ---------- AV2-2.1 read-only guard ----------
 const BASES = { api: 'https://api.qraivy.com', push: 'https://www.qraivy.com' };
 const chk = (m, u) => D.checkRequest(m, u, BASES);
-test('read-only allowlist is exactly the five approved GET endpoints', () => {
+test('read-only allowlist is exactly the five approved GET endpoints (+ AV2-4C-SETUP-01: the preview server\'s page list)', () => {
   assert.deepEqual(D.ALLOWLIST.map((e) => e.base + ' ' + e.path), [
-    'api /dashboard', 'api /deals', 'api /lp/stamp/settings/:slug', 'api /api/lp/:slug', 'push /lp/push/:slug/history']);
+    'api /dashboard', 'api /deals', 'api /lp/stamp/settings/:slug', 'api /api/lp/:slug', 'push /lp/push/:slug/history', 'preview /deals/pages']);
+  // the preview base exists only on admin-preview (tests/setupStates.test.js)
+  assert.ok(chk('GET', D.PREVIEW_API + '/deals/pages'), 'refused where previewBase() is empty');
 });
 test('guard allows the approved GETs', () => {
   for (const u of ['https://api.qraivy.com/dashboard', 'https://api.qraivy.com/deals', 'https://api.qraivy.com/lp/stamp/settings/cafe-x1',
@@ -263,12 +265,15 @@ test('AV2-3 routes per host: deals-preview links back to the acceptance preview;
   assert.equal(ap.wallet, 'https://deals-preview.qraivy.com/wallet-pass-studio.html', 'acceptance preview: Wallet = isolated preview (AV2-4B)');
   assert.equal(base.campaigns, '/campaigns.html');
   assert.equal(ap.campaigns, 'https://deals-preview.qraivy.com/campaigns.html', 'acceptance preview: Campaigns & Push = isolated preview (AV2-4C)');
+  // AV2-4C-SETUP-01: Create page on the preview sites opens Setup's explanation, never the production onboarding
+  assert.equal(base.createPage, '/dashboard.html?launch=onboarding');
+  assert.equal(ap.createPage, '/admin-v2/setup.html#create-off');
   const ISOLATED = ['offers', 'loyalty', 'loyaltySetup', 'wallet', 'campaigns'];
-  for (const k of Object.keys(base)) if (!ISOLATED.includes(k)) assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
+  for (const k of Object.keys(base)) if (!ISOLATED.includes(k) && k !== 'createPage') assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
   const dp = shellRoutes('deals-preview.qraivy.com');
   for (const k of Object.keys(base)) {
     if (ISOLATED.includes(k) || k === 'login' || k === 'support') assert.equal(dp[k], base[k], 'deals-preview keeps ' + k + ' on its own site');
-    else assert.equal(dp[k], 'https://admin-preview.qraivy.com' + base[k], 'deals-preview: ' + k + ' -> acceptance preview');
+    else assert.equal(dp[k], 'https://admin-preview.qraivy.com' + (k === 'createPage' ? ap.createPage : base[k]), 'deals-preview: ' + k + ' -> acceptance preview');
   }
   const s = read('js/admin-v2/shell.js');
   assert.ok(!/https:\/\/(www\.|api\.)?qraivy\.com/.test(s), 'never a production address');

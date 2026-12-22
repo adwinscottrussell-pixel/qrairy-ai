@@ -162,6 +162,22 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .guide-line b { color: var(--qr-ink); font-weight: 600; }
 
 /* ---------- responsive ---------- */
+/* AV2-4C-SETUP-01: Setup on the preview sites: account and data sources, create-off notice, state cards. Neutral: information, not progress. */
+.acc-panel { padding: 20px; margin-top: 24px; }
+.acc-panel:first-child { margin-top: 0; margin-bottom: 24px; }
+.acc-off + .acc-panel { margin-top: 0; margin-bottom: 24px; }
+.acc-panel h2 { font: 700 15px var(--qr-font-display); margin-bottom: 12px; }
+.acc-panel dl { display: grid; gap: 10px; margin: 0; }
+.acc-row { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: 4px 16px; font-size: 13px; line-height: 1.5; }
+.acc-row dt { color: var(--qr-dim); }
+.acc-row dd { margin: 0; color: var(--qr-ink); overflow-wrap: anywhere; }
+.acc-note { margin-top: 12px; font-size: 12px; color: var(--qr-dim); line-height: 1.5; }
+.acc-off { padding: 20px; margin-bottom: 24px; background: var(--qr-surface2); }
+.acc-off h2 { font: 700 17px var(--qr-font-display); margin: 4px 0 6px; }
+.acc-off p, .acc-state p { font-size: 13px; color: var(--qr-dim); line-height: 1.5; }
+.acc-state .btn { min-height: 44px; }
+@media (max-width: 767px) { .acc-row { grid-template-columns: 1fr; } }
+
 @media (max-width: 1023px) {
   .goals, .fgrid { grid-template-columns: 1fr 1fr; }
   .flow-row { grid-template-columns: 1fr; }
