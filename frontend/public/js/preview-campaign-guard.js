@@ -8,6 +8,9 @@
  *   1. refuses every Campaigns / Push / Subscriber / Loyalty-program request before it leaves the
  *      browser (fetch, XMLHttpRequest, sendBeacon), to any server;
  *   2. replaces those screens with a bilingual notice.
+ * It sets QraivyPreviewCampaignGuard.ready only when all of this is in place. The inline fail-safe
+ * right after this script on every page stops the page on these two hosts when ready is not set
+ * (file missing, 404, blocked, syntax error, or an error while starting).
  * Every other host, production included: does nothing at all.
  */
 (function (root) {
@@ -127,4 +130,5 @@
   root.document.addEventListener('click', function () { setTimeout(apply, 0); }, true);
   root.addEventListener('storage', apply);
   root.addEventListener('pageshow', apply);
+  api.ready = true;
 })(window);
