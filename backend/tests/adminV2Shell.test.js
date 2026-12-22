@@ -99,7 +99,9 @@ test('no existing page or script references the Admin V2 files (module pages use
   // (comments in these two files may name the shell files; what is loaded is exactly this)
   const NAV = ['href="css/admin-v2-nav.css"', 'src="js/admin-v2/data.js"', 'src="js/admin-v2/shell.js"'];
   // AV2-4A: the Loyalty page and its setup wizard, the same way; AV2-4B: Wallet Studio
-  const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'wallet-pass-studio.html': [NAV[1], NAV[2], NAV[0]], 'js/loyalty-page.js': [], 'deals-page.css': [] };
+  const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'wallet-pass-studio.html': [NAV[1], NAV[2], NAV[0]], 'js/loyalty-page.js': [], 'deals-page.css': [],
+    // AV2-4C-SAFETY-01: loads nothing of Admin V2; its notice links back to admin-v2/marketing.html
+    'js/preview-campaign-guard.js': [] };
   const LOADS = /(?:src|href)=["'][^"']*admin-v2[^"']*["']|@import[^;]*admin-v2[^;]*|url\([^)]*admin-v2[^)]*\)/g;
   (function walk(dir) {
     for (const f of fs.readdirSync(dir)) {

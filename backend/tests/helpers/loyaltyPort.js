@@ -23,8 +23,9 @@ function between(src, a, b, label) {
 
 // ---------- dashboard.html: the preview stop, its only change ----------
 const DASH_PREVIEW_STOP = "  if (window.qraivyLoyaltyPreview && window.qraivyLoyaltyPreview()) return; // preview sites only, see <head>\n";
+// (AV2-4C-SAFETY-01: the campaign guard line is taken out first, tests/helpers/campaignGuardPort.js)
 function dashWithoutPreviewStop(dash) {
-  const e = editor(dash, 'dashboard.html');
+  const e = editor(require('./campaignGuardPort').withoutCampaignGuard(dash, 'dashboard.html'), 'dashboard.html');
   e.cut('<script>\n/* AV2-4A preview safety:', '</script>\n', '');
   e.once(DASH_PREVIEW_STOP, '');
   return e.done();

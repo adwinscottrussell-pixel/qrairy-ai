@@ -235,7 +235,8 @@ test('scope: only the Academy files, the shared sidebar entry and its label chan
   for (const p of PAGES) {
     if (p === 'smart-qr-detail.html') {
       const before = execFileSync('git', ['show', '12df76d:frontend/public/' + p], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).replace(/\r\n/g, '\n').split('\n');
-      const now = revertSqd0(read(p)).split('\n');
+      // (and the AV2-4C-SAFETY-01 campaign guard line, tests/helpers/campaignGuardPort.js)
+      const now = revertSqd0(require('./helpers/campaignGuardPort').withoutCampaignGuard(read(p), p)).split('\n');
       const added = now.filter((l) => l.includes('<a href="academy.html" class="sb-item'));
       assert.equal(added.length, 1, p);
       assert.deepEqual(now.filter((l) => !l.includes('<a href="academy.html" class="sb-item')), before, p + ': only the sidebar line besides Phase 0');
