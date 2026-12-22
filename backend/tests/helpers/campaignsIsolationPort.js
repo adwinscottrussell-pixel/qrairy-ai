@@ -13,7 +13,7 @@ const CAMPAIGN_ISOLATION_FILES = [
   // listed as changed by the scanner work, tests/scannerAccess.test.js)
   'backend/tests/pushLocalization.test.js',
 ];
-const MOUNT_BLOCK = "// AV2-4C-A: on the preview server, Campaigns send and generate are answered here\n"
-  + "// first (dry run / sample text). Production never loads these files.\n"
+const MOUNT_BLOCK = "// AV2-4C-A: on the preview server only, its own Campaigns addresses (dry run / sample text).\n"
+  + "// Production never loads these files.\n"
   + "if (stagingPolicy.isStaging) app.use('/', require('./routes/previewCampaignRoutes'));\n\n";
 module.exports = { CAMPAIGN_ISOLATION_FILES, MOUNT_BLOCK };

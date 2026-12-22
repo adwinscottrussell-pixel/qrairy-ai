@@ -210,14 +210,14 @@ test('B. no router mounted ahead of the landing page router can answer an allowe
   assert.ok(!/method-override|X-HTTP-Method/i.test(index), 'the method cannot be overridden by a header');
 });
 
-test('B. every route the landing page router really has is refused, except the five staging needs and the stamp scanner\'s four (and setting the staff PIN, AV2-4A; the two Wallet uploads, AV2-4B; push count, history and the preview dry-run send, AV2-4C-A)', () => {
+test('B. every route the landing page router really has is refused, except the five staging needs and the stamp scanner\'s four (and setting the staff PIN, AV2-4A; the two Wallet uploads, AV2-4B; push count and history, AV2-4C-A; production\'s send stays refused, AV2-4C-FINAL-01)', () => {
   const seed = (file, exports) => { const f = require.resolve(file); if (!require.cache[f]) require.cache[f] = { id: f, filename: f, loaded: true, exports }; };
   seed(path.join(SRC, 'utils', 'prismaClient.js'), {});
   const router = require(resolveSrc('routes', 'lpRoutes.js'));
   const real = router.stack.filter((l) => l.route).flatMap((l) => Object.keys(l.route.methods).map((m) => [m.toUpperCase(), l.route.path]));
   assert.ok(real.length >= 34);
   const allowedHere = real.filter(([m, p]) => matchRoute(m, p.replace(/:(\w+)/g, 'x')));
-  assert.deepEqual(allowedHere.map(([m, p]) => m + ' ' + p).sort(), ['GET /api/lp/:slug', 'GET /lp/:slug', 'GET /lp/push/:slug/count', 'GET /lp/push/:slug/history', 'GET /lp/staff-pin/:slug/status', 'GET /lp/stamp/token/:slug', 'GET /lp/welcome/:slug', 'POST /lp', 'POST /lp/push/:slug', 'POST /lp/staff-pin/:slug', 'POST /lp/staff-pin/:slug/verify', 'POST /lp/upload-logo/:slug', 'POST /lp/upload-strip/:slug', 'POST /lp/voice/preview/:slug', 'POST /stamp/:slug/:token/confirm']);
+  assert.deepEqual(allowedHere.map(([m, p]) => m + ' ' + p).sort(), ['GET /api/lp/:slug', 'GET /lp/:slug', 'GET /lp/push/:slug/count', 'GET /lp/push/:slug/history', 'GET /lp/staff-pin/:slug/status', 'GET /lp/stamp/token/:slug', 'GET /lp/welcome/:slug', 'POST /lp', 'POST /lp/staff-pin/:slug', 'POST /lp/staff-pin/:slug/verify', 'POST /lp/upload-logo/:slug', 'POST /lp/upload-strip/:slug', 'POST /lp/voice/preview/:slug', 'POST /stamp/:slug/:token/confirm']);
 });
 
 test('B. the welcome screen opens nothing else: its wallet, push and look-alike paths stay refused', () => {
@@ -346,9 +346,13 @@ test('D. staging server: starts with the gate, answers health, refuses everythin
     for (const [m, p] of [['GET', '/admin/users'], ['POST', '/stripe/webhook'], ['GET', '/lp/wallet/apple/some-page'], ['GET', '/stamp/some-page/tok'], ['POST', '/stamp/some-page/customer'], ['GET', '/lp/card/some-page'], ['POST', '/lp/subscribe/some-page'], ['GET', '/lp/subscribers/some-page'], ['POST', '/lp/webpush/subscribe/some-page'], ['POST', '/lp/chat'], ['GET', '/api/lp'], ['GET', '/dashboard'], ['DELETE', '/lp/some-page'], ['GET', '/public/plans'], ['GET', '/loyalty/anything']]) {
       assert.deepEqual(await call(s.port, m, p), { status: 404, code: 'staging_scope' }, m + ' ' + p);
     }
-    // AV2-4C-A: Campaigns send and push count are in the gate now: signed out they answer 401, never reaching any code
-    for (const [m, p] of [['POST', '/lp/push/some-page'], ['GET', '/lp/push/some-page/count'], ['POST', '/loyalty/campaign/generate']]) {
+    // AV2-4C-A: push count and the preview's own Campaigns addresses are in the gate: signed out they answer 401, never reaching any code
+    for (const [m, p] of [['GET', '/lp/push/some-page/count'], ['POST', '/preview/campaigns/some-page/dry-run'], ['POST', '/preview/campaigns/sample-text']]) {
       assert.equal((await call(s.port, m, p)).status, 401, m + ' ' + p);
+    }
+    // AV2-4C-FINAL-01: production's send and generate are refused on the preview server
+    for (const [m, p] of [['POST', '/lp/push/some-page'], ['POST', '/loyalty/campaign/generate']]) {
+      assert.deepEqual(await call(s.port, m, p), { status: 404, code: 'staging_scope' }, m + ' ' + p);
     }
     // the running server: alternate spellings and other methods of allowed paths are refused too
     for (const [m, p] of [['GET', '/LP/some-page'], ['GET', '/lp/some-page/'], ['GET', '//lp/some-page'], ['GET', '/API/lp/some-page'], ['GET', '/api/lp/some-page/'], ['GET', '/health/'], ['GET', '/HEALTH'], ['POST', '/lp/'], ['POST', '/LP'], ['PUT', '/lp'], ['PATCH', '/lp'], ['DELETE', '/lp'], ['POST', '/health'], ['PUT', '/lp/voice/preview/some-page'], ['POST', '/lp/voice/preview/some-page/']]) {

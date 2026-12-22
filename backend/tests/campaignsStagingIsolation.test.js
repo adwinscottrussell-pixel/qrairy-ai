@@ -2,8 +2,9 @@
 // campaignsStagingIsolation.test.js — AV2-4C-A: Campaigns & Push on the isolated preview server
 //
 // The gate's "campaigns" group lets the owner of a test page read its counts, history and
-// subscribers, and "send" and "generate". On the preview server send is a dry run (counts
-// recipients, writes nothing, sends nothing) and generate is fixed sample text (no AI).
+// subscribers, and the preview server's OWN addresses (AV2-4C-FINAL-01): POST /preview/campaigns/:slug/dry-run
+// (counts recipients, writes nothing, sends nothing) and POST /preview/campaigns/sample-text (fixed text, no AI).
+// Production's send (POST /lp/push/:slug) and generate (POST /loyalty/campaign/generate) stay refused.
 // Every outbound connection is recorded; any one fails the test.
 //
 // Run: node tests/campaignsStagingIsolation.test.js
@@ -65,13 +66,13 @@ test('exactly these six Campaigns routes, slug routes for the page owner', () =>
   assert.deepEqual(ALLOWED_ROUTES.filter((r) => r.group === 'campaigns').map((r) => `${r.method} ${r.access} ${r.path.source}`), [
     'GET owner ^\\/lp\\/push\\/([A-Za-z0-9][A-Za-z0-9_-]{0,119})\\/count$',
     'GET owner ^\\/lp\\/push\\/([A-Za-z0-9][A-Za-z0-9_-]{0,119})\\/history$',
-    'POST owner ^\\/lp\\/push\\/([A-Za-z0-9][A-Za-z0-9_-]{0,119})$',
-    'POST user ^\\/loyalty\\/campaign\\/generate$',
+    'POST owner ^\\/preview\\/campaigns\\/([A-Za-z0-9][A-Za-z0-9_-]{0,119})\\/dry-run$',
+    'POST user ^\\/preview\\/campaigns\\/sample-text$',
     'GET user ^\\/loyalty\\/subscribers\\/summary$',
     'GET owner ^\\/loyalty\\/subscribers\\/([A-Za-z0-9][A-Za-z0-9_-]{0,119})\\/detail$']);
 });
 test('slug routes: signed out 401, other account 403, another allowed owner 403, ownerless 403, owner passes; the page checked is the slug', async () => {
-  for (const [m, p] of [['GET', '/lp/push/loyalty-test-av2/count'], ['GET', '/lp/push/loyalty-test-av2/history'], ['POST', '/lp/push/loyalty-test-av2'], ['GET', '/loyalty/subscribers/loyalty-test-av2/detail']]) {
+  for (const [m, p] of [['GET', '/lp/push/loyalty-test-av2/count'], ['GET', '/lp/push/loyalty-test-av2/history'], ['POST', '/preview/campaigns/loyalty-test-av2/dry-run'], ['GET', '/loyalty/subscribers/loyalty-test-av2/detail']]) {
     assert.deepEqual(await through(m, p), [false, 401, undefined], p);
     assert.deepEqual(await through(m, p, MALLORY), [false, 403, 'staging_account'], p);
     assert.deepEqual(await through(m, p, BOB), [false, 403, 'staging_owner'], p);
@@ -82,14 +83,15 @@ test('slug routes: signed out 401, other account 403, another allowed owner 403,
   }
 });
 test('account routes: signed out 401, other account 403, allowlisted passes', async () => {
-  for (const [m, p] of [['POST', '/loyalty/campaign/generate'], ['GET', '/loyalty/subscribers/summary']]) {
+  for (const [m, p] of [['POST', '/preview/campaigns/sample-text'], ['GET', '/loyalty/subscribers/summary']]) {
     assert.deepEqual(await through(m, p), [false, 401, undefined], p);
     assert.deepEqual(await through(m, p, MALLORY), [false, 403, 'staging_account'], p);
     assert.deepEqual(await through(m, p, BOB), [true, 200, undefined], p);
   }
 });
-test('everything else stays refused before any code runs (old subscriber list, other methods, look-alikes)', async () => {
-  for (const [m, p] of [['GET', '/lp/subscribers/loyalty-test-av2'], ['PUT', '/lp/push/s'], ['DELETE', '/lp/push/s'], ['GET', '/lp/push/s'], ['POST', '/lp/push/s/history'], ['POST', '/lp/push/s/count'], ['GET', '/lp/push/s/other'],
+test('everything else stays refused before any code runs (production send and generate, old subscriber list, other methods, look-alikes)', async () => {
+  for (const [m, p] of [['POST', '/lp/push/loyalty-test-av2'], ['POST', '/loyalty/campaign/generate'], ['GET', '/preview/campaigns/s/dry-run'], ['POST', '/preview/campaigns/s'], ['POST', '/preview/campaigns/s/send'], ['GET', '/preview/campaigns/sample-text'], ['POST', '/preview/campaigns/s/dry-run/x'],
+    ['GET', '/lp/subscribers/loyalty-test-av2'], ['PUT', '/lp/push/s'], ['DELETE', '/lp/push/s'], ['GET', '/lp/push/s'], ['POST', '/lp/push/s/history'], ['POST', '/lp/push/s/count'], ['GET', '/lp/push/s/other'],
     ['POST', '/lp/push/'], ['POST', '/lp/push/..'], ['POST', '/lp/push/%2e%2e'], ['POST', '/LP/push/s'], ['POST', '/lp/push/s/'], ['GET', '/loyalty/campaign/generate'], ['POST', '/loyalty/campaign/send'], ['POST', '/loyalty/campaign'],
     ['GET', '/loyalty/subscribers/s'], ['GET', '/loyalty/subscribers'], ['POST', '/loyalty/subscribers/summary'], ['DELETE', '/loyalty/subscribers/s/detail'], ['POST', '/wallet/push/s'], ['POST', '/lp/webpush/subscribe/s'], ['POST', '/lp/subscribe/s'], ['POST', '/ai/chat']]) {
     assert.equal(matchRoute(m, p), null, m + ' ' + p);
@@ -144,7 +146,7 @@ test('sample text: English and German for every type, within the limits, marked 
   assert.deepEqual([f.lang, f.type], ['en', 'boost']);
 });
 
-test('end to end on a real server: gate, preview routes first, production send/generate never reached', async () => {
+test('end to end on a real server: own preview addresses work; production send/generate refused by the gate, never reached', async () => {
   const express = require('express');
   const app = express(); const hits = [];
   app.use(createStagingGate({ allowedUserIds: [ALICE, BOB], findPageOwner: async (s) => pages[s] || null }));
@@ -158,11 +160,14 @@ test('end to end on a real server: gate, preview routes first, production send/g
   const base = 'http://127.0.0.1:' + srv.address().port;
   try {
     const post = (p, user, body) => fetch(base + p, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, user ? { authorization: 'Bearer ' + user } : {}), body: JSON.stringify(body || {}) });
-    let r = await post('/lp/push/loyalty-test-av2', ALICE, { title: 'Hi', message: 'Test' }); const b = await r.json();
+    let r = await post('/preview/campaigns/loyalty-test-av2/dry-run', ALICE, { title: 'Hi', message: 'Test' }); const b = await r.json();
     assert.equal(r.status, 200); assert.equal(b.dryRun, true); assert.equal(b.wouldReach.total, 4);
-    r = await post('/loyalty/campaign/generate', ALICE, { lang: 'de', type: 'reward' }); assert.equal((await r.json()).title, P.SAMPLES.de.reward.title);
-    assert.equal((await post('/lp/push/bob-page', ALICE, { title: 'a', message: 'b' })).status, 403);
-    assert.equal((await post('/lp/push/loyalty-test-av2', null, { title: 'a', message: 'b' })).status, 401);
+    r = await post('/preview/campaigns/sample-text', ALICE, { lang: 'de', type: 'reward' }); assert.equal((await r.json()).title, P.SAMPLES.de.reward.title);
+    assert.equal((await post('/preview/campaigns/bob-page/dry-run', ALICE, { title: 'a', message: 'b' })).status, 403);
+    assert.equal((await post('/preview/campaigns/loyalty-test-av2/dry-run', null, { title: 'a', message: 'b' })).status, 401);
+    // production's own send and generate: refused by the gate, the handler never runs
+    r = await post('/lp/push/loyalty-test-av2', ALICE, { title: 'Hi', message: 'Test' }); assert.equal(r.status, 404); assert.equal((await r.json()).code, 'staging_scope');
+    r = await post('/loyalty/campaign/generate', ALICE, { lang: 'de' }); assert.equal(r.status, 404); assert.equal((await r.json()).code, 'staging_scope');
     assert.equal((await fetch(base + '/lp/subscribers/loyalty-test-av2', { headers: { authorization: 'Bearer ' + ALICE } })).status, 404);
     assert.deepEqual(hits, []);
   } finally { srv.close(); }
@@ -205,6 +210,14 @@ test('wiring: mounted only on the preview server, before every production router
   assert.ok(lp.includes("router.post('/lp/push/:slug', requireAuth, handleSendPush);"));
   assert.ok(la.includes("router.post('/campaign/generate', requireAuth, generateCampaignMessage);"));
   for (const f of ['controllers/lpController.js', 'controllers/loyaltyAdminController.js', 'routes/lpRoutes.js', 'routes/loyaltyAdminRoutes.js']) assert.doesNotMatch(fs.readFileSync(R(f), 'utf8'), /previewCampaign/, f);
+});
+
+test('own addresses only: the preview router has exactly the two /preview/campaigns routes; no production router has them', () => {
+  const router = require('../src/routes/previewCampaignRoutes');
+  assert.deepEqual(router.stack.map((l) => Object.keys(l.route.methods).join(',') + ' ' + l.route.path), ['post /preview/campaigns/:slug/dry-run', 'post /preview/campaigns/sample-text']);
+  const dir = path.join(__dirname, '..', 'src', 'routes');
+  for (const file of fs.readdirSync(dir)) if (file !== 'previewCampaignRoutes.js') assert.ok(!fs.readFileSync(path.join(dir, file), 'utf8').includes('/preview/campaigns'), file);
+  assert.ok(!fs.readFileSync(path.join(__dirname, '..', 'src', 'index.js'), 'utf8').includes('/preview/campaigns'), 'index.js mounts the router only');
 });
 
 (async () => {

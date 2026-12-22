@@ -65,8 +65,8 @@ app.get('/health', (req, res) => res.json({ status: 'ok', version: '2.0.0' }));
 
 app.get('/sw.js', (req, res) => { res.setHeader('Content-Type','application/javascript'); res.setHeader('Service-Worker-Allowed','/'); res.sendFile(require('path').join(__dirname,'../public/sw.js')); });
 
-// AV2-4C-A: on the preview server, Campaigns send and generate are answered here
-// first (dry run / sample text). Production never loads these files.
+// AV2-4C-A: on the preview server only, its own Campaigns addresses (dry run / sample text).
+// Production never loads these files.
 if (stagingPolicy.isStaging) app.use('/', require('./routes/previewCampaignRoutes'));
 
 app.use('/',         qrRoutes);

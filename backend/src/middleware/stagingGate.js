@@ -48,10 +48,11 @@
  *
  * Campaigns & Push (group "campaigns", AV2-4C-A): the page's own device count and
  * campaign history and the owner's subscriber summary and detail (read-only
- * production handlers), plus send and generate. Send and generate are answered by
- * the preview handlers (routes/previewCampaignRoutes.js, mounted before every
- * production router): send is a dry run that counts recipients and sends nothing;
- * generate returns fixed sample text with no AI call. Slug routes are "owner".
+ * production handlers), plus the preview server's own addresses (AV2-4C-FINAL-01,
+ * routes/previewCampaignRoutes.js): POST /preview/campaigns/:slug/dry-run counts
+ * recipients and sends nothing; POST /preview/campaigns/sample-text returns fixed
+ * sample text with no AI call. Production's send (POST /lp/push/:slug) and generate
+ * (POST /loyalty/campaign/generate) stay refused here. Slug routes are "owner".
  * The old subscriber list (/lp/subscribers/:slug) stays refused.
  * ─────────────────────────────────────────────────────────────
  */
@@ -96,8 +97,8 @@ const ALLOWED_ROUTES = [
   { method: 'POST',  path: new RegExp('^/lp/upload-strip/' + SLUG + '$'),                   access: 'owner', group: 'wallet', what: 'Wallet: upload a banner (staging folder only)' },
   { method: 'GET',  path: new RegExp('^/lp/push/(' + SLUG + ')/count$'),              access: 'owner', group: 'campaigns', what: 'Campaigns: Wallet device count of an own page' },
   { method: 'GET',  path: new RegExp('^/lp/push/(' + SLUG + ')/history$'),            access: 'owner', group: 'campaigns', what: 'Campaigns: sent history of an own page' },
-  { method: 'POST', path: new RegExp('^/lp/push/(' + SLUG + ')$'),                    access: 'owner', group: 'campaigns', what: 'Campaigns: send = preview dry run, nothing is sent' },
-  { method: 'POST', path: /^\/loyalty\/campaign\/generate$/,                           access: 'user',  group: 'campaigns', what: 'Campaigns: generate = fixed sample text, no AI' },
+  { method: 'POST', path: new RegExp('^/preview/campaigns/(' + SLUG + ')/dry-run$'),   access: 'owner', group: 'campaigns', what: 'Campaigns: preview dry run (own address), nothing is sent' },
+  { method: 'POST', path: /^\/preview\/campaigns\/sample-text$/,                       access: 'user',  group: 'campaigns', what: 'Campaigns: fixed sample text (own address), no AI' },
   { method: 'GET',  path: /^\/loyalty\/subscribers\/summary$/,                         access: 'user',  group: 'campaigns', what: 'Campaigns: subscriber counts of own pages' },
   { method: 'GET',  path: new RegExp('^/loyalty/subscribers/(' + SLUG + ')/detail$'), access: 'owner', group: 'campaigns', what: 'Campaigns: masked subscribers of an own page' },
 ];

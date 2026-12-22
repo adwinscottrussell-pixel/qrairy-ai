@@ -48,7 +48,7 @@ test('everything else about loyalty stays refused before any code runs', async (
     ['GET', '/lp/wallet/apple/s'], ['GET', '/lp/wallet/google/s'], ['GET', '/stamp/s/tok'], ['POST', '/stamp/s/customer'],
     ['GET', '/loyalty/programs/x'], ['DELETE', '/loyalty/programs/x'], ['PATCH', '/loyalty/programs/x'], ['POST', '/loyalty/programs/x'], ['POST', '/loyalty/programs/x/stamp'], ['GET', '/loyalty/programs/x/stats'],
     // campaign generate and the subscriber summary/detail are the Campaigns group now (campaignsStagingIsolation.test.js)
-    ['POST', '/loyalty/campaign/send'], ['GET', '/loyalty/subscribers/s'], ['DELETE', '/loyalty/subscribers/s/detail'],
+    ['POST', '/loyalty/campaign/send'], ['POST', '/loyalty/campaign/generate'], ['GET', '/loyalty/subscribers/s'], ['DELETE', '/loyalty/subscribers/s/detail'],
     ['PUT', '/loyalty/programs'], ['POST', '/loyalty/programs/'], ['PUT', '/loyalty/programs/a.b'], ['PUT', '/loyalty/programs/' + 'a'.repeat(65)], ['PUT', '/loyalty/programs/a/b'], ['PATCH', '/loyalty/programs/x/status/'], ['GET', '/loyalty/programs/x/customers/y'],
     ['PUT', '/LOYALTY/programs/x'], ['PUT', '/lp/staff-pin/s'], ['DELETE', '/lp/staff-pin/s'], ['GET', '/lp/staff-pin/s'], ['POST', '/lp/staff-pin/'], ['POST', '/lp/staff-pin/s/'], ['POST', '/lp/staff-pin/..'], ['POST', '/lp/staff-pin/%2e%2e']];
   for (const [m, p] of denied) { const r = await through(m, p, ALICE); assert.deepEqual([r.passed, r.status, r.code, r.auth, r.owner], [false, 404, 'staging_scope', 0, 0], m + ' ' + p); }
