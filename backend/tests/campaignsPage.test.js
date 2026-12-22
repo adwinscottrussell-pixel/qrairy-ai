@@ -43,10 +43,13 @@ test('page: no campaign guard here on purpose (it would refuse the preview serve
   assert.ok(js.includes("if (!b || b.dryRun !== true || b.sentAnything !== false || !b.wouldReach) throw"));
   assert.ok(js.includes("if (!b || b.preview !== true || b.aiUsed !== false) throw"));
 });
-test('page: exactly five requests, all through one function; no other network call, no production address', () => {
+test('page: exactly five requests, all through one function; send and sample text only through the preview server\'s own addresses', () => {
   const calls = js.match(/req\('(GET|POST)', [^)]*\)/g).map((c) => c.replace(/\s+/g, ' '));
   assert.deepEqual(calls.map((c) => c.match(/req\('(\w+)', '([^']+)'/).slice(1).join(' ')).sort(), [
-    'GET /deals/pages', 'GET /loyalty/subscribers/summary', 'GET /lp/push/', 'POST /loyalty/campaign/generate', 'POST /lp/push/']);
+    'GET /deals/pages', 'GET /loyalty/subscribers/summary', 'GET /lp/push/', 'POST /preview/campaigns/', 'POST /preview/campaigns/sample-text']);
+  // AV2-4C-FINAL-01: never production's send or generate address
+  assert.doesNotMatch(js.replace(/^\s*\/\/.*$/gm, ''), /'\/loyalty\/campaign\/generate'|req\('POST', '\/lp\/push/);
+  assert.ok(js.includes("return req('POST', '/preview/campaigns/' + encodeURIComponent(slug) + '/dry-run', m)"));
   assert.equal((js.match(/\bfetch\(/g) || []).length, 1);
   assert.doesNotMatch(js, /XMLHttpRequest|sendBeacon|WebSocket|EventSource|api\.qraivy\.com|www\.qraivy\.com|alert\(|confirm\(|innerHTML\s*=\s*[^;]*\+\s*(b|e)\.(error|message)/);
 });
@@ -94,6 +97,56 @@ test('guard: unchanged protection; its notice button now opens Campaigns & Push 
   for (const p of ['lp\\/push', 'loyalty\\/campaign', 'loyalty\\/subscribers', 'lp\\/subscribers', 'wallet\\/push', 'loyalty\\/programs']) assert.ok(guard.includes('/^\\/' + p + '(?:\\/|$)/'), p);
   assert.ok(guard.trimEnd().endsWith('api.ready = true;\n})(window);'));
   for (const p of PORT.GUARD_PAGES) assert.ok(PORT.failSafeOf(read(p)).includes("'/admin-v2/marketing.html'"), p);
+});
+
+test('AV2-4C-FINAL-01 texts: the goal changes the suggested text only; totals are channel recipients, not unique customers', () => {
+  const T = vm.runInNewContext('(' + js.slice(js.indexOf('var T = {') + 8, js.indexOf('\n  };\n', js.indexOf('var T = {')) + 4) + ')');
+  assert.match(T.de.goalNote, /nur den Textvorschlag/); assert.match(T.de.goalNote, /noch nicht ausgewählt/);
+  assert.match(T.en.goalNote, /only changes the suggested text/); assert.match(T.en.goalNote, /not selected yet/);
+  for (const l of ['de', 'en']) for (const k of ['boostP', 'engageP', 'rewardP']) assert.match(T[l][k], /^(Textidee|Text idea):/, l + '.' + k + ' describes text, not a customer group');
+  assert.equal(T.de.total, 'Kanal-Empfänger gesamt'); assert.equal(T.en.total, 'Channel recipients in total');
+  assert.match(T.de.chNote, /je Kanal/); assert.match(T.en.chNote, /per channel/);
+  assert.match(T.de.resOk, /Kanal-Empfänger/); assert.match(T.en.resOk, /channel recipient/);
+  assert.ok(js.includes('aria-describedby="cp-goal-note"') && js.includes("id=\"cp-ch-note\">' + t('chNote')"));
+});
+test('AV2-4C-FINAL-01 stale summaries: every change raises the version; check and send drop a result whose page or message changed', () => {
+  assert.ok(js.includes("function invalidateSummary() { S.ver++;"));
+  assert.ok(js.includes('function same(ctx) { return ctx.ver === S.ver && ctx.slug === S.slug; }'));
+  assert.ok(js.includes("var ctx = { ver: S.ver, slug: S.slug, m: m };\n    dryRun(ctx.slug, m).then(function (b) {\n      if (!same(ctx)) { setMsg('cp-send-msg', t('stale'), 'err'); return; }"));
+  assert.ok(js.includes("$('cp-send').addEventListener('click', function () { send(ctx); });"));
+  const send = js.slice(js.indexOf('  function send(ctx) {'), js.indexOf('  function bind() {'));
+  assert.equal((send.match(/if \(!same\(ctx\)\) \{ invalidateSummary\(\); setMsg\('cp-send-msg', t\('stale'\), 'err'\); return; \}/g) || []).length, 2, 'before and after the request');
+  assert.ok(send.includes('dryRun(ctx.slug, m)') && send.includes('slug: ctx.slug'));
+  // page change and every edit go through invalidateSummary
+  assert.ok(js.includes("S.slug = slug; audience(); loadHistory(); simList(); invalidateSummary();"));
+  assert.ok(js.includes("$(id).addEventListener('input', function () { counter(id); preview(); invalidateSummary(); });"));
+  assert.ok(js.includes("$('cp-link').addEventListener('input', function () { invalidateSummary();"));
+});
+test('AV2-4C-FINAL-01 onboarding stop: on the two preview sites ?launch=onboarding, the old Create buttons and the automatic start open the Setup explanation', () => {
+  assert.equal(dash.split(PORT.ONBOARDING_STOP).length, 2);
+  assert.equal(dash.indexOf(PORT.ONBOARDING_STOP), dash.indexOf(PORT.CAMPAIGNS_STOP) + PORT.CAMPAIGNS_STOP.length, 'right after the AV2-4C block, in <head> before onboarding.js');
+  assert.ok(dash.indexOf(PORT.ONBOARDING_STOP) < dash.indexOf('<script src="onboarding.js"></script>'));
+  const body = PORT.ONBOARDING_STOP.replace(/^<script>\n|<\/script>\n$/g, '');
+  const run = (host, search) => {
+    const r = { replaced: null, assigned: null, listeners: [], win: {} };
+    const ctx = { location: { hostname: host, search, replace: (u) => { r.replaced = u; }, assign: (u) => { r.assigned = u; } }, URLSearchParams, document: { addEventListener: (...a) => r.listeners.push(a) } };
+    ctx.window = ctx; ctx.Object = Object; vm.runInNewContext(body, ctx); r.ctx = ctx; return r;
+  };
+  for (const h of ['www.qraivy.com', 'qraivy.com', 'localhost', 'preview.qraivy.com', 'plan-preview.qraivy.com']) {
+    const r = run(h, '?launch=onboarding'); assert.deepEqual([r.replaced, r.listeners.length, 'qrairyOnboarding' in r.ctx], [null, 0, false], h + ': production behaviour unchanged');
+  }
+  assert.equal(run('admin-preview.qraivy.com', '?launch=onboarding').replaced, '/admin-v2/setup.html#create-off');
+  assert.equal(run('deals-preview.qraivy.com', '?launch=onboarding').replaced, 'https://admin-preview.qraivy.com/admin-v2/setup.html#create-off');
+  const r = run('admin-preview.qraivy.com', '?section=sqr');
+  assert.equal(r.replaced, null); assert.equal(r.listeners[0][0], 'click'); assert.equal(r.listeners[0][2], true);
+  // onboarding.js cannot install itself; automatic start does nothing; every reopen goes to Setup
+  r.ctx.qrairyOnboarding = { init: () => { throw new Error('real onboarding'); }, reopen: () => { throw new Error('real onboarding'); } };
+  r.ctx.qrairyOnboarding.init('u'); assert.equal(r.assigned, null);
+  r.ctx.qrairyOnboarding.reopen('u'); assert.equal(r.assigned, '/admin-v2/setup.html#create-off');
+  for (const sel of ['#sb-create-sqr', '#btn-create-sqr', 'a[href*="launch=onboarding"]', '[onclick*="launchOnboarding"]']) assert.ok(PORT.ONBOARDING_STOP.includes(sel), sel);
+  // the entry points it covers really exist in the old dashboard
+  assert.ok(dash.includes('id="sb-create-sqr"') && dash.includes('id="btn-create-sqr"') && dash.includes('onclick="launchOnboarding()"'));
+  assert.ok(dash.includes("if(window.qrairyOnboarding)window.qrairyOnboarding.init(window._userId);"));
 });
 
 (async () => {

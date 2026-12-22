@@ -9,8 +9,10 @@
 //   production     read-only here: pages, audience and history. Sending and generating stay off on
 //                  this page until CAMPAIGN-SEND-01 / CAMPAIGN-AI-01 are released.
 //   anything else  no request at all; a notice links to the preview.
-// Requests: GET /deals/pages, GET /loyalty/subscribers/summary, GET /lp/push/:slug/history,
-// POST /loyalty/campaign/generate, POST /lp/push/:slug. Nothing else.
+// Requests: GET /deals/pages, GET /loyalty/subscribers/summary, GET /lp/push/:slug/history, and the preview
+// server's own addresses POST /preview/campaigns/sample-text and POST /preview/campaigns/:slug/dry-run
+// (AV2-4C-FINAL-01: production has no such route, so they can never reach production's send or generate).
+// Nothing else.
 (function () {
   var A = window.QraivyAdminV2;
   var ROUTING = window.QRAIVY_DEALS_ROUTING || { mode: 'unknown-host', blocked: true, api: '' };
@@ -30,7 +32,8 @@
       noPages: 'Sie haben noch keine Seite.', noPagesP: 'Erstellen Sie zuerst eine Seite. Danach können Sie hier ihre Kunden erreichen.',
       step1: 'Seite und Empfänger', pageL: 'Seite', aud: 'Erfasste Anmeldungen: {e} E-Mail · {w} Web-Push · {d} Wallet. Die genaue Empfängerzahl sehen Sie vor dem Senden.', audNone: 'Für diese Seite hat sich noch niemand angemeldet.', audUnk: 'Die Empfängerzahlen sind gerade nicht verfügbar.',
       step2: 'Art der Nachricht', modeL: 'Art der Nachricht', modeCamp: 'Kampagne mit Textvorschlag', modePush: 'Eigene Push-Nachricht',
-      typeL: 'Ziel der Kampagne', boost: 'Mehr Besuche', boostP: 'Ein Angebot für ruhige Zeiten.', engage: 'Kunden zurückholen', engageP: 'Für Kunden, die länger nicht da waren.', reward: 'An Prämie erinnern', rewardP: 'Für Kunden kurz vor ihrer Prämie.',
+      typeL: 'Ziel der Kampagne', boost: 'Mehr Besuche', boostP: 'Textidee: ein Angebot für ruhige Zeiten.', engage: 'Kunden zurückholen', engageP: 'Textidee: Kunden wieder einladen.', reward: 'An Prämie erinnern', rewardP: 'Textidee: an die Prämie erinnern.',
+      goalNote: 'Das Ziel ändert nur den Textvorschlag. Die Nachricht geht an alle Anmeldungen der gewählten Seite; bestimmte Kundengruppen werden noch nicht ausgewählt.',
       goalL: 'Worum geht es?', goalPh: 'z. B. Mehr Gäste am Dienstagabend', offerL: 'Angebot oder Detail', optional: 'optional', offerPh: 'z. B. 10 % auf alle Getränke',
       toneL: 'Tonfall', friendly: 'Freundlich', premium: 'Hochwertig', urgent: 'Dringend', playful: 'Locker',
       gen: 'Textvorschlag erstellen', genBusy: 'Wird erstellt …', genSim: 'Vorschau: fester Beispieltext, keine KI.', genDone: 'Textvorschlag eingefügt. Sie können ihn ändern.', genNeedType: 'Wählen Sie zuerst ein Ziel.', genNeedGoal: 'Beschreiben Sie kurz, worum es geht.',
@@ -38,13 +41,13 @@
       count: '{n} von {max} Zeichen', over: '{n} Zeichen zu viel', needText: 'Titel und Nachricht sind nötig.',
       prevL: 'Vorschau auf dem Handy', prevApp: 'QRAIVY', prevNow: 'jetzt', prevTitle: 'Ihr Titel', prevMsg: 'Ihre Nachricht erscheint hier.',
       check: 'Empfänger prüfen', checking: 'Wird geprüft …',
-      sumH: 'Vor dem Senden', sumP: 'Diese Nachricht würde erreichen:', chEmail: 'E-Mail', chWeb: 'Web-Push', chWallet: 'Wallet', total: 'Zusammen', excl: '{n} abgemeldete E-Mail-Adresse(n) werden nicht angeschrieben.',
+      sumH: 'Vor dem Senden', sumP: 'Diese Nachricht würde erreichen:', chEmail: 'E-Mail', chWeb: 'Web-Push', chWallet: 'Wallet', total: 'Kanal-Empfänger gesamt', chNote: 'Gezählt wird je Kanal: Eine Person mit E-Mail und Web-Push zählt zweimal. Die Nachricht geht an alle Anmeldungen der Seite.', stale: 'Seite oder Nachricht wurden während der Prüfung geändert. Bitte prüfen Sie die Empfänger erneut.', excl: '{n} abgemeldete E-Mail-Adresse(n) werden nicht angeschrieben.',
       sumZero: 'Diese Seite hat noch keine Empfänger. Es würde niemand erreicht.',
       send: 'Versand simulieren', sending: 'Wird simuliert …', edit: 'Bearbeiten',
-      resOk: 'Simuliert: {n} Empfänger wären erreicht worden. Es wurde nichts gesendet.',
+      resOk: 'Simuliert: {n} Kanal-Empfänger wären erreicht worden. Es wurde nichts gesendet.',
       err: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.', errAuth: 'Bitte melden Sie sich erneut an.', errPage: 'Diese Seite gehört nicht zu Ihrem Konto.', errSafety: 'Aus Sicherheitsgründen wurde nichts angezeigt: Der Server hat den Probelauf nicht bestätigt.',
       histH: 'Verlauf', histReal: 'Gesendete Nachrichten', histNone: 'Von dieser Seite wurde noch keine Nachricht gesendet.', histErr: 'Der Verlauf ist gerade nicht verfügbar.',
-      histSim: 'In dieser Sitzung simuliert', histSimNone: 'Noch nichts simuliert.', simTag: 'Simuliert', recips: '{n} Empfänger'
+      histSim: 'In dieser Sitzung simuliert', histSimNone: 'Noch nichts simuliert.', simTag: 'Simuliert', recips: '{n} gesendet', chRecips: '{n} Kanal-Empfänger'
     },
     en: {
       h: 'Campaigns & Push', sub: 'Write to the customers of one of your pages, yourself or with a suggested text.',
@@ -55,7 +58,8 @@
       noPages: 'You do not have a page yet.', noPagesP: 'Create a page first. Afterwards you can reach its customers here.',
       step1: 'Page and recipients', pageL: 'Page', aud: 'Sign-ups recorded: {e} e-mail · {w} web push · {d} Wallet. You see the exact number of recipients before sending.', audNone: 'Nobody has signed up for this page yet.', audUnk: 'Recipient numbers are not available right now.',
       step2: 'Kind of message', modeL: 'Kind of message', modeCamp: 'Campaign with suggested text', modePush: 'Your own push message',
-      typeL: 'Campaign goal', boost: 'More visits', boostP: 'An offer for quiet times.', engage: 'Win customers back', engageP: 'For customers who have not been in for a while.', reward: 'Reward reminder', rewardP: 'For customers close to their reward.',
+      typeL: 'Campaign goal', boost: 'More visits', boostP: 'Text idea: an offer for quiet times.', engage: 'Win customers back', engageP: 'Text idea: invite customers back.', reward: 'Reward reminder', rewardP: 'Text idea: a reminder of the reward.',
+      goalNote: 'The goal only changes the suggested text. The message goes to everyone who signed up on the chosen page; specific customer groups are not selected yet.',
       goalL: 'What is it about?', goalPh: 'e.g. More guests on Tuesday evenings', offerL: 'Offer or detail', optional: 'optional', offerPh: 'e.g. 10% off all drinks',
       toneL: 'Tone', friendly: 'Friendly', premium: 'Premium', urgent: 'Urgent', playful: 'Playful',
       gen: 'Suggest a text', genBusy: 'Creating …', genSim: 'Preview: fixed sample text, no AI.', genDone: 'Suggested text added. You can change it.', genNeedType: 'Choose a goal first.', genNeedGoal: 'Briefly describe what it is about.',
@@ -63,13 +67,13 @@
       count: '{n} of {max} characters', over: '{n} characters too many', needText: 'A title and a message are needed.',
       prevL: 'Phone preview', prevApp: 'QRAIVY', prevNow: 'now', prevTitle: 'Your title', prevMsg: 'Your message appears here.',
       check: 'Check recipients', checking: 'Checking …',
-      sumH: 'Before sending', sumP: 'This message would reach:', chEmail: 'E-mail', chWeb: 'Web push', chWallet: 'Wallet', total: 'Total', excl: '{n} unsubscribed e-mail address(es) will not be contacted.',
+      sumH: 'Before sending', sumP: 'This message would reach:', chEmail: 'E-mail', chWeb: 'Web push', chWallet: 'Wallet', total: 'Channel recipients in total', chNote: 'Counted per channel: one person with e-mail and web push counts twice. The message goes to everyone who signed up on the page.', stale: 'The page or the message changed during the check. Please check the recipients again.', excl: '{n} unsubscribed e-mail address(es) will not be contacted.',
       sumZero: 'This page has no recipients yet. Nobody would be reached.',
       send: 'Simulate sending', sending: 'Simulating …', edit: 'Edit',
-      resOk: 'Simulated: {n} recipient(s) would have been reached. Nothing was sent.',
+      resOk: 'Simulated: {n} channel recipient(s) would have been reached. Nothing was sent.',
       err: 'That did not work. Please try again.', errAuth: 'Please sign in again.', errPage: 'This page does not belong to your account.', errSafety: 'For safety, nothing was shown: the server did not confirm the dry run.',
       histH: 'History', histReal: 'Sent messages', histNone: 'No message has been sent from this page yet.', histErr: 'The history is not available right now.',
-      histSim: 'Simulated in this session', histSimNone: 'Nothing simulated yet.', simTag: 'Simulated', recips: '{n} recipient(s)'
+      histSim: 'Simulated in this session', histSimNone: 'Nothing simulated yet.', simTag: 'Simulated', recips: '{n} sent', chRecips: '{n} channel recipient(s)'
     }
   };
   function t(k, v) { var s = T[LANG][k]; if (s === undefined) s = k; if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); }); return s; }
@@ -77,7 +81,9 @@
   function fmtTime(d) { try { return new Date(d).toLocaleString(LANG === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
   function $(id) { return document.getElementById(id); }
 
-  var S = { token: null, pages: [], summary: null, slug: null, mode: 'campaign', type: null, tone: 'friendly', simulated: [], busy: false };
+  // ver: raised by every change of page or message; a recipient check or simulated send whose page or message
+  // changed while it ran is discarded (AV2-4C-FINAL-01), so a summary always belongs to what is on screen.
+  var S = { token: null, pages: [], summary: null, slug: null, mode: 'campaign', type: null, tone: 'friendly', simulated: [], busy: false, ver: 0 };
 
   function req(method, path, body) {
     if (!API) return Promise.reject(new Error('blocked'));
@@ -121,7 +127,7 @@
               '<label class="cp-seg-opt"><input type="radio" name="cp-mode" value="push"' + (S.mode === 'push' ? ' checked' : '') + '><span>' + ic('push', 'sm') + t('modePush') + '</span></label>' +
             '</div>' +
             '<div id="cp-campaign"' + (S.mode === 'push' ? ' hidden' : '') + '>' +
-              '<div class="qds-field"><span class="qds-field__label" id="cp-type-l">' + t('typeL') + '</span><div class="qds-radio-group cp-types" role="radiogroup" aria-labelledby="cp-type-l">' + types + '</div></div>' +
+              '<div class="qds-field"><span class="qds-field__label" id="cp-type-l">' + t('typeL') + '</span><div class="qds-radio-group cp-types" role="radiogroup" aria-labelledby="cp-type-l" aria-describedby="cp-goal-note">' + types + '</div><p class="qds-field__description cp-note" id="cp-goal-note">' + t('goalNote') + '</p></div>' +
               '<div class="qds-field"><label class="qds-field__label" for="cp-goal">' + t('goalL') + '</label><div class="qds-input qds-input--md"><input class="qds-input__control" id="cp-goal" maxlength="200" placeholder="' + esc(t('goalPh')) + '"></div></div>' +
               '<div class="qds-field"><label class="qds-field__label" for="cp-offer">' + t('offerL') + ' <span class="qds-field__optional">' + t('optional') + '</span></label><div class="qds-input qds-input--md"><input class="qds-input__control" id="cp-offer" maxlength="200" placeholder="' + esc(t('offerPh')) + '"></div></div>' +
               '<div class="qds-field"><span class="qds-field__label" id="cp-tone-l">' + t('toneL') + '</span><div class="cp-pills" role="radiogroup" aria-labelledby="cp-tone-l">' + tones + '</div></div>' +
@@ -182,7 +188,8 @@
     $('cp-pv-t').textContent = $('cp-title').value.trim() || t('prevTitle');
     $('cp-pv-b').textContent = $('cp-body').value.trim() || t('prevMsg');
   }
-  function invalidateSummary() { var s = $('cp-summary'); if (s && !s.hidden) { s.hidden = true; s.innerHTML = ''; $('cp-check').hidden = false; } }
+  function invalidateSummary() { S.ver++; var s = $('cp-summary'); if (s && !s.hidden) { s.hidden = true; s.innerHTML = ''; $('cp-check').hidden = false; } }
+  function same(ctx) { return ctx.ver === S.ver && ctx.slug === S.slug; }
   function setMsg(id, text, kind) { var m = $(id); m.textContent = text || ''; m.className = 'cp-msg' + (kind ? ' cp-msg--' + kind : ''); m.setAttribute('role', kind === 'err' ? 'alert' : 'status'); }
   function message() {
     var title = $('cp-title').value.trim(), body = $('cp-body').value.trim(), link = $('cp-link').value.trim();
@@ -210,7 +217,7 @@
   function simList() {
     var ul = $('cp-hist-sim'), mine = S.simulated.filter(function (s) { return s.slug === S.slug; });
     ul.innerHTML = mine.length ? mine.map(function (s) {
-      return '<li><b>' + esc(s.title) + '</b><span>' + esc(s.message) + '</span><small><span class="qds-badge qds-badge--neutral">' + t('simTag') + '</span> ' + esc(fmtTime(s.at)) + ' · ' + esc(t('recips', { n: fmt(s.total) })) + '</small></li>';
+      return '<li><b>' + esc(s.title) + '</b><span>' + esc(s.message) + '</span><small><span class="qds-badge qds-badge--neutral">' + t('simTag') + '</span> ' + esc(fmtTime(s.at)) + ' · ' + esc(t('chRecips', { n: fmt(s.total) })) + '</small></li>';
     }).join('') : '<li class="cp-empty">' + t('histSimNone') + '</li>';
   }
   function selectPage(slug) {
@@ -231,7 +238,7 @@
     var btn = $('cp-gen'); S.busy = true; btn.disabled = true; btn.querySelector('span').textContent = t('genBusy'); setMsg('cp-gen-msg', '');
     var page = S.pages.filter(function (p) { return p.slug === S.slug; })[0] || {};
     var biz = page.slug ? pageName(page) : '';
-    req('POST', '/loyalty/campaign/generate', { type: type, goal: goal, offer: $('cp-offer').value.trim() || undefined, tone: (document.querySelector('input[name="cp-tone"]:checked') || {}).value, bizName: biz || undefined, lang: LANG })
+    req('POST', '/preview/campaigns/sample-text', { type: type, goal: goal, offer: $('cp-offer').value.trim() || undefined, tone: (document.querySelector('input[name="cp-tone"]:checked') || {}).value, bizName: biz || undefined, lang: LANG })
       .then(function (b) {
         if (!b || b.preview !== true || b.aiUsed !== false) throw Object.assign(new Error('unconfirmed'), { safety: true });
         $('cp-title').value = String(b.title || '').slice(0, TITLE_MAX); $('cp-body').value = String(b.body || '').slice(0, MESSAGE_MAX);
@@ -243,8 +250,8 @@
   }
 
   // Both steps call the preview dry run; the page shows a result only if the server confirms it sent nothing.
-  function dryRun(m) {
-    return req('POST', '/lp/push/' + encodeURIComponent(S.slug), m).then(function (b) {
+  function dryRun(slug, m) {
+    return req('POST', '/preview/campaigns/' + encodeURIComponent(slug) + '/dry-run', m).then(function (b) {
       if (!b || b.dryRun !== true || b.sentAnything !== false || !b.wouldReach) throw Object.assign(new Error('unconfirmed'), { safety: true });
       return b;
     });
@@ -253,25 +260,29 @@
     if (!SIMULATED || S.busy) return;
     var m = message(); if (m.error) { setMsg('cp-send-msg', m.error, 'err'); $(m.focus).focus(); return; }
     var btn = $('cp-check'); S.busy = true; btn.disabled = true; btn.textContent = t('checking'); setMsg('cp-send-msg', '');
-    dryRun(m).then(function (b) {
+    var ctx = { ver: S.ver, slug: S.slug, m: m };
+    dryRun(ctx.slug, m).then(function (b) {
+      if (!same(ctx)) { setMsg('cp-send-msg', t('stale'), 'err'); return; }
       var w = b.wouldReach, ex = (b.excluded && b.excluded.emailUnsubscribed) || 0, s = $('cp-summary');
       s.innerHTML = '<h3 id="cp-sum-h" tabindex="-1">' + t('sumH') + '</h3><p>' + (w.total ? t('sumP') : t('sumZero')) + '</p>' +
-        '<dl class="cp-sum">' + row(t('chEmail'), w.email) + row(t('chWeb'), w.webPush) + row(t('chWallet'), w.wallet) + '<div class="cp-sum-total"><dt>' + t('total') + '</dt><dd>' + fmt(w.total) + '</dd></div></dl>' +
+        '<dl class="cp-sum">' + row(t('chEmail'), w.email) + row(t('chWeb'), w.webPush) + row(t('chWallet'), w.wallet) + '<div class="cp-sum-total"><dt>' + t('total') + '</dt><dd>' + fmt(w.total) + '</dd></div></dl><p class="cp-hint" id="cp-ch-note">' + t('chNote') + '</p>' +
         (ex ? '<p class="cp-hint">' + t('excl', { n: fmt(ex) }) + '</p>' : '') +
         '<div class="cp-sum-acts"><button type="button" class="qds-btn qds-btn--lg qds-btn--primary qds-btn--full" id="cp-send">' + t('send') + '</button>' +
         '<button type="button" class="qds-btn qds-btn--md qds-btn--secondary qds-btn--full" id="cp-edit">' + t('edit') + '</button></div>';
       s.hidden = false; btn.hidden = true; $('cp-sum-h').focus();
-      $('cp-send').addEventListener('click', function () { send(m); });
+      $('cp-send').addEventListener('click', function () { send(ctx); });
       $('cp-edit').addEventListener('click', function () { invalidateSummary(); $('cp-title').focus(); });
     }).catch(function (e) { setMsg('cp-send-msg', e && e.safety ? t('errSafety') : errText(e), 'err'); })
       .then(function () { S.busy = false; btn.disabled = false; btn.textContent = t('check'); });
   }
   function row(label, n) { return '<div><dt>' + label + '</dt><dd>' + fmt(n) + '</dd></div>'; }
-  function send(m) {
+  function send(ctx) {
     if (!SIMULATED || S.busy) return;
-    var btn = $('cp-send'); S.busy = true; btn.disabled = true; btn.textContent = t('sending');
-    dryRun(m).then(function (b) {
-      S.simulated.unshift({ slug: S.slug, title: m.title, message: m.message, total: b.wouldReach.total, at: new Date() });
+    if (!same(ctx)) { invalidateSummary(); setMsg('cp-send-msg', t('stale'), 'err'); return; }
+    var m = ctx.m, btn = $('cp-send'); S.busy = true; btn.disabled = true; btn.textContent = t('sending');
+    dryRun(ctx.slug, m).then(function (b) {
+      if (!same(ctx)) { invalidateSummary(); setMsg('cp-send-msg', t('stale'), 'err'); return; }
+      S.simulated.unshift({ slug: ctx.slug, title: m.title, message: m.message, total: b.wouldReach.total, at: new Date() });
       invalidateSummary(); simList();
       setMsg('cp-send-msg', t('resOk', { n: fmt(b.wouldReach.total) }), 'ok');
       $('cp-check').focus();
