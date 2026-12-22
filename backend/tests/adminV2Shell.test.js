@@ -101,7 +101,9 @@ test('no existing page or script references the Admin V2 files (module pages use
   // AV2-4A: the Loyalty page and its setup wizard, the same way; AV2-4B: Wallet Studio
   const ALLOWED = { 'deals.html': NAV, 'loyalty.html': NAV, 'loyalty-setup.html': NAV, 'wallet-pass-studio.html': [NAV[1], NAV[2], NAV[0]], 'js/loyalty-page.js': [], 'deals-page.css': [],
     // AV2-4C-SAFETY-01: loads nothing of Admin V2; its notice links back to admin-v2/marketing.html
-    'js/preview-campaign-guard.js': [] };
+    'js/preview-campaign-guard.js': [],
+    // AV2-4C-B: Campaigns & Push, the same way as Loyalty (tests/campaignsPage.test.js)
+    'campaigns.html': NAV, 'js/campaigns-page.js': [], 'campaigns-page.css': [] };
   const LOADS = /(?:src|href)=["'][^"']*admin-v2[^"']*["']|@import[^;]*admin-v2[^;]*|url\([^)]*admin-v2[^)]*\)/g;
   (function walk(dir) {
     for (const f of fs.readdirSync(dir)) {
@@ -259,7 +261,9 @@ test('AV2-3 routes per host: deals-preview links back to the acceptance preview;
   assert.equal(ap.loyalty, 'https://deals-preview.qraivy.com/loyalty.html', 'acceptance preview: Loyalty = isolated preview (AV2-4A)');
   assert.equal(ap.loyaltySetup, 'https://deals-preview.qraivy.com/loyalty-setup.html');
   assert.equal(ap.wallet, 'https://deals-preview.qraivy.com/wallet-pass-studio.html', 'acceptance preview: Wallet = isolated preview (AV2-4B)');
-  const ISOLATED = ['offers', 'loyalty', 'loyaltySetup', 'wallet'];
+  assert.equal(base.campaigns, '/campaigns.html');
+  assert.equal(ap.campaigns, 'https://deals-preview.qraivy.com/campaigns.html', 'acceptance preview: Campaigns & Push = isolated preview (AV2-4C)');
+  const ISOLATED = ['offers', 'loyalty', 'loyaltySetup', 'wallet', 'campaigns'];
   for (const k of Object.keys(base)) if (!ISOLATED.includes(k)) assert.equal(ap[k], base[k], 'admin-preview same-site: ' + k);
   const dp = shellRoutes('deals-preview.qraivy.com');
   for (const k of Object.keys(base)) {
@@ -301,7 +305,7 @@ test('primary navigation = Home, Pages, Marketing, Customers, Analytics (+ Menu)
   const prim = s.slice(s.indexOf('var PRIMARY = ['), s.indexOf('];', s.indexOf('var PRIMARY = [')));
   assert.deepEqual(Array.from(prim.matchAll(/key: '(\w+)'/g)).map((m) => m[1]), ['home', 'pages', 'marketing', 'customers', 'analytics']);
   const mkt = s.slice(s.indexOf('var MARKETING = ['), s.indexOf('];', s.indexOf('var MARKETING = [')));
-  assert.deepEqual(Array.from(mkt.matchAll(/key: '(\w+)'/g)).map((m) => m[1]), ['offers', 'loyalty', 'wallet', 'push', 'campaigns']);
+  assert.deepEqual(Array.from(mkt.matchAll(/key: '(\w+)'/g)).map((m) => m[1]), ['offers', 'loyalty', 'wallet', 'campaigns']);   // AV2-4C: Push and Campaigns are one page
   assert.ok(s.includes('PRIMARY.slice(0, 4)'));
   assert.ok(s.includes("'nav.more': 'Mehr'") && s.includes("'nav.more': 'More'"));
 });

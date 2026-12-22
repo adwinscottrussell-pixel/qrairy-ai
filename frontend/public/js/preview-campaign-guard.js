@@ -8,13 +8,14 @@
  *   1. refuses every Campaigns / Push / Subscriber / Loyalty-program request before it leaves the
  *      browser (fetch, XMLHttpRequest, sendBeacon), to any server;
  *   2. replaces those screens with a bilingual notice.
+ * AV2-4C: the notice's button opens Campaigns & Push, the isolated preview page (dry-run sending, no AI).
  * It sets QraivyPreviewCampaignGuard.ready only when all of this is in place. The inline fail-safe
  * right after this script on every page stops the page on these two hosts when ready is not set
  * (file missing, 404, blocked, syntax error, or an error while starting).
  * Every other host, production included: does nothing at all.
  */
 (function (root) {
-  var HOSTS = { 'admin-preview.qraivy.com': '/admin-v2/marketing.html', 'deals-preview.qraivy.com': 'https://admin-preview.qraivy.com/admin-v2/marketing.html' };
+  var HOSTS = { 'admin-preview.qraivy.com': 'https://deals-preview.qraivy.com/campaigns.html', 'deals-preview.qraivy.com': '/campaigns.html' };
   var BLOCKED = [
     /^\/lp\/push(?:\/|$)/,              // send, device count, history
     /^\/loyalty\/campaign(?:\/|$)/,     // paid AI text generation
@@ -34,11 +35,11 @@
 
   var TEXT = {
     en: { label: 'Preview safety', title: 'Campaigns and Push are paused in this preview',
-      body: 'This preview must not send messages to real customers. Campaigns, push notifications and subscriber lists are switched off here until their own preview version is ready.',
-      saved: 'Nothing was sent or saved.', back: 'Back to Marketing' },
+      body: 'This preview must not send messages to real customers. Campaigns, push notifications and subscriber lists are switched off on this screen. Use the separate Campaigns & Push preview instead.',
+      saved: 'Nothing was sent or saved.', back: 'Open Campaigns & Push' },
     de: { label: 'Vorschau-Schutz', title: 'Kampagnen und Push sind in dieser Vorschau pausiert',
-      body: 'Diese Vorschau darf keine Nachrichten an echte Kunden senden. Kampagnen, Push-Benachrichtigungen und Abonnentenlisten sind hier ausgeschaltet, bis ihre eigene Vorschau-Version fertig ist.',
-      saved: 'Es wurde nichts gesendet oder gespeichert.', back: 'Zurück zu Marketing' }
+      body: 'Diese Vorschau darf keine Nachrichten an echte Kunden senden. Kampagnen, Push-Benachrichtigungen und Abonnentenlisten sind auf dieser Ansicht ausgeschaltet. Nutzen Sie stattdessen die eigene Vorschau für Kampagnen & Push.',
+      saved: 'Es wurde nichts gesendet oder gespeichert.', back: 'Kampagnen & Push öffnen' }
   };
   function lang() {
     var l = null;

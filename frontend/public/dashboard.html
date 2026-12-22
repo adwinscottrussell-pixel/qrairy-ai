@@ -24,6 +24,22 @@
   }, true);
 })();
 </script>
+<script>
+/* AV2-4C: on the two preview sites the old Campaigns and Subscribers screens open Campaigns & Push, the isolated
+   preview page (dry-run sending, no AI). The campaign guard above stays in force. Every other address: nothing. */
+(function () {
+  var to = { 'admin-preview.qraivy.com': 'https://deals-preview.qraivy.com/campaigns.html', 'deals-preview.qraivy.com': '/campaigns.html' }[location.hostname];
+  if (!to) return;
+  var sec = new URLSearchParams(location.search).get('section');
+  if (sec === 'campaigns' || sec === 'subscribers') { location.replace(to); return; }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('#sb-campaigns, #bn-campaigns, a[href*="section=campaigns"], a[href*="section=subscribers"], [onclick*="showSection(\'campaigns\')"], [onclick*="showSection(\'subscribers\')"]') : null;
+    if (!a) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    location.assign(to);
+  }, true);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>

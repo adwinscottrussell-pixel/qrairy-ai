@@ -44,7 +44,8 @@
     { key: 'loyalty', icon: 'loyalty', setup: R.loyaltySetup, manage: R.loyalty },
     { key: 'offers', icon: 'offers', setup: R.offers, manage: R.offers },
     { key: 'wallet', icon: 'wallet', setup: R.wallet, manage: R.wallet },
-    { key: 'push', icon: 'push', setup: R.marketing + '#push', manage: R.marketing + '#push' },
+    // AV2-4C: Push is part of Campaigns & Push
+    { key: 'push', icon: 'push', setup: R.campaigns + '#push', manage: R.campaigns + '#push' },
     { key: 'campaigns', icon: 'campaigns', setup: R.campaigns, manage: R.campaigns }
   ];
 

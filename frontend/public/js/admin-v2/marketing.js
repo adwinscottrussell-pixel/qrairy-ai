@@ -60,9 +60,9 @@
       pushStatus = last ? status(t('pushLast', { date: A.fmtDate(last) }), true) : (d.push.failed || d.push.truncated ? status(t('unavailable'), false) : status(t('push0'), false));
     } else if (d.loaded && d.dashboard && !pages.length) pushStatus = status(t('pushNoPage'), false);
 
+    // AV2-4C: Push opens Campaigns & Push (one page for campaigns and push messages); the page is chosen there.
     var pushActs = pages.length
-      ? '<label class="sr-only" for="push-page">' + t('pushPage') + '</label><select class="select" id="push-page">' + pages.map(function (p) { return '<option value="' + esc(p.slug) + '">' + esc(p.businessName || p.slug) + '</option>'; }).join('') + '</select>' +
-        '<a class="btn btn-primary" id="push-open" href="' + A.pushUrl(pages[0].slug) + '">' + t('pushA') + '</a>'
+      ? '<a class="btn btn-primary" id="push-open" href="' + R.campaigns + '#push">' + t('pushA') + '</a>'
       : '<a class="btn btn-primary" href="' + R.createPage + '">' + ic('plus', 'sm') + t('nav.pages') + '</a>';
 
     main.innerHTML =
@@ -82,8 +82,6 @@
         '<div class="flow-item"><div class="chips"><span class="chip">' + ic('campaigns') + t('nav.campaigns') + '</span>→<span class="chip">' + ic('push') + t('nav.push') + '</span></div>' + t('f3') + '</div>' +
       '</div></section>';
 
-    var sel = document.getElementById('push-page');
-    if (sel) sel.addEventListener('change', function () { document.getElementById('push-open').href = A.pushUrl(sel.value); });
     if (location.hash === '#push') { var el = document.getElementById('push'); if (el) el.scrollIntoView({ block: 'start' }); }
   }
 

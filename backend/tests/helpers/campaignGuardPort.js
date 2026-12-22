@@ -10,17 +10,30 @@ const GUARD_FILES = ['frontend/public/js/preview-campaign-guard.js', 'backend/te
   // older test adjusted to take the guard line out (lpVoiceGreetings F)
   'backend/tests/lpVoiceGreetings.test.js', 'backend/tests/lpStagingFrontend.test.js'];
 
+// AV2-4C: dashboard.html also opens Campaigns & Push from its old Campaigns and Subscribers links on the two preview sites:
+// exactly this block, right after the AV2-4A Loyalty stop (tests/campaignsPage.test.js). Taken out together with the guard.
+const CAMPAIGNS_STOP = "<script>\n/* AV2-4C: on the two preview sites the old Campaigns and Subscribers screens open Campaigns & Push, the isolated\n   preview page (dry-run sending, no AI). The campaign guard above stays in force. Every other address: nothing. */\n(function () {\n  var to = { 'admin-preview.qraivy.com': 'https://deals-preview.qraivy.com/campaigns.html', 'deals-preview.qraivy.com': '/campaigns.html' }[location.hostname];\n  if (!to) return;\n  var sec = new URLSearchParams(location.search).get('section');\n  if (sec === 'campaigns' || sec === 'subscribers') { location.replace(to); return; }\n  document.addEventListener('click', function (e) {\n    var a = e.target && e.target.closest ? e.target.closest('#sb-campaigns, #bn-campaigns, a[href*=\"section=campaigns\"], a[href*=\"section=subscribers\"], [onclick*=\"showSection(\\'campaigns\\')\"], [onclick*=\"showSection(\\'subscribers\\')\"]') : null;\n    if (!a) return;\n    e.preventDefault(); e.stopImmediatePropagation();\n    location.assign(to);\n  }, true);\n})();\n</script>\n";
+const CAMPAIGNS_STOP_MARK = '/* AV2-4C: on the two preview sites';
+// the new Campaigns & Push page (AV2-4C-B), identical on both branches
+const CAMPAIGNS_PAGE_FILES = ['frontend/public/campaigns.html', 'frontend/public/campaigns-page.css', 'frontend/public/js/campaigns-page.js', 'backend/tests/campaignsPage.test.js'];
+
 function withoutCampaignGuard(src, label) {
   src = String(src).replace(/\r\n/g, '\n');
   const n = src.split(GUARD_TAG).length - 1;
   if (n !== 1) throw new Error((label || 'page') + ': preview campaign guard found ' + n + 'x');
   const i = src.indexOf(GUARD_TAG) + GUARD_TAG.length, j = src.indexOf('</script>\n', i);
   if (!src.startsWith(FAILSAFE_PREFIX, i) || j === -1 || src.split(FAILSAFE_PREFIX).length !== 2) throw new Error((label || 'page') + ': fail-safe not directly after the guard');
-  return src.slice(0, i - GUARD_TAG.length) + src.slice(j + '</script>\n'.length);
+  src = src.slice(0, i - GUARD_TAG.length) + src.slice(j + '</script>\n'.length);
+  const m = src.split(CAMPAIGNS_STOP_MARK).length - 1;
+  if (m) {
+    if (m !== 1 || src.split(CAMPAIGNS_STOP).length !== 2) throw new Error((label || 'page') + ': AV2-4C Campaigns stop changed or repeated');
+    src = src.replace(CAMPAIGNS_STOP, '');
+  }
+  return src;
 }
 // the fail-safe line of a page, as written there
 function failSafeOf(src) {
   src = String(src).replace(/\r\n/g, '\n');
   const i = src.indexOf(FAILSAFE_PREFIX); return src.slice(i, src.indexOf('</script>\n', i) + '</script>'.length);
 }
-module.exports = { GUARD_TAG, FAILSAFE_PREFIX, GUARD_PAGES, GUARD_FILES, withoutCampaignGuard, failSafeOf };
+module.exports = { GUARD_TAG, FAILSAFE_PREFIX, GUARD_PAGES, GUARD_FILES, CAMPAIGNS_STOP, CAMPAIGNS_PAGE_FILES, withoutCampaignGuard, failSafeOf };

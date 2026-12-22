@@ -34,6 +34,8 @@ const ADMINV2_FILES = [
   // AV2-4C-SAFETY-01: the preview campaign guard, its test and port helper (tests/helpers/campaignGuardPort.js;
   // existing pages change only by its one line, taken out by withoutCampaignGuard)
   ...require('./campaignGuardPort').GUARD_FILES,
+  // AV2-4C-B: the Campaigns & Push page under the shared navigation (tests/campaignsPage.test.js)
+  ...require('./campaignGuardPort').CAMPAIGNS_PAGE_FILES,
 ];
 const ADMINV2_DIRS = ['frontend/public/admin-v2/', 'frontend/public/js/admin-v2/', 'docs/admin-v2/'];
 
