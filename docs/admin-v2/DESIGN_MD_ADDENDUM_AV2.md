@@ -105,3 +105,19 @@ Supersedes the separate Push and Campaigns entries in §1.
   - The old `dashboard.html?section=campaigns|subscribers` addresses and sidebar links open the new page on the two preview hosts.
   - On admin-preview, the page is the isolated deals-preview copy (the same pattern as Loyalty and Wallet).
   - Production keeps its existing screens until a separate release decision.
+
+## AV2-4C-SETUP-01: Setup states and the preview account panel (owner-approved 2026-12-22)
+
+- **Three different messages instead of one "Create first page":**
+  - "Sign-in not confirmed": the server answered without plan information, or with 401/403. Action: "Sign out and sign in again".
+  - "Data not reachable": the request failed. Action: "Try again".
+  - "No pages yet": only when the sign-in is confirmed and the account really has no pages.
+- **Account and data panel (preview sites only).**
+  - It shows the signed-in e-mail, the QRAIVY data line (read only) and a separate preview-server line (test pages, or "not enabled for the preview server").
+  - It is neutral grey: information, not progress, so neither green nor orange.
+  - Preview test data is never counted towards setup and never mixed with real data.
+  - It sits at the top while there is nothing to set up, and at the end of Setup once pages exist.
+- **No production onboarding from a preview.**
+  - On admin-preview and deals-preview, every Admin V2 "Create page" link opens Setup with the notice "Creating pages is switched off in the preview".
+  - On a confirmed empty account, the empty state links only to Home.
+  - Production keeps the first-page step unchanged.
