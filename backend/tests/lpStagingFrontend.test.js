@@ -248,7 +248,8 @@ test('F. frontend isolation changed no editor code, no backend code, no schema a
   const scripts = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f !== 'staging-config.js' && f !== 'voice-greeting-editor.js' && f !== 'admin-shell.js' && f !== 'deal-starter-images.js' && f !== 'deals-routing.js' && f !== 'deal-image-formats.js' && f !== 'deal-page-picker.js' && f !== 'loyalty-page.js')
     .map((f) => 'frontend/public/js/' + f)
     .filter((f) => !require('./helpers/academyFiles').ACADEMY_FRONTEND.includes(f))   // Academy: tests/academyPage.test.js
-    .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f + '/'));   // Admin V2: new folder js/admin-v2/ only (tests/helpers/adminV2Files.js)
+    .filter((f) => !require('./helpers/adminV2Files').isAdminV2File(f + '/'))   // Admin V2: new folder js/admin-v2/ only (tests/helpers/adminV2Files.js)
+    .filter((f) => !require('./helpers/campaignGuardPort').GUARD_FILES.includes(f));   // AV2-4C-SAFETY-01: the new preview campaign guard only
   assert.equal(git('diff', 'a642477', '--stat', '--', ...scripts, 'frontend/public/qds', 'backend/railway.toml').trim(), '');
   // dashboard-shell.css: unchanged by this step's own commit. It was changed later, on purpose,
   // for the six-tab Admin sidebar (Phase 5.5A; see adminNavShell.test.js).

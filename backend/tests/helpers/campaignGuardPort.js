@@ -6,7 +6,7 @@ const GUARD_PAGES = ['frontend/public/dashboard.html', 'frontend/public/smart-qr
   'frontend/public/admin-v2/index.html', 'frontend/public/admin-v2/marketing.html', 'frontend/public/admin-v2/setup.html'];
 const GUARD_FILES = ['frontend/public/js/preview-campaign-guard.js', 'backend/tests/previewCampaignGuard.test.js', 'backend/tests/helpers/campaignGuardPort.js',
   // older test adjusted to take the guard line out (lpVoiceGreetings F)
-  'backend/tests/lpVoiceGreetings.test.js'];
+  'backend/tests/lpVoiceGreetings.test.js', 'backend/tests/lpStagingFrontend.test.js'];
 
 function withoutCampaignGuard(src, label) {
   src = String(src).replace(/\r\n/g, '\n');
